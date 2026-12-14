@@ -52,6 +52,6 @@ function NewStaffPage() {
 }
 
 function NewStaffPending() {
-  const { t } = useTranslation('staff');
-  return <RoutePending variant="form" label={t('routePending.label', { ns: 'nav' })} />;
+  const { t } = useTranslation('nav');
+  return <RoutePending variant="form" label={t('routePending.label')} />;
 }

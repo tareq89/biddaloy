@@ -406,6 +406,22 @@ describe('GuardianProvisioningService', () => {
       ]);
     });
 
+    it("sends a matched passwordless account's real invite to the account's own contact", async () => {
+      const guardian = makeGuardian({ user_id: 'u1' });
+      guardianRepo.createQueryBuilder.mockReturnValue(fakeQueryBuilder({ many: [guardian] }));
+      userRepo.findOne.mockResolvedValue({
+        id: 'u1',
+        password_hash: null,
+        email: 'owner@example.com',
+        phone: '+8801711111111',
+      });
+      userRepo.manager.exists.mockImplementation(async (entity: unknown) => entity === UserTenant);
+
+      const result = await service.preview(TENANT, { all: true });
+
+      expect(result.to_invite[0]).toMatchObject({ channel: 'EMAIL', contact: 'owner@example.com' });
+    });
+
     it('skips with contact_in_use when a soft-deleted account still owns the contact', async () => {
       const guardian = makeGuardian();
       guardianRepo.createQueryBuilder.mockReturnValue(fakeQueryBuilder({ many: [guardian] }));

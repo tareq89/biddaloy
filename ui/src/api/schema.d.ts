@@ -14914,12 +14914,12 @@ export interface components {
             code?: string;
             /** @description Offending cell value, when available */
             value?: string;
+            /** @description Sheet/tab name the row was found on, for multi-tab workbooks */
+            tab?: string;
             /** @description The row's own cells (column name to text), so the problem can be read in context */
             row_data?: {
                 [key: string]: string;
             };
-            /** @description Sheet/tab name the row was found on, for multi-tab workbooks */
-            tab?: string;
         };
         BulkUploadValidateResultDto: {
             seats?: {
@@ -14935,10 +14935,10 @@ export interface components {
             hard_error_count: number;
         };
         CommitBulkUploadDto: {
-            /** Format: uuid */
-            staging_id: string;
             /** @description Import the rows without problems and leave the problem rows out */
             skip_error_rows?: boolean;
+            /** Format: uuid */
+            staging_id: string;
         };
         BulkUploadErrorDto: {
             row: number;
@@ -19350,11 +19350,11 @@ export interface components {
             hard_error_count: number;
         };
         StaffImportCommitDto: {
+            /** @description Import the rows without problems and leave the problem rows out */
+            skip_error_rows?: boolean;
             /** Format: uuid */
             staging_id: string;
             send_invitations: boolean;
-            /** @description Import the rows without problems and leave the problem rows out */
-            skip_error_rows?: boolean;
         };
         StaffImportResultDto: {
             created: number;

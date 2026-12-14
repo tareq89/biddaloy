@@ -441,7 +441,7 @@ To give many students a card number at once, put it in the **Card number** colum
 
    → **File received. Checking it now.** Then **Check before saving** shows how many students will be created, the first few rows, and the **Rows with problems** table.
 
-4. If there are problem rows, press **Download problem rows (CSV)**, fix them in your own file and upload again. Each problem row also shows its own cells under **Row contents**, so you can find the student. While any row has an **Error**, the import cannot be confirmed: fix or remove every error row and upload again, or tick **Import the … good rows and leave out the … problem rows** to add only the good rows now (the problem rows are not added). A **Warning** only lets you know.
+4. If there are problem rows, press **Download problem rows (CSV)**, fix them in your own file and upload again. Each problem row also shows its own cells under **Row contents**, so you can find the student. While any row has an **Error**, the import cannot be confirmed: fix or remove every error row and upload again, or tick **Import the … good rows and leave out the … problem rows** to add only the good rows now (only the **Error** rows are not added; rows with a **Warning** are still imported). A **Warning** only lets you know.
 5. When it all looks right, press **Import N students**. Press it within the time shown at the top (**Save within … or upload again**).
 
    → **3. Result**: **All N students were imported.** or how many were imported and how many rows had problems.

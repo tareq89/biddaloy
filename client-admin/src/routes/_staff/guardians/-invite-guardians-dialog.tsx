@@ -198,11 +198,17 @@ export function InviteGuardiansDialog({
                         {preview.to_invite.map((entry) => (
                           <li key={entry.guardian_id}>
                             {entry.full_name} —{' '}
-                            {t(`preferredCommunicationOptions.${entry.channel}`, {
-                              defaultValue: entry.channel,
-                            })}
-                            {' · '}
-                            <bdi>{entry.contact}</bdi>
+                            {entry.join_request ? (
+                              t('invite.preview.joinRequest')
+                            ) : (
+                              <>
+                                {t(`preferredCommunicationOptions.${entry.channel}`, {
+                                  defaultValue: entry.channel,
+                                })}
+                                {' · '}
+                                <bdi>{entry.contact}</bdi>
+                              </>
+                            )}
                           </li>
                         ))}
                       </ul>

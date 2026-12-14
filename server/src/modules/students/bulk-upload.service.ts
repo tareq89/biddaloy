@@ -121,6 +121,8 @@ interface StagedBulkUpload {
   filename: string;
   rows: ValidatedBulkUploadRow[];
   hardErrorCount: number;
+  /** Distinct rows with an error (whole-file errors on row 0 excluded) — what skipping leaves out. */
+  errorRowCount: number;
 }
 
 @Injectable()
@@ -388,6 +390,9 @@ export class StudentBulkUploadService {
       filename: file.originalname,
       rows: staged,
       hardErrorCount,
+      errorRowCount: new Set(
+        errors.filter((e) => e.severity === 'error' && e.row > 0).map((e) => e.row),
+      ).size,
     };
     const { stagingId, expiresAt } = await this.staging.stage(
       tenantId,
@@ -512,7 +517,7 @@ export class StudentBulkUploadService {
         total_rows: staged.rows.length,
         success_count: createdStudentIds.length,
         error_count: errors.length,
-        error_rows_left_out: skipErrorRows ? staged.hardErrorCount : 0,
+        error_rows_left_out: skipErrorRows ? staged.errorRowCount : 0,
       },
     });
 

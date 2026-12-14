@@ -48,6 +48,8 @@ interface StagedImport {
   filename: string;
   rows: StagedRow[];
   hardErrorCount: number;
+  /** Distinct rows with an error — one row can carry several errors. */
+  errorRowCount: number;
 }
 
 @Injectable()
@@ -245,6 +247,7 @@ export class StaffBulkUploadService {
       filename: file.originalname,
       rows: staged,
       hardErrorCount: errors.length,
+      errorRowCount: new Set(errors.map((e) => e.row)).size,
     });
     const count = (a: StagedRow['action']) => staged.filter((r) => r.action === a).length;
     return {
@@ -316,7 +319,7 @@ export class StaffBulkUploadService {
         restored: result.restored,
         skipped: result.skipped,
         failed: result.failed.length,
-        error_rows_left_out: dto.skip_error_rows ? stage.hardErrorCount : 0,
+        error_rows_left_out: dto.skip_error_rows ? stage.errorRowCount : 0,
         created_user_ids: createdUserIds,
         failed_rows: result.failed.map((f) => f.row),
       },

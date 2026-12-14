@@ -214,11 +214,14 @@ export class GuardianProvisioningService {
         }));
     }
 
+    // A real invite goes to the matched account's own contact (InvitationService.pickChannel),
+    // which may differ from the guardian's; a new account and a join request keep the guardian's.
+    const dest = user && !joinRequest ? (pickChannel(user) ?? channel) : channel;
     return {
       kind: 'invite',
       user,
-      channel: channel.medium,
-      contact: channel.to,
+      channel: dest.medium,
+      contact: dest.to,
       join_request: joinRequest,
     };
   }

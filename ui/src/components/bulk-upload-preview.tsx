@@ -233,10 +233,27 @@ export function BulkUploadPreview<S, C>({
 
   // Problem rows only stop the import when the person has not chosen to leave them out
   // (and something would still be imported).
+  // Whole-file errors (row 0, e.g. seat limit) are never skippable: the server refuses the
+  // commit and the stage is already spent. Rows are counted once however many errors they have.
+  const resultErrors =
+    state.status === 'preview' || state.status === 'committing' ? state.result.errors : [];
+  const fileBlocked = resultErrors.some((e) => e.severity === 'error' && e.row === 0);
+  const errorRowCount = new Set(
+    resultErrors.filter((e) => e.severity === 'error' && e.row > 0).map((e) => e.row),
+  ).size;
   const skippingErrors =
     !!skipErrors?.checked &&
+    !fileBlocked &&
     (state.status === 'preview' || state.status === 'committing') &&
     skipErrors.importableRows(state.result) > 0;
+
+  // The choice belongs to one upload: clear it whenever a new preview starts.
+  const stagingId = state.status === 'preview' ? state.result.staging_id : null;
+  const onSkipChangeRef = React.useRef(skipErrors?.onCheckedChange);
+  onSkipChangeRef.current = skipErrors?.onCheckedChange;
+  React.useEffect(() => {
+    onSkipChangeRef.current?.(false);
+  }, [stagingId]);
 
   const confirmDisabled =
     state.status !== 'preview' ||
@@ -331,7 +348,7 @@ export function BulkUploadPreview<S, C>({
 
           {state.result.errors.length > 0 && <BulkImportErrorTable errors={state.result.errors} />}
 
-          {skipErrors && state.result.hard_error_count > 0 && (
+          {skipErrors && state.result.hard_error_count > 0 && !fileBlocked && (
             <label className="flex min-h-11 items-start gap-3 md:min-h-8">
               <Checkbox
                 checked={skipErrors.checked}
@@ -344,7 +361,7 @@ export function BulkUploadPreview<S, C>({
                     String(skipErrors.importableRows(state.result)),
                     config.numerals,
                   ),
-                  bad: renderDigits(String(state.result.hard_error_count), config.numerals),
+                  bad: renderDigits(String(errorRowCount), config.numerals),
                 })}
                 {skipErrors.importableRows(state.result) === 0 && (
                   <span className="block text-caption text-text-secondary">

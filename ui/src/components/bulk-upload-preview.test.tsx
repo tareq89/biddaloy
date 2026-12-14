@@ -336,6 +336,23 @@ describe('BulkUploadPreview', () => {
       expect(screen.getByRole('button', { name: 'Confirm' }).hasAttribute('disabled')).toBe(true);
     });
 
+    it('never lets skipping bypass a whole-file error (row 0), and offers no checkbox', async () => {
+      await renderPreview({
+        validate: vi.fn().mockResolvedValue(
+          baseResult({
+            errors: [{ row: 0, column: null, message: 'Seat limit reached', severity: 'error' }],
+            hard_error_count: 1,
+          }),
+        ),
+        skipErrors: { checked: true, onCheckedChange: vi.fn(), importableRows: () => 2 },
+      });
+      await selectFile();
+
+      await screen.findByRole('button', { name: 'Confirm' });
+      expect(screen.getByRole('button', { name: 'Confirm' }).hasAttribute('disabled')).toBe(true);
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+
     it('offers no checkbox when there are no problem rows', async () => {
       await renderPreview({
         skipErrors: { checked: false, onCheckedChange: vi.fn(), importableRows: () => 5 },
