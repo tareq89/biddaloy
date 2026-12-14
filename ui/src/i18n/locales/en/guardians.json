@@ -148,7 +148,7 @@
       "summary": "{{count}} guardian(s) will be invited — {{skipped}} skipped.",
       "skippedSummary": "{{count}} skipped",
       "loading": "Checking who will be invited…",
-      "joinRequest": "Access request filed — no invitation is sent",
+      "joinRequest": "An access request will be filed — no invitation is sent",
       "retry": "Try again"
     },
     "skipReason": {

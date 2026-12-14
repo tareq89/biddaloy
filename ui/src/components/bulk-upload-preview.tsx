@@ -248,7 +248,8 @@ export function BulkUploadPreview<S, C>({
     skipErrors.importableRows(state.result) > 0;
 
   // The choice belongs to one upload: clear it whenever a new preview starts.
-  const stagingId = state.status === 'preview' ? state.result.staging_id : null;
+  const stagingId =
+    state.status === 'preview' || state.status === 'committing' ? state.result.staging_id : null;
   const onSkipChangeRef = React.useRef(skipErrors?.onCheckedChange);
   onSkipChangeRef.current = skipErrors?.onCheckedChange;
   React.useEffect(() => {
