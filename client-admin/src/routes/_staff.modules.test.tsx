@@ -82,7 +82,8 @@ describe('_staff module gate [77.3.1]', () => {
     await waitFor(() =>
       expect(screen.getAllByRole('link', { name: 'Student dues' })).not.toHaveLength(0),
     );
-    expect(screen.queryByRole('link', { name: 'Fines' })).toBeNull();
+    // The module profile loads after the first paint, so wait for Fines to leave.
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Fines' })).toBeNull());
     expect(screen.queryByText(REFUSAL)).toBeNull();
   });
 });
