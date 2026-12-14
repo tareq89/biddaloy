@@ -77,8 +77,9 @@ const done = {
   invite_failed: [{ row: 3, reason: 'Could not send' }],
 };
 
-const upload = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const input = await within(canvasElement).findByLabelText('Choose file');
+// FullPageShell renders through a Radix portal on document.body, outside canvasElement.
+const upload = async () => {
+  const input = await within(document.body).findByLabelText('Choose file');
   await userEvent.upload(input, new File(['x'], 'staff.csv', { type: 'text/csv' }));
 };
 
@@ -125,12 +126,10 @@ export const Done: Story = {
       ],
     },
   },
-  play: async (context) => {
-    await upload(context);
-    await userEvent.click(
-      await within(context.canvasElement).findByRole('button', { name: 'Confirm' }),
-    );
-    await expect(await within(context.canvasElement).findByText('Import finished')).toBeTruthy();
+  play: async () => {
+    await upload();
+    await userEvent.click(await within(document.body).findByRole('button', { name: 'Confirm' }));
+    await expect(await within(document.body).findByText('Import finished')).toBeTruthy();
   },
 };
 
