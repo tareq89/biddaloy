@@ -18,6 +18,7 @@ import { AcademicYear } from '../academics/entities/academic-year.entity';
 import { AuditService } from '../audit/audit.service';
 import { ImportStagingService } from '../bulk-import/import-staging.service';
 import type { BulkImportErrorDto } from '../bulk-import/dto/bulk-import.dto';
+import { attachRowData } from '../bulk-import/row-data.util';
 import { Student } from './entities/student.entity';
 import { StudentService, GuardianService } from './students.service';
 import { parseSpreadsheet, ParsedRow } from './bulk-upload.parser';
@@ -120,6 +121,8 @@ interface StagedBulkUpload {
   filename: string;
   rows: ValidatedBulkUploadRow[];
   hardErrorCount: number;
+  /** Distinct rows with an error (whole-file errors on row 0 excluded) — what skipping leaves out. */
+  errorRowCount: number;
 }
 
 @Injectable()
@@ -381,11 +384,15 @@ export class StudentBulkUploadService {
       });
     }
 
+    attachRowData(errors, rows);
     const hardErrorCount = errors.filter((e) => e.severity === 'error').length;
     const stagedPayload: StagedBulkUpload = {
       filename: file.originalname,
       rows: staged,
       hardErrorCount,
+      errorRowCount: new Set(
+        errors.filter((e) => e.severity === 'error' && e.row > 0).map((e) => e.row),
+      ).size,
     };
     const { stagingId, expiresAt } = await this.staging.stage(
       tenantId,
@@ -422,6 +429,7 @@ export class StudentBulkUploadService {
     stagingId: string,
     tenantId: string,
     userId: string | undefined,
+    skipErrorRows = false,
   ): Promise<BulkUploadResultDto> {
     const staged = await this.staging.consume<StagedBulkUpload>(
       tenantId,
@@ -435,7 +443,8 @@ export class StudentBulkUploadService {
       );
     }
     assertDemoRowLimit(staged.rows.length);
-    if (staged.hardErrorCount > 0) {
+    // Problem rows were never staged, so importing without them is just the staged rows.
+    if (staged.hardErrorCount > 0 && !skipErrorRows) {
       throw new ConflictException(
         'This staged upload had validation errors and cannot be committed. Re-validate the file first.',
       );
@@ -508,6 +517,7 @@ export class StudentBulkUploadService {
         total_rows: staged.rows.length,
         success_count: createdStudentIds.length,
         error_count: errors.length,
+        error_rows_left_out: skipErrorRows ? staged.errorRowCount : 0,
       },
     });
 
