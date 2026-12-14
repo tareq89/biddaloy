@@ -116,7 +116,7 @@ export function BulkPhotoDialog({ open, onOpenChange }: BulkPhotoDialogProps) {
           tabIndex={-1}
           aria-hidden="true"
           data-testid="folder-input"
-          {...({ webkitdirectory: '' } as Record<string, string>)}
+          webkitdirectory=""
           onChange={(e) => handlePicked(e.target.files)}
         />
 

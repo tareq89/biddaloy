@@ -116,6 +116,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: false,
           join_request: false,
         },
@@ -173,6 +174,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -197,6 +199,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -375,6 +378,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -395,10 +399,27 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: false,
         },
       ]);
+    });
+
+    it("sends a matched passwordless account's real invite to the account's own contact", async () => {
+      const guardian = makeGuardian({ user_id: 'u1' });
+      guardianRepo.createQueryBuilder.mockReturnValue(fakeQueryBuilder({ many: [guardian] }));
+      userRepo.findOne.mockResolvedValue({
+        id: 'u1',
+        password_hash: null,
+        email: 'owner@example.com',
+        phone: '+8801711111111',
+      });
+      userRepo.manager.exists.mockImplementation(async (entity: unknown) => entity === UserTenant);
+
+      const result = await service.preview(TENANT, { all: true });
+
+      expect(result.to_invite[0]).toMatchObject({ channel: 'EMAIL', contact: 'owner@example.com' });
     });
 
     it('skips with contact_in_use when a soft-deleted account still owns the contact', async () => {
@@ -652,7 +673,9 @@ describe('GuardianProvisioningService', () => {
 
     it('[503] uses the enqueue-failure record queued count as the total', async () => {
       auditLogRepo.createQueryBuilder
-        .mockReturnValueOnce(fakeQueryBuilder({ one: { new_values: { batch_id: 'b1', queued: 2 } } }))
+        .mockReturnValueOnce(
+          fakeQueryBuilder({ one: { new_values: { batch_id: 'b1', queued: 2 } } }),
+        )
         .mockReturnValueOnce(fakeQueryBuilder({ rawOne: { count: '0' } }))
         .mockReturnValueOnce(
           fakeQueryBuilder({ one: { new_values: { enqueue_failed: true, queued: 1 } } }),

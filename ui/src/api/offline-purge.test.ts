@@ -89,7 +89,7 @@ describe('setActiveTenant', () => {
     // first tenant, and throwing away a cache that is still correct would
     // make every reload a cold start.
     clearAuthState();
-    await settlePurge();
+    await settleDatabaseDelete(); // the delete must land before the seed below
     setActiveTenant('tenant-a');
     await writeRefCache({ entity: 'students', queryKey: KEY, data: { a: 1 }, fetchedAt: 1 });
 
