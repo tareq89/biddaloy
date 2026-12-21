@@ -1,148 +1,148 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T00:39:46.983Z",
+  "generatedAt": "2026-12-21T14:19:58.883Z",
   "window": {
     "requestedRuns": 60,
     "consideredRuns": 49
   },
-  "failureRate": 0.6938775510204082,
-  "passRate": 0.30612244897959184,
+  "failureRate": 0.6122448979591837,
+  "passRate": 0.3877551020408163,
   "wall": {
     "n": 49,
-    "medianMs": 1272000,
-    "p90Ms": 1926000
+    "medianMs": 1209000,
+    "p90Ms": 2863000
   },
   "jobs": [
     {
       "name": "E2E cockpit",
       "n": 49,
-      "medianMs": 1125000,
+      "medianMs": 1115000,
       "p90Ms": 1167000
     },
     {
       "name": "E2E smoke (chromium 4/4)",
-      "n": 45,
+      "n": 41,
       "medianMs": 790000,
       "p90Ms": 867000
     },
     {
       "name": "E2E smoke (chromium 2/4)",
-      "n": 45,
+      "n": 41,
       "medianMs": 773000,
       "p90Ms": 840000
     },
     {
       "name": "E2E smoke (chromium 3/4)",
-      "n": 45,
-      "medianMs": 682000,
-      "p90Ms": 781000
-    },
-    {
-      "name": "Server e2e (2/2)",
-      "n": 44,
-      "medianMs": 629000,
-      "p90Ms": 732000
+      "n": 41,
+      "medianMs": 687000,
+      "p90Ms": 767000
     },
     {
       "name": "Server e2e (1/2)",
-      "n": 44,
-      "medianMs": 634000,
-      "p90Ms": 730000
+      "n": 40,
+      "medianMs": 653000,
+      "p90Ms": 736000
+    },
+    {
+      "name": "Server e2e (2/2)",
+      "n": 40,
+      "medianMs": 596000,
+      "p90Ms": 732000
     },
     {
       "name": "Integration tests (1/3)",
-      "n": 44,
-      "medianMs": 529000,
+      "n": 40,
+      "medianMs": 573000,
       "p90Ms": 615000
     },
     {
       "name": "E2E smoke (chromium 1/4)",
-      "n": 45,
-      "medianMs": 515000,
-      "p90Ms": 611000
-    },
-    {
-      "name": "Integration tests (2/3)",
-      "n": 44,
-      "medianMs": 439000,
-      "p90Ms": 564000
+      "n": 41,
+      "medianMs": 504000,
+      "p90Ms": 605000
     },
     {
       "name": "Demo-seed specs",
       "n": 49,
-      "medianMs": 0,
-      "p90Ms": 555000
+      "medianMs": 396000,
+      "p90Ms": 587000
+    },
+    {
+      "name": "Integration tests (2/3)",
+      "n": 40,
+      "medianMs": 428000,
+      "p90Ms": 560000
     },
     {
       "name": "Integration tests (3/3)",
-      "n": 44,
-      "medianMs": 449000,
-      "p90Ms": 553000
+      "n": 40,
+      "medianMs": 443000,
+      "p90Ms": 542000
     },
     {
       "name": "Frontend tests (5/6)",
-      "n": 45,
-      "medianMs": 419000,
-      "p90Ms": 519000
+      "n": 41,
+      "medianMs": 418000,
+      "p90Ms": 510000
     },
     {
       "name": "Frontend tests (1/6)",
-      "n": 45,
+      "n": 41,
       "medianMs": 403000,
       "p90Ms": 508000
     },
     {
       "name": "Frontend tests (4/6)",
-      "n": 45,
-      "medianMs": 391000,
-      "p90Ms": 494000
+      "n": 41,
+      "medianMs": 385000,
+      "p90Ms": 483000
     },
     {
       "name": "Frontend tests (3/6)",
-      "n": 45,
+      "n": 41,
       "medianMs": 382000,
       "p90Ms": 480000
     },
     {
       "name": "Build, lint, unit tests",
       "n": 49,
-      "medianMs": 410000,
-      "p90Ms": 474000
+      "medianMs": 399000,
+      "p90Ms": 467000
     },
     {
       "name": "Frontend tests (2/6)",
-      "n": 45,
-      "medianMs": 398000,
-      "p90Ms": 463000
+      "n": 41,
+      "medianMs": 389000,
+      "p90Ms": 462000
     },
     {
       "name": "Frontend tests (6/6)",
-      "n": 45,
-      "medianMs": 362000,
+      "n": 41,
+      "medianMs": 369000,
       "p90Ms": 456000
     },
     {
       "name": "E2E PWA",
       "n": 49,
-      "medianMs": 364000,
+      "medianMs": 354000,
       "p90Ms": 398000
-    },
-    {
-      "name": "Infra config tests",
-      "n": 49,
-      "medianMs": 217000,
-      "p90Ms": 292000
     },
     {
       "name": "Dependency vulnerability scan",
       "n": 49,
-      "medianMs": 87000,
-      "p90Ms": 291000
+      "medianMs": 238000,
+      "p90Ms": 292000
+    },
+    {
+      "name": "Infra config tests",
+      "n": 49,
+      "medianMs": 222000,
+      "p90Ms": 290000
     },
     {
       "name": "Landing build",
       "n": 49,
-      "medianMs": 0,
+      "medianMs": 59000,
       "p90Ms": 135000
     },
     {
@@ -154,31 +154,31 @@
     {
       "name": "Storybook build",
       "n": 49,
-      "medianMs": 92000,
+      "medianMs": 91000,
       "p90Ms": 114000
     },
     {
       "name": "Site build and test",
       "n": 49,
-      "medianMs": 64000,
+      "medianMs": 42000,
       "p90Ms": 110000
     },
     {
       "name": "Frontend coverage merge",
       "n": 49,
-      "medianMs": 74000,
-      "p90Ms": 91000
+      "medianMs": 75000,
+      "p90Ms": 99000
     },
     {
       "name": "Bundle size delta",
       "n": 49,
       "medianMs": 0,
-      "p90Ms": 80000
+      "p90Ms": 83000
     },
     {
       "name": "Test timings & budgets",
       "n": 49,
-      "medianMs": 23000,
+      "medianMs": 22000,
       "p90Ms": 31000
     },
     {
@@ -188,39 +188,39 @@
       "p90Ms": 18000
     },
     {
-      "name": "Route sweeps (chromium-sweeps)",
-      "n": 49,
-      "medianMs": 0,
-      "p90Ms": 0
-    },
-    {
       "name": "Nightly quality (merge queue)",
       "n": 49,
       "medianMs": 0,
       "p90Ms": 0
     },
     {
-      "name": "Server e2e (${{ matrix.shard }}/2)",
-      "n": 5,
+      "name": "Route sweeps (chromium-sweeps)",
+      "n": 49,
       "medianMs": 0,
       "p90Ms": 0
     },
     {
       "name": "Frontend tests (${{ matrix.shard }}/6)",
-      "n": 4,
+      "n": 8,
       "medianMs": 0,
       "p90Ms": 0
     },
     {
       "name": "E2E smoke (${{ matrix.browser }} ${{ matrix.shard }}/4)",
-      "n": 4,
-      "medianMs": 0,
+      "n": 8,
+      "medianMs": -1000,
       "p90Ms": 0
     },
     {
       "name": "Integration tests (${{ matrix.shard }}/3)",
-      "n": 5,
-      "medianMs": 0,
+      "n": 9,
+      "medianMs": -1000,
+      "p90Ms": 0
+    },
+    {
+      "name": "Server e2e (${{ matrix.shard }}/2)",
+      "n": 9,
+      "medianMs": -1000,
       "p90Ms": 0
     }
   ]
