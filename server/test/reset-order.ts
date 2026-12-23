@@ -396,7 +396,7 @@ export function buildReferenceResetSql(): string {
     `INSERT INTO user_tenants (user_id, tenant_id, role, created_at, updated_at)
      VALUES ('${SEED_ADMIN_USER_ID}', '${SEED_TENANT_ID}', 'ADMIN', NOW(), NOW())`,
     `INSERT INTO academic_years (id, name, start_date, end_date, is_current, tenant_id, created_at, updated_at)
-     VALUES ('${SEED_ACADEMIC_YEAR_ID}', '2026-2027', '2026-01-01', '2026-12-31', true, '${SEED_TENANT_ID}', NOW(), NOW())`,
+     VALUES ('${SEED_ACADEMIC_YEAR_ID}', '2026-2027', '2026-01-01', (date_trunc('year', NOW() AT TIME ZONE 'Asia/Dhaka') + interval '2 years' - interval '1 day')::date, true, '${SEED_TENANT_ID}', NOW(), NOW())`,
     `INSERT INTO classes (id, name, academic_year_id, tenant_id, created_at, updated_at)
      VALUES ('${SEED_CLASS_1_ID}', 'Class 1', '${SEED_ACADEMIC_YEAR_ID}', '${SEED_TENANT_ID}', NOW(), NOW())`,
     `INSERT INTO classes (id, name, academic_year_id, tenant_id, created_at, updated_at)
