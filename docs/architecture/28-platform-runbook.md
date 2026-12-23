@@ -1483,10 +1483,10 @@ What you do, once per environment:
 Good to know:
 
 - It never edits an existing school, and it never recreates one whose slug row is still there,
-  **soft-deleted ones included** (the platform delete soft-deletes). To start over, remove the
-  school row and its two smoke users by hand (a hard delete), then deploy again. Deleting the
-  school from the platform screen alone is not enough: the script then reports `exists` and
-  makes nothing, and the login smoke runs against a suspended school.
+  **soft-deleted ones included**. If the smoke school is wrong or was deleted, do not hard-delete
+  it: the school's audit rows keep it (and a trigger forbids deleting them), and its users may
+  belong to other schools too. Start fresh instead: put a **new** `SMOKE_SCHOOL_SLUG` and new
+  `SMOKE_*` emails and passwords in the sops file and deploy. The old school stays as it is.
 - It stops the deploy, with one fixed line, if a login email already belongs to another account.
 - It also stops the deploy if the database had school users before the deploy and has none now
   (a migration emptied it): the smoke school is not made on top of that.

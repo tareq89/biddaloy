@@ -3425,6 +3425,12 @@ export async function ensureProgramParticipationDemoSeed(
     where: { tenant_id: schoolId, academic_year_id: academicYearId, name: 'Hifz monthly fee' },
   });
   if (!schedule) {
+    const storedYear = await repos.recurringScheduleRepository.manager.findOne(AcademicYear, {
+      where: { id: academicYearId },
+    });
+    const storedYearEnd = storedYear
+      ? new Date(storedYear.end_date).toISOString().slice(0, 10)
+      : DEMO_ACADEMIC_YEAR.end_date;
     schedule = await repos.recurringScheduleRepository.save(
       repos.recurringScheduleRepository.create({
         tenant_id: schoolId,
@@ -3435,7 +3441,8 @@ export async function ensureProgramParticipationDemoSeed(
         period_type: PeriodType.MONTH,
         due_days_after_period_start: 9,
         starts_on: DEMO_ACADEMIC_YEAR.start_date,
-        ends_on: DEMO_ACADEMIC_YEAR.end_date,
+        // The stored year, not the constant: an older demo year still ends on its own date.
+        ends_on: storedYearEnd,
         notify_families: false,
         is_active: true,
         last_run_period: null,
@@ -3756,9 +3763,12 @@ export async function ensureStaffHrSeed(
 
 /** [788] The year the demo's one promotion run promotes students *into* —
  * one year after `DEMO_ACADEMIC_YEAR`, same "real 2027 date" convention. */
+// Identity is the NAME, fixed, so a reseed in any later year finds the same target year, classes and
+// promotion run instead of making another set. Only the dates follow the current year's end, so the
+// two years never overlap.
 const NEXT_YEAR = Number(DEMO_ACADEMIC_YEAR.end_date.slice(0, 4)) + 1;
 export const DEMO_NEXT_ACADEMIC_YEAR = {
-  name: `${NEXT_YEAR}-${NEXT_YEAR + 1}`,
+  name: '2027-2028',
   start_date: `${NEXT_YEAR}-01-01`,
   end_date: `${NEXT_YEAR}-12-31`,
 };

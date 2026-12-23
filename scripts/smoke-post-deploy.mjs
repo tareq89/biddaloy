@@ -36,22 +36,30 @@ export function hostFetch(url, init = {}) {
   const headers = init.headers ?? {};
   if (!Object.keys(headers).some((k) => k.toLowerCase() === 'host')) return fetch(url, init);
   return new Promise((resolve, reject) => {
-    const req = http.request(url, { method: init.method ?? 'GET', headers, signal: init.signal }, (res) => {
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
-      res.on('error', (e) => reject(Object.assign(new Error('fetch failed'), { cause: e })));
-      res.on('end', () => {
-        const text = () => Buffer.concat(chunks).toString('utf8');
-        resolve({
-          status: res.statusCode,
-          text: async () => text(),
-          json: async () => JSON.parse(text()),
-          body: { cancel() {} },
+    const req = http.request(
+      url,
+      { method: init.method ?? 'GET', headers, signal: init.signal },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('error', (e) => reject(Object.assign(new Error('fetch failed'), { cause: e })));
+        res.on('end', () => {
+          const text = () => Buffer.concat(chunks).toString('utf8');
+          resolve({
+            status: res.statusCode,
+            text: async () => text(),
+            json: async () => JSON.parse(text()),
+            body: { cancel() {} },
+          });
         });
-      });
-    });
+      },
+    );
     req.on('error', (e) =>
-      reject(e.name === 'AbortError' ? Object.assign(new Error('timeout'), { name: 'TimeoutError' }) : Object.assign(new Error('fetch failed'), { cause: e })),
+      reject(
+        e.name === 'AbortError'
+          ? Object.assign(new Error('timeout'), { name: 'TimeoutError' })
+          : Object.assign(new Error('fetch failed'), { cause: e }),
+      ),
     );
     if (init.body) req.write(init.body);
     req.end();
@@ -211,7 +219,9 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
   // does not (it answers the SPA page), so ask nginx: SMOKE_FENCE_ORIGIN with the app Host header.
   const edgeOrigin = env.SMOKE_FENCE_ORIGIN?.replace(/\/+$/, '');
   if (!edgeOrigin || !env.SMOKE_APP_DOMAIN) {
-    out('security.txt: skipped: SMOKE_FENCE_ORIGIN or SMOKE_APP_DOMAIN not set (the app does not serve it)');
+    out(
+      'security.txt: skipped: SMOKE_FENCE_ORIGIN or SMOKE_APP_DOMAIN not set (the app does not serve it)',
+    );
   } else {
     let status = 'network error';
     let good = false;
@@ -239,7 +249,8 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
   for (const [key, role] of ACCOUNTS) {
     const up = `SMOKE_${key.toUpperCase()}`;
     const body = await check('POST', '/api/v1/auth/login', key, {
-      body: { email: env[`${up}_EMAIL`], password: env[`${up}_PASSWORD`] },
+      // The account is stored trimmed and lowercased (normalizeEmail), so the login sends it that way.
+      body: { email: env[`${up}_EMAIL`].trim().toLowerCase(), password: env[`${up}_PASSWORD`] },
       ok: (b) => typeof b.access_token === 'string' && b.memberships?.some((m) => m.role === role),
     });
     if (!body) return done();
