@@ -1456,21 +1456,36 @@ boot that creates the owners creates it. Without it, registration answers `503`.
 
 ### 11b. The Smoke Test School (D20)
 
-The smoke test needs a real school in prod with logins of its own, so staging (a copy of
-prod) can run the same checks.
+The smoke test logs in to a real school with logins of its own. **The deploy now makes that
+school for you**: before the smoke, `ensure-smoke-school.js` looks for a school with the slug
+`SMOKE_SCHOOL_SLUG`. If it is there, nothing changes. If not, it creates the school, an ADMIN and a
+TEACHER with the `SMOKE_*` logins from the sops file.
 
-1. Open `https://app.schoolmanagerp.com/register` and register a school named
-   **Smoke Test School**.
-2. As a platform owner (on the cockpit host, [11a](#11a-platform-owners-the-cockpit)), open the platform billing page and **grant the school seats**
-   (D20), so its logins are not blocked.
-3. In that school create a **teacher** account.
-4. Write into `prod.enc.env` **and** `staging.enc.env`: `SMOKE_SCHOOL_SLUG` (lowercase
+```mermaid
+flowchart LR
+  D["deploy: app is up"] --> E{"school with slug<br/>SMOKE_SCHOOL_SLUG?"}
+  E -- yes --> K["leave it as it is"]
+  E -- no --> C["create school + ADMIN + TEACHER<br/>from the SMOKE_* values"]
+  K --> S["login smoke"]
+  C --> S
+```
+
+What you do, once per environment:
+
+1. Write into `prod.enc.env` **and** `staging.enc.env`: `SMOKE_SCHOOL_SLUG` (lowercase
    letters, digits, dashes, e.g. `smoke-test-school`), `SMOKE_ADMIN_EMAIL/PASSWORD`,
-   `SMOKE_TEACHER_EMAIL/PASSWORD`. In staging the
+   `SMOKE_TEACHER_EMAIL/PASSWORD` (`openssl rand -hex 16` for the passwords). In staging the
    passwords must be the same as `STAGING_PASSWORD`, because the staging load (`biddaloy-staging load`)
    resets every password to it.
-5. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
+2. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
    (prod refuses a sha staging has not passed, D10).
+
+Good to know:
+
+- It never edits an existing school. If the school was made by hand and is wrong (for example an
+  admin with no email), fix it by hand or delete the school and deploy again.
+- It stops the deploy, with one fixed line, if a login email already belongs to another account.
+- The school has no trial, invitation or legal-acceptance rows. It is only for the smoke test.
 
 ### 11c. Uptime Kuma
 

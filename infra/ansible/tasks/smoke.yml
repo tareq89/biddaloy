@@ -16,6 +16,29 @@
 # anyone can register the Smoke Test School (runbook 28, 11b). A database that HAD school users
 # keeps the full login smoke, so a migration that empties `users` still fails it. A user count
 # that cannot be read fails the deploy (unknown is not empty).
+# The smoke school is made first (prod and staging): ensure-smoke-school.js creates it, with the
+# SMOKE_* logins, only when its slug is missing; an existing school is left as it is. A new
+# environment therefore needs no hand-made school (runbook 28, 11b). It runs before the count
+# below, so a fresh database gets the full login smoke instead of skipping it.
+- name: Make sure the smoke school exists
+  ansible.builtin.command: >-
+    {{ dc }} run --rm --no-deps -T
+    {% for k in smoke_school_env.keys() %}-e {{ k }} {% endfor %}
+    app node server/dist/scripts/ensure-smoke-school.js
+  environment: '{{ smoke_school_env }}'
+  vars:
+    smoke_school_env: "{{ secret_env[stack] | dict2items | selectattr('key', 'match', '^SMOKE_(SCHOOL_SLUG|ADMIN_|TEACHER_)') | items2dict }}"
+  register: smoke_school
+  changed_when: "'created' in smoke_school.stdout"
+  no_log: true
+  failed_when: false
+  when: stack in ['prod', 'staging']
+# no_log hides the output, so print the script's own failure line (it never carries a secret).
+- name: Stop when the smoke school could not be made
+  ansible.builtin.fail:
+    msg: "{{ smoke_school.stderr | default('') | regex_search('ensure-smoke-school failed:.*') | default('ensure-smoke-school failed: see the app logs') }}"
+  when: stack in ['prod', 'staging'] and smoke_school.rc | default(0) != 0
+
 - name: How many school users does the database have now?
   ansible.builtin.command:
     argv: "{{ dc.split() + ['exec', '-T', 'db', 'sh', '-c', psql_users_sh, 'sh', school_users_sql] }}"
