@@ -1638,10 +1638,6 @@ describe('ensureProgramParticipationDemoSeed', () => {
     vi.mocked(repos.feeStructureRepository.findOne).mockResolvedValue(null);
     vi.mocked(repos.recurringScheduleRepository.findOne).mockResolvedValue(null);
     vi.mocked(repos.recurringScheduleStructureRepository.findOne).mockResolvedValue(null);
-    // The schedule's end is read from the STORED academic year (one lookup on the repo's manager).
-    Object.assign(repos.recurringScheduleRepository, {
-      manager: { findOne: vi.fn().mockResolvedValue({ end_date: new Date('2027-12-31') }) },
-    });
   }
 
   it('creates everything on an empty database', async () => {
@@ -1695,8 +1691,6 @@ describe('ensureProgramParticipationDemoSeed', () => {
     expect(schedulePayload.notify_families).toBe(false);
     expect(schedulePayload.period_type).toBe('MONTH');
     expect(schedulePayload.academic_year_id).toBe('year-1');
-    // Ends with the stored year, not the constant (an older demo year keeps its own end date).
-    expect(schedulePayload.ends_on).toBe('2027-12-31');
 
     const linkPayload = vi.mocked(repos.recurringScheduleStructureRepository.create).mock
       .calls[0][0] as Partial<RecurringScheduleStructure>;

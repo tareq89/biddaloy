@@ -1,4 +1,3 @@
-import { todayInSchoolTz } from '../common/time';
 import {
   AttendanceDeviceKind,
   AttendanceDeviceStatus,
@@ -359,12 +358,8 @@ export async function ensureDevCockpitOwner(
 export const DEMO_ACADEMIC_YEAR = {
   name: '2026-2027',
   start_date: '2026-01-01',
-  // Always ends on 31 December of NEXT year (school timezone), never a literal: a fixed end date
-  // made every date-based spec red once "today" got close to it (calendar events must sit inside
-  // the year). The start stays fixed because specs and seed rows use 2026 dates; the year is just
-  // long enough to always contain today and the next twelve months.
-  end_date: `${Number(todayInSchoolTz().slice(0, 4)) + 1}-12-31`,
-};
+  end_date: '2026-12-31',
+} as const;
 
 /** [33.5.1] The tenant's `settings.organisation` vocabulary for demo/seed
  * data. `DEMO_CLASSES` below draws every shift/version/group value from
@@ -3425,12 +3420,6 @@ export async function ensureProgramParticipationDemoSeed(
     where: { tenant_id: schoolId, academic_year_id: academicYearId, name: 'Hifz monthly fee' },
   });
   if (!schedule) {
-    const storedYear = await repos.recurringScheduleRepository.manager.findOne(AcademicYear, {
-      where: { id: academicYearId },
-    });
-    const storedYearEnd = storedYear
-      ? new Date(storedYear.end_date).toISOString().slice(0, 10)
-      : DEMO_ACADEMIC_YEAR.end_date;
     schedule = await repos.recurringScheduleRepository.save(
       repos.recurringScheduleRepository.create({
         tenant_id: schoolId,
@@ -3441,8 +3430,7 @@ export async function ensureProgramParticipationDemoSeed(
         period_type: PeriodType.MONTH,
         due_days_after_period_start: 9,
         starts_on: DEMO_ACADEMIC_YEAR.start_date,
-        // The stored year, not the constant: an older demo year still ends on its own date.
-        ends_on: storedYearEnd,
+        ends_on: DEMO_ACADEMIC_YEAR.end_date,
         notify_families: false,
         is_active: true,
         last_run_period: null,
@@ -3763,15 +3751,11 @@ export async function ensureStaffHrSeed(
 
 /** [788] The year the demo's one promotion run promotes students *into* —
  * one year after `DEMO_ACADEMIC_YEAR`, same "real 2027 date" convention. */
-// Identity is the NAME, fixed, so a reseed in any later year finds the same target year, classes and
-// promotion run instead of making another set. Only the dates follow the current year's end, so the
-// two years never overlap.
-const NEXT_YEAR = Number(DEMO_ACADEMIC_YEAR.end_date.slice(0, 4)) + 1;
 export const DEMO_NEXT_ACADEMIC_YEAR = {
   name: '2027-2028',
-  start_date: `${NEXT_YEAR}-01-01`,
-  end_date: `${NEXT_YEAR}-12-31`,
-};
+  start_date: '2027-01-01',
+  end_date: '2027-12-31',
+} as const;
 
 /** The class the demo's promotion run moves "Class 6" students into, seeded
  * under `DEMO_NEXT_ACADEMIC_YEAR` rather than reusing the current year's own

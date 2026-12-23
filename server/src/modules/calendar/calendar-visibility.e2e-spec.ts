@@ -31,8 +31,8 @@ const API = '/api/v1';
  * a fixed date turns this spec red the day it passes (#3436). Each test keeps
  * its own day; the list window is day(2)..day(11), so the two shape-test
  * events (day 0 and 1) stay outside it.
- * The seed academic year always ends on 31 December of next year (DEMO_ACADEMIC_YEAR), so
- * day(11) stays inside it on any date.
+ * The test baseline's academic year (test/reset-order.ts) always ends on 31 December of next year,
+ * so day(11) stays inside it on any date.
  */
 const BASE_DAY = addDays(todayInSchoolTz(), 1);
 const day = (offset: number): string => addDays(BASE_DAY, offset);
