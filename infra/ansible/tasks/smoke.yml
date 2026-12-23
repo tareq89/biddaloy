@@ -20,6 +20,23 @@
 # SMOKE_* logins, only when its slug is missing; an existing school is left as it is. A new
 # environment therefore needs no hand-made school (runbook 28, 11b). It runs before the count
 # below, so a fresh database gets the full login smoke instead of skipping it.
+# A migration that empties the users table must still fail the deploy, so this looks BEFORE the
+# school is made: users before the migration but none now stops here (an operator decides), and
+# the smoke school is never made on top of an emptied database.
+- name: How many school users are there before the smoke school is made?
+  ansible.builtin.command:
+    argv: "{{ dc.split() + ['exec', '-T', 'db', 'sh', '-c', psql_users_sh, 'sh', school_users_sql] }}"
+  register: users_pre_provision
+  changed_when: false
+  failed_when: users_pre_provision.rc != 0 or not (users_pre_provision.stdout | trim is match('^[0-9]+$'))
+  when: stack in ['prod', 'staging']
+- name: Stop when the migration emptied the school users
+  ansible.builtin.fail:
+    msg: 'The database had school users before this deploy and has none now. The smoke school was not made. Restore a backup or decide by hand, then rerun the deploy.'
+  when: >-
+    stack in ['prod', 'staging']
+    and (school_users_before | default(0) | int) > 0
+    and (users_pre_provision.stdout | default('0') | trim | int) == 0
 - name: Make sure the smoke school exists
   ansible.builtin.command: >-
     {{ dc }} run --rm --no-deps -T
@@ -36,7 +53,7 @@
 # no_log hides the output, so print the script's own failure line (it never carries a secret).
 - name: Stop when the smoke school could not be made
   ansible.builtin.fail:
-    msg: "{{ smoke_school.stderr | default('') | regex_search('ensure-smoke-school failed:.*') | default('ensure-smoke-school failed: see the app logs') }}"
+    msg: "{{ smoke_school.stderr | default('') | regex_search('ensure-smoke-school failed:.*') | default('ensure-smoke-school failed: see the app logs', true) }}"
   when: stack in ['prod', 'staging'] and smoke_school.rc | default(0) != 0
 
 - name: How many school users does the database have now?

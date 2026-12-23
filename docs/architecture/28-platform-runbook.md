@@ -1482,9 +1482,14 @@ What you do, once per environment:
 
 Good to know:
 
-- It never edits an existing school. If the school was made by hand and is wrong (for example an
-  admin with no email), fix it by hand or delete the school and deploy again.
+- It never edits an existing school, and it never recreates one whose slug row is still there,
+  **soft-deleted ones included** (the platform delete soft-deletes). To start over, remove the
+  school row and its two smoke users by hand (a hard delete), then deploy again. Deleting the
+  school from the platform screen alone is not enough: the script then reports `exists` and
+  makes nothing, and the login smoke runs against a suspended school.
 - It stops the deploy, with one fixed line, if a login email already belongs to another account.
+- It also stops the deploy if the database had school users before the deploy and has none now
+  (a migration emptied it): the smoke school is not made on top of that.
 - The school has no trial, invitation or legal-acceptance rows. It is only for the smoke test.
 
 ### 11c. Uptime Kuma

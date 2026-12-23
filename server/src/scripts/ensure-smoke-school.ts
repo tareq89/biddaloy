@@ -87,7 +87,10 @@ if (require.main === module) {
       console.log(`smoke school: ${result}`);
       code = 0;
     } catch (err) {
-      console.error('ensure-smoke-school failed:', err instanceof Error ? err.message : 'error');
+      // One fixed line for every failure (Rule 23): the cause is in the app logs, not echoed here.
+      console.error(
+        'ensure-smoke-school failed: check the SMOKE_* values and the existing accounts',
+      );
     }
     await app.close();
     process.exit(code);

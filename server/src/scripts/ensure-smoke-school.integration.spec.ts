@@ -57,12 +57,20 @@ describe('ensure-smoke-school (integration)', () => {
     await ds.query(`UPDATE users SET full_name = 'Edited by hand' WHERE email = $1`, [
       env.SMOKE_TEACHER_EMAIL!.toLowerCase(),
     ]);
+    // Business rule: an existing school keeps the stored smoke login hashes unchanged.
+    const logins = () =>
+      ds.query(`SELECT email, password_hash FROM users WHERE email = ANY($1) ORDER BY email`, [
+        [env.SMOKE_ADMIN_EMAIL!.toLowerCase(), env.SMOKE_TEACHER_EMAIL!.toLowerCase()],
+      ]);
+    const before = await logins();
+    expect(before).toHaveLength(2); // so the comparison below cannot pass on empty results
     expect(
       await ensureSmokeSchool(ds, {
         ...env,
         SMOKE_ADMIN_PASSWORD: 'ffffffffffffffffffffffffffffffff',
       }),
     ).toBe('exists');
+    expect(await logins()).toEqual(before);
     const [u] = await ds.query(`SELECT full_name FROM users WHERE email = $1`, [
       env.SMOKE_TEACHER_EMAIL!.toLowerCase(),
     ]);
