@@ -1,4 +1,4 @@
-import { adminApiSession, get, post, postMultipart } from '../api';
+import { adminApiSession, del, get, post, postMultipart } from '../api';
 import { shells } from '../config';
 import { expect, test } from '../fixtures/test';
 
@@ -102,7 +102,12 @@ test('calendar import: template -> validate -> commit -> event listed', async ({
       admin,
       `/calendar/events?from=${tomorrow}&to=${tomorrow}`,
     );
-    expect(listing.data.some((event) => event.name === eventName)).toBe(true);
+    const created = listing.data.find((event) => event.name === eventName);
+    expect(created).toBeDefined();
+
+    // 6. Remove it again: other journeys also use tomorrow, and a crowded day cell hides their
+    // event behind "+N more".
+    await del(request, admin, `/calendar/events/${created!.id}`);
   } finally {
     await request.dispose();
   }
