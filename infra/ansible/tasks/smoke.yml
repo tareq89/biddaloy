@@ -31,12 +31,10 @@
   failed_when: users_pre_provision.rc != 0 or not (users_pre_provision.stdout | trim is match('^[0-9]+$'))
   when: stack in ['prod', 'staging']
 - name: Stop when the migration emptied the school users
-  ansible.builtin.fail:
-    msg: 'The database had school users before this deploy and has none now. The smoke school was not made. Restore a backup or decide by hand, then rerun the deploy.'
-  when: >-
-    stack in ['prod', 'staging']
-    and (school_users_before | default(0) | int) > 0
-    and (users_pre_provision.stdout | default('0') | trim | int) == 0
+  ansible.builtin.include_tasks: smoke-provision-guard.yml
+  vars:
+    school_users_pre_provision: "{{ users_pre_provision.stdout | default('0') | trim }}"
+  when: stack in ['prod', 'staging']
 - name: Make sure the smoke school exists
   ansible.builtin.command: >-
     {{ dc }} run --rm --no-deps -T
