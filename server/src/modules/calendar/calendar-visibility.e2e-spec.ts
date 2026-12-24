@@ -31,8 +31,10 @@ const API = '/api/v1';
  * a fixed date turns this spec red the day it passes (#3436). Each test keeps
  * its own day; the list window is day(2)..day(11), so the two shape-test
  * events (day 0 and 1) stay outside it.
- * The test baseline's academic year (test/reset-order.ts) always ends on 31 December of next year,
- * so day(11) stays inside it on any date.
+ * An event must also sit inside its academic year, so `beforeAll` moves the baseline year
+ * (test/reset-order.ts, a literal 2026 year) to start today and run 365 days: day(11) always
+ * fits, and the year stays under the 400-day calendar range cap. The baseline is reset per spec
+ * file, so no other file sees the move.
  */
 const BASE_DAY = addDays(todayInSchoolTz(), 1);
 const day = (offset: number): string => addDays(BASE_DAY, offset);
@@ -111,6 +113,11 @@ describe('Calendar Visibility E2E', () => {
     // (`CalendarEventsService.assertClassesInTenant`), so `CLASS_3_ID`
     // has to land in that same year too, not a fresh/mismatched one.
     academicYearId = SEED_ACADEMIC_YEAR_ID;
+    const today = todayInSchoolTz();
+    await dataSource.query(
+      `UPDATE academic_years SET start_date = $2, end_date = $3 WHERE id = $1`,
+      [academicYearId, today, addDays(today, 364)],
+    );
 
     const classRes = await dataSource.query(
       `INSERT INTO classes (id, name, tenant_id, academic_year_id, created_at, updated_at)
