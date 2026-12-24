@@ -2765,7 +2765,7 @@ flowchart TD
 | **First start / new VM?**        | It downloads signatures from `database.clamav.net`: the VM needs outbound HTTPS to it. Expect up to a few minutes `unhealthy`. If it stays so, check `docker logs ops-clamav-1` for freshclam errors (blocked outbound, rate limit).            |
 | **Memory?**                      | About 1.2 GB resident, limit 2 GB (`CLAMAV_MEM` in the ops `.env`). Watch it in Beszel; raise the limit if it is killed (`docker inspect` shows `OOMKilled`).                                                                                   |
 
-**Staging smoke.** After every staging deploy the smoke test uploads the standard EICAR test string (harmless) as a staff document and expects `422 FILE_HARMFUL`. A red `eicar` line there means the app cannot reach `clamav:3310` or clamd has no signatures yet. Production never sends it.
+**Staging smoke.** After every staging deploy the smoke test uploads a PDF whose only stream is the standard EICAR test string (harmless) as a staff document and expects `422 FILE_HARMFUL`. A red `eicar` line there means the app cannot reach `clamav:3310` or clamd has no signatures yet. Production never sends it.
 
 ## Part 21. Maintenance and telling schools
 

@@ -86,6 +86,15 @@ export const EICAR = [
   'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*',
 ].join('');
 
+/**
+ * Pure. A PDF with EICAR as its only stream. clamd matches EICAR only at the start of a file, so
+ * `%PDF` + EICAR scans clean; it unpacks PDF streams and scans each alone, which flags this one
+ * (checked on staging's clamd 1.5.5). The `%PDF` start passes the signature check first.
+ */
+export const eicarPdf = () =>
+  `%PDF-1.4\n1 0 obj\n<<  /Length ${EICAR.length} >>\nstream\n${EICAR}\nendstream\nendobj\n` +
+  'trailer\n<< /Root 1 0 R >>\n%%EOF\n';
+
 /** Pure. The `sub` claim of a JWT (no verification: the server issued it a moment ago). */
 export const jwtSub = (token) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).sub;
 
@@ -586,14 +595,14 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
   }
 
   // [Epic 60 D25] Real virus scan: only where SMOKE_EICAR=1 (staging; no test file ever goes to prod).
-  // The PDF header lets the file pass the signature check first, so only the scanner can refuse it.
+  // eicarPdf passes the signature check first, so only the scanner can refuse it.
   if (env.SMOKE_EICAR !== '1') {
     out('eicar: skipped (no SMOKE_EICAR)');
   } else {
     const form = new FormData();
     form.append(
       'file',
-      new Blob([`%PDF-1.4\n${EICAR}\n`], { type: 'application/pdf' }),
+      new Blob([eicarPdf()], { type: 'application/pdf' }),
       'smoke-eicar.pdf',
     );
     const staffUserId = jwtSub(sessions.admin.Authorization.slice('Bearer '.length));

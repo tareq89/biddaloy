@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EICAR,
+  eicarPdf,
   exitCode,
   hostFetch,
   hasFreshMessage,
@@ -392,6 +393,11 @@ describe('smoke-post-deploy', () => {
     it('the test string is the 68-byte standard one', () => {
       expect(EICAR).toHaveLength(68);
       expect(jwtSub(jwt)).toBe(SUB);
+    });
+    it('puts EICAR alone in a PDF stream (clamd misses it after a %PDF header)', () => {
+      const pdf = eicarPdf();
+      expect(pdf.startsWith('%PDF')).toBe(true);
+      expect(pdf).toContain(`<<  /Length 68 >>\nstream\n${EICAR}\nendstream`);
     });
     it('passes on 422 FILE_HARMFUL', async () => {
       const f = fakeFetch({ 'POST /api/v1/auth/login': login, [UPLOAD]: harmful });
