@@ -250,7 +250,7 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
     const up = `SMOKE_${key.toUpperCase()}`;
     const body = await check('POST', '/api/v1/auth/login', key, {
       // The account is stored trimmed and lowercased (normalizeEmail), so the login sends it that way.
-      body: { email: env[`${up}_EMAIL`].trim().toLowerCase(), password: env[`${up}_PASSWORD`] },
+      body: { email: env[`${up}_EMAIL`].trim(), password: env[`${up}_PASSWORD`] },
       ok: (b) => typeof b.access_token === 'string' && b.memberships?.some((m) => m.role === role),
     });
     if (!body) return done();

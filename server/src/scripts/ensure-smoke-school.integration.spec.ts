@@ -12,7 +12,7 @@ describe('ensure-smoke-school (integration)', () => {
   const slug = `smoke-it-${tag}`;
   const env: SmokeEnv = {
     SMOKE_SCHOOL_SLUG: slug,
-    SMOKE_ADMIN_EMAIL: `Smoke-Admin-${tag}@example.com`,
+    SMOKE_ADMIN_EMAIL: `smoke-admin-${tag}@example.com`,
     SMOKE_ADMIN_PASSWORD: '0a1b2c3d4e5f60718293a4b5c6d7e8f9',
     SMOKE_TEACHER_EMAIL: `smoke-teacher-${tag}@example.com`,
     SMOKE_TEACHER_PASSWORD: 'f9e8d7c6b5a493827160f5e4d3c2b1a0',
@@ -46,8 +46,8 @@ describe('ensure-smoke-school (integration)', () => {
       [slug],
     );
     expect(rows.map((r: { role: string }) => r.role)).toEqual(['ADMIN', 'TEACHER']);
-    // The login looks the email up lowercased, so it must be stored lowercased.
-    expect(rows[0].email).toBe(env.SMOKE_ADMIN_EMAIL!.toLowerCase());
+    // Stored exactly as configured: the smoke logs in with that same string.
+    expect(rows[0].email).toBe(env.SMOKE_ADMIN_EMAIL);
     expect(await verifyPassword(env.SMOKE_ADMIN_PASSWORD!, rows[0].password_hash)).toBe(true);
     expect(await verifyPassword(env.SMOKE_TEACHER_PASSWORD!, rows[1].password_hash)).toBe(true);
   });
@@ -68,6 +68,8 @@ describe('ensure-smoke-school (integration)', () => {
       await ensureSmokeSchool(ds, {
         ...env,
         SMOKE_ADMIN_PASSWORD: 'ffffffffffffffffffffffffffffffff',
+        // A legacy mixed-case email on an existing school is not refused.
+        SMOKE_ADMIN_EMAIL: env.SMOKE_ADMIN_EMAIL!.toUpperCase(),
       }),
     ).toBe('exists');
     expect(await logins()).toEqual(before);
@@ -87,6 +89,18 @@ describe('ensure-smoke-school (integration)', () => {
       }),
     ).rejects.toThrow('already belongs to another account');
     // The whole transaction rolled back: no half-made school.
+    expect(await ds.query(`SELECT 1 FROM schools WHERE slug = $1`, [other])).toHaveLength(0);
+  });
+
+  it('refuses an upper-case login email before writing', async () => {
+    const other = `smoke-case-${tag}`;
+    await expect(
+      ensureSmokeSchool(ds, {
+        ...env,
+        SMOKE_SCHOOL_SLUG: other,
+        SMOKE_TEACHER_EMAIL: `Smoke-Case-${tag}@example.com`,
+      }),
+    ).rejects.toThrow('must be lowercase');
     expect(await ds.query(`SELECT 1 FROM schools WHERE slug = $1`, [other])).toHaveLength(0);
   });
 

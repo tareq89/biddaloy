@@ -45,7 +45,7 @@ export async function ensureSmokeSchool(ds: DataSource, env: SmokeEnv): Promise<
     { role: UserRole.TEACHER, name: 'Smoke Teacher', who: 'TEACHER' },
   ].map((p) => ({
     ...p,
-    email: normalizeEmail(env[`SMOKE_${p.who}_EMAIL`]!.trim()),
+    email: env[`SMOKE_${p.who}_EMAIL`]!.trim(),
     password: env[`SMOKE_${p.who}_PASSWORD`]!,
   }));
   // No strength rule on purpose: these are machine-made secrets (`openssl rand -hex 16`, letters and
@@ -54,6 +54,12 @@ export async function ensureSmokeSchool(ds: DataSource, env: SmokeEnv): Promise<
 
   return ds.transaction(async (em) => {
     if (await em.exists(School, { where: { slug }, withDeleted: true })) return 'exists';
+    // Only a new school is checked: an existing one keeps whatever emails it already has. The smoke
+    // logs in with the email exactly as configured and sign-in matches it exactly, so a new email
+    // that would be stored differently (upper case) could never log in.
+    if (people.some((p) => normalizeEmail(p.email) !== p.email)) {
+      throw new Error('a SMOKE_*_EMAIL must be lowercase');
+    }
     const school = await em.save(
       em.create(School, { name: 'Smoke Test School', slug, status: SchoolStatus.ACTIVE }),
     );
