@@ -138,6 +138,11 @@ describe('RecurringSchedulesService (integration)', () => {
   describe('ends_on validation', () => {
     it('rejects an ends_on beyond the academic year end date with 400', async () => {
       const structureId = await createFeeStructure({ name: `Tuition ${Date.now()}` });
+      // One day past the stored year's end, whatever the baseline year is.
+      const [{ past }] = await dataSource.query(
+        `SELECT (end_date + 1)::text AS past FROM academic_years WHERE id = $1`,
+        [SEED_ACADEMIC_YEAR_ID],
+      );
 
       await expect(
         service.create(
@@ -148,7 +153,7 @@ describe('RecurringSchedulesService (integration)', () => {
             rule: { kind: 'MONTHLY', day_of_month: 1 },
             fee_structure_ids: [structureId],
             starts_on: '2026-01-01',
-            ends_on: '2027-01-31',
+            ends_on: past,
           } as any,
           SEED_TENANT_ID,
           SEED_ADMIN_USER_ID,

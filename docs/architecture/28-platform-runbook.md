@@ -1456,21 +1456,48 @@ boot that creates the owners creates it. Without it, registration answers `503`.
 
 ### 11b. The Smoke Test School (D20)
 
-The smoke test needs a real school in prod with logins of its own, so staging (a copy of
-prod) can run the same checks.
+The smoke test logs in to a real school with logins of its own. **The deploy now makes that
+school for you**: before the smoke, `ensure-smoke-school.js` looks for a school with the slug
+`SMOKE_SCHOOL_SLUG`. If it is there, nothing changes. If not, it creates the school, an ADMIN and a
+TEACHER with the `SMOKE_*` logins from the sops file.
 
-1. Open `https://app.schoolmanagerp.com/register` and register a school named
-   **Smoke Test School**.
-2. As a platform owner (on the cockpit host, [11a](#11a-platform-owners-the-cockpit)), open the platform billing page and **grant the school seats**
-   (D20), so its logins are not blocked.
-3. In that school create a **teacher** account.
-4. Write into `prod.enc.env` **and** `staging.enc.env`: `SMOKE_SCHOOL_SLUG` (lowercase
+```mermaid
+flowchart LR
+  D["deploy: app is up"] --> E{"school with slug<br/>SMOKE_SCHOOL_SLUG?"}
+  E -- yes --> K["leave it as it is"]
+  E -- no --> C["create school + ADMIN + TEACHER<br/>from the SMOKE_* values"]
+  K --> S["login smoke"]
+  C --> S
+```
+
+What you do, once per environment:
+
+1. Write into `prod.enc.env` **and** `staging.enc.env`: `SMOKE_SCHOOL_SLUG` (lowercase
    letters, digits, dashes, e.g. `smoke-test-school`), `SMOKE_ADMIN_EMAIL/PASSWORD`,
-   `SMOKE_TEACHER_EMAIL/PASSWORD`. In staging the
+   `SMOKE_TEACHER_EMAIL/PASSWORD` (`openssl rand -hex 16` for the passwords). In staging the
    passwords must be the same as `STAGING_PASSWORD`, because the staging load (`biddaloy-staging load`)
-   resets every password to it.
-5. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
+   resets every password to it. Emails must be lowercase (a new school with an upper-case
+   email is refused).
+   **Use a different `SMOKE_SCHOOL_SLUG` in each file**, e.g. `smoke-test-school` in prod and
+   `smoke-test-school-staging` in staging. Why: the staging load copies prod and keeps the
+   emails only of the school whose slug is staging's slug. With a shared slug that school
+   already exists after a load, so nothing is created, and staging's own `SMOKE_*` emails are
+   not in the copy: the staging smoke gets 401. If the slugs must match, the emails must
+   match too.
+2. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
    (prod refuses a sha staging has not passed, D10).
+
+Good to know:
+
+- It never edits an existing school, and it never recreates one whose slug row is still there,
+  **soft-deleted ones included**. If the smoke school is wrong or was deleted, do not hard-delete
+  it: the school's audit rows keep it (and a trigger forbids deleting them), and its users may
+  belong to other schools too. Start fresh instead: put a **new** `SMOKE_SCHOOL_SLUG` and new
+  `SMOKE_*` emails and passwords in the sops file and deploy. The old school stays as it is.
+- It stops the deploy, with one fixed line, if a login email already belongs to another account.
+- It also stops the deploy if the database had school users before the deploy and has none now
+  (a migration emptied it): the smoke school is not made on top of that.
+- The school has no trial, invitation or legal-acceptance rows. It is only for the smoke test.
 
 ### 11c. Uptime Kuma
 

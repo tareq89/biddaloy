@@ -1,4 +1,4 @@
-import { adminApiSession, get, post, postMultipart } from '../api';
+import { adminApiSession, del, get, post, postMultipart } from '../api';
 import { shells } from '../config';
 import { expect, test } from '../fixtures/test';
 
@@ -50,18 +50,19 @@ test('calendar import: template -> validate -> commit -> event listed', async ({
     const header =
       'type,name,start_date,end_date,start_time,end_time,counts_as_working_day,audience,classes,description';
 
-    // 2. One valid row, inside the seeded 2026 academic year
-    // (`seed.util.ts`'s DEMO_ACADEMIC_YEAR) and in the future relative to
-    // it, so neither the past-lock nor the academic-year-range check reject
-    // it. Dates outside any academic year (e.g. a far future year with no
-    // seeded row) fail `resolveAcademicYear` with a 422, not a NEW row.
+    // 2. One valid row dated tomorrow (school time): a fixed date drifts into the past-lock, and the
+    // row must sit inside the seeded academic year (`seed.util.ts`'s DEMO_ACADEMIC_YEAR), or
+    // `resolveAcademicYear` answers 422 instead of a NEW row.
+    const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(
+      new Date(Date.now() + 24 * 60 * 60 * 1000),
+    );
     const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
     const eventName = `E2E Import Event ${suffix}`;
     const row = [
       'EVENT',
       eventName,
-      '2026-12-15',
-      '2026-12-15',
+      tomorrow,
+      tomorrow,
       '',
       '',
       'TRUE',
@@ -99,9 +100,14 @@ test('calendar import: template -> validate -> commit -> event listed', async ({
     const listing = await get<{ data: { id: string; name: string }[] }>(
       request,
       admin,
-      '/calendar/events?from=2026-12-01&to=2026-12-31',
+      `/calendar/events?from=${tomorrow}&to=${tomorrow}`,
     );
-    expect(listing.data.some((event) => event.name === eventName)).toBe(true);
+    const created = listing.data.find((event) => event.name === eventName);
+    expect(created).toBeDefined();
+
+    // 6. Remove it again: other journeys also use tomorrow, and a crowded day cell hides their
+    // event behind "+N more".
+    await del(request, admin, `/calendar/events/${created!.id}`);
   } finally {
     await request.dispose();
   }

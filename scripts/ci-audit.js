@@ -85,6 +85,55 @@ const ALLOWLIST = {
       'Added 2026-10-27.',
     recheckBy: '2027-01-24',
   },
+  // [#4435] One reachability note for every domutils advisory below. The runtime copy
+  // (sanitize-html>htmlparser2>domutils) is on 4.1.2, which is patched. What is left is the
+  // 3.2.2 copy under @biddaloy/site>astro>svgo>css-select: css-select pins ^3 and no patched 3.x
+  // exists (patched is >=4.1.0). Astro only calls svgo when an svgOptimizer is configured
+  // (node_modules/astro/dist/assets/svg/utils.js), the site config sets none, and even then it
+  // would only see SVG files imported at build time, never user input.
+  // Re-check for a css-select/svgo release on domutils >=4.1.0.
+  1254538: {
+    module: 'domutils',
+    reason:
+      'Nested feed items multiply media objects in getFeed(). Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254456: {
+    module: 'domutils',
+    reason:
+      'Excessive CPU in removeSubsets() on deeply nested or wide documents. Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254457: {
+    module: 'domutils',
+    reason:
+      'Quadratic time in find()/findAll() on deeply nested documents. Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254458: {
+    module: 'domutils',
+    reason:
+      'Call-stack overflow in text extraction on deeply nested documents. Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254459: {
+    module: 'domutils',
+    reason:
+      'Call-stack overflow in findOne()/existsOne()/getElementById() on deeply nested documents. Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254460: {
+    module: 'domutils',
+    reason:
+      'Quadratic time comparing positions of deeply nested nodes. Only the site build copy (3.2.2) is ' +
+      'affected and svgo never runs there; see the note above. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
 };
 
 const SEVERITY_ORDER = ['info', 'low', 'moderate', 'high', 'critical'];

@@ -100,4 +100,74 @@ gate staging '' 0 False "gate: unknown before-count never skips"
 gate staging 0 'x' False "gate: unreadable after-count never skips"
 gate demo 0 0 False "gate: demo never takes the login path"
 
+# 9. tasks/smoke-provision-guard.yml: school users before the migration but none before the smoke
+# school is made stops the deploy, so provisioning never hides an emptied users table.
+cat > "$work/guard.yml" <<EOF
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - ansible.builtin.include_tasks: $here/../tasks/smoke-provision-guard.yml
+    - ansible.builtin.debug:
+        msg: 'GUARD=passed'
+EOF
+guard() { # guard <stack> <before> <pre-provision> <want stopped|passed> <desc>
+  ansible-playbook -c local -i localhost, "$work/guard.yml" \
+    -e "{\"stack\":\"$1\",\"school_users_before\":\"$2\",\"school_users_pre_provision\":\"$3\"}" > "$work/guard.txt" 2>&1
+  local got=passed
+  grep -q 'GUARD=passed' "$work/guard.txt" || got=stopped
+  if [ "$got" = "$4" ] && { [ "$4" = passed ] || grep -q 'has none now' "$work/guard.txt"; }; then
+    echo "ok   $5"
+  else
+    echo "FAIL $5"; cat "$work/guard.txt"; fails=$((fails + 1))
+  fi
+}
+guard staging 5 0 stopped "guard: users before, none now, stops before the smoke school is made"
+guard prod 12 0 stopped "guard: same on prod"
+guard staging 0 0 passed "guard: fresh database goes on to make the smoke school"
+guard staging 5 3 passed "guard: users still there, goes on"
+guard demo 5 0 passed "guard: demo makes no smoke school, never stops here"
+
+# 10. The real tasks/smoke.yml, with a fake `docker compose` (dc): the user count answers what
+# FAKE_USERS says, and every `run` (the ensure-smoke-school step) is recorded in run.log and then
+# fails on purpose, so the play ends right after provisioning instead of reaching the docker smoke.
+cat > "$work/fake-dc" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  exec) echo "$FAKE_USERS" ;;
+  run) echo run >> "$FAKE_RUN_LOG"; echo 'ensure-smoke-school failed: fake' >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$work/fake-dc"
+cat > "$work/smoke.yml" <<EOF
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    dc: $work/fake-dc
+    psql_users_sh: 'unused'
+    school_users_sql: 'unused'
+    secret_env: { staging: { SMOKE_SCHOOL_SLUG: s }, prod: { SMOKE_SCHOOL_SLUG: s } }
+  tasks:
+    - ansible.builtin.include_tasks: $here/../tasks/smoke.yml
+EOF
+smoke() { # smoke <stack> <before> <users now> <want provisioned|not> <desc>
+  rm -f "$work/run.log"
+  FAKE_USERS="$3" FAKE_RUN_LOG="$work/run.log" ansible-playbook -c local -i localhost, "$work/smoke.yml" \
+    -e "{\"stack\":\"$1\",\"school_users_before\":\"$2\"}" > "$work/smoke.txt" 2>&1
+  local got=not
+  [ -s "$work/run.log" ] && got=provisioned
+  if [ "$got" = "$4" ] && { [ "$4" = provisioned ] || grep -q 'has none now' "$work/smoke.txt"; }; then
+    echo "ok   $5"
+  else
+    echo "FAIL $5 (got $got)"; cat "$work/smoke.txt"; fails=$((fails + 1))
+  fi
+}
+smoke staging 5 0 not "smoke.yml: users before, none now, stops before ensure-smoke-school runs"
+smoke prod 12 0 not "smoke.yml: same on prod"
+smoke staging 0 0 provisioned "smoke.yml: a fresh database runs ensure-smoke-school"
+smoke staging 5 3 provisioned "smoke.yml: users still there, ensure-smoke-school runs"
+
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
