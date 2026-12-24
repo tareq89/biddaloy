@@ -85,6 +85,30 @@ const ALLOWLIST = {
       'Added 2026-10-27.',
     recheckBy: '2027-01-24',
   },
+  1254538: {
+    module: 'domutils',
+    reason:
+      'Nested feed items multiply media objects in getFeed() (RSS/Atom ' +
+      'parsing). Reached via sanitize-html>htmlparser2>domutils 4.0.2 ' +
+      '(server, shared, ui, client-admin) and site>astro>svgo>css-select>' +
+      'domutils 3.2.2 (build time). Nothing here parses feeds: sanitize-html ' +
+      'only uses the htmlparser2 Parser, and no code calls getFeed/parseFeed. ' +
+      '4.1.0 fixes the 4.x copy, but css-select pins ^3 with no patched 3.x, ' +
+      'so the advisory stays either way. Re-check for a css-select/svgo ' +
+      'release on domutils >=4.1.0. Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
+  1254456: {
+    module: 'domutils',
+    reason:
+      'Excessive CPU in removeSubsets() on deeply nested or wide documents. ' +
+      'Same paths as #1254538. Only css-select (src/index.ts) and svgo ' +
+      '(lib/svgo/css-select-adapter.js) call removeSubsets, at site build ' +
+      'time on our own SVGs; sanitize-html and htmlparser2 never call it, so ' +
+      'user HTML does not reach it. Same fix situation as #1254538. ' +
+      'Added 2026-12-24.',
+    recheckBy: '2027-03-24',
+  },
 };
 
 const SEVERITY_ORDER = ['info', 'low', 'moderate', 'high', 'critical'];
