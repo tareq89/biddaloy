@@ -1476,7 +1476,14 @@ What you do, once per environment:
    letters, digits, dashes, e.g. `smoke-test-school`), `SMOKE_ADMIN_EMAIL/PASSWORD`,
    `SMOKE_TEACHER_EMAIL/PASSWORD` (`openssl rand -hex 16` for the passwords). In staging the
    passwords must be the same as `STAGING_PASSWORD`, because the staging load (`biddaloy-staging load`)
-   resets every password to it.
+   resets every password to it. Emails must be lowercase (a new school with an upper-case
+   email is refused).
+   **Use a different `SMOKE_SCHOOL_SLUG` in each file**, e.g. `smoke-test-school` in prod and
+   `smoke-test-school-staging` in staging. Why: the staging load copies prod and keeps the
+   emails only of the school whose slug is staging's slug. With a shared slug that school
+   already exists after a load, so nothing is created, and staging's own `SMOKE_*` emails are
+   not in the copy: the staging smoke gets 401. If the slugs must match, the emails must
+   match too.
 2. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
    (prod refuses a sha staging has not passed, D10).
 
