@@ -14,6 +14,7 @@ import {
   SEED_TENANT_ID,
   SEED_ADMIN_EMAIL,
   SEED_ADMIN_PASSWORD,
+  SEED_ACADEMIC_YEAR_ID,
 } from '@test/constants';
 
 /**
@@ -62,20 +63,14 @@ describe('Routines routing (routes/:id must not shadow literal routes)', () => {
     const ds = app.get(DataSource);
     const q = (sql: string, params: unknown[]) => ds.query(sql, params);
     const sfx = Math.random().toString(36).slice(2, 8);
-    // Reuse the seeded year when it spans the test window (the resolver
-    // picks the year covering `from`; two overlapping years are ambiguous).
-    const [seedYear] = await q(
-      `SELECT id FROM academic_years WHERE tenant_id = $1 AND deleted_at IS NULL
-         AND start_date <= $2 AND end_date >= $3 LIMIT 1`,
-      [SEED_TENANT_ID, daysFromNow(-60), daysFromNow(8)],
+    // Use the seeded year, moved to the 361 days around today (the resolver picks the year covering
+    // `from`, and a second overlapping year would be ambiguous; under the 400-day range cap). The
+    // baseline year is a literal 2026 one and is reset per spec file, so the move stays here.
+    await q(
+      `UPDATE academic_years SET start_date = $2, end_date = $3 WHERE id = $1`,
+      [SEED_ACADEMIC_YEAR_ID, daysFromNow(-180), daysFromNow(180)],
     );
-    const [year] = seedYear
-      ? [seedYear]
-      : await q(
-          `INSERT INTO academic_years (tenant_id, name, start_date, end_date, is_current)
-           VALUES ($1, $2, $3, $4, false) RETURNING id`,
-          [SEED_TENANT_ID, `guard-${sfx}`, daysFromNow(-90), daysFromNow(90)],
-        );
+    const year = { id: SEED_ACADEMIC_YEAR_ID };
     await q(`DELETE FROM routines WHERE tenant_id = $1 AND academic_year_id = $2`, [
       SEED_TENANT_ID,
       year.id,
