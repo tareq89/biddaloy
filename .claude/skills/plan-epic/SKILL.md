@@ -1,20 +1,20 @@
 ---
 name: plan-epic
-description: Turn a symptom, idea or vague feature request into a plan-grade epic on GitHub — grill the user in rounds, ground every claim in code first, recap the design as a diagram, widen scope deliberately, lock decisions D1–Dn, then write sub-issues that implement-epic can run on Sonnet without an Opus planner. Use whenever the user invokes /plan-epic, says "plan an epic for…", "X is not working, let's fix it properly", or wants to turn a discussion into tickets. Not for implementing (use implement-epic / implement-issue) and not for a single small issue.
+description: Turn a symptom, idea or vague feature request into a plan-grade epic on GitHub — grill the user in rounds, ground every claim in code first, recap the design as a diagram, widen scope deliberately, lock decisions D1–Dn, then write sub-issues that implement-epic can run without a separate planning pass. Use whenever the user invokes /plan-epic, says "plan an epic for…", "X is not working, let's fix it properly", or wants to turn a discussion into tickets. Not for implementing (use implement-epic / implement-issue) and not for a single small issue.
 ---
 
 # Plan Epic
 
 Output: **one epic issue + N plan-grade sub-issues** in waves, native
-sub-issues, on the *SchoolManager Development* project — the exact input shape
+sub-issues, on the *Biddaloy Development* project — the exact input shape
 `implement-epic` is cheapest on. The process is the one that produced Epic 16
 (#637): grill → recap → design → widen → grill the plan → write.
 
 Two cost rules shape everything below:
 
 - **Planning tokens are cheap, re-planning is not.** A sub-issue that is
-  plan-grade skips the Opus planner entirely at run time; the implementer
-  self-pre-flights it on Sonnet. Every minute here saves ~50k tokens per
+  plan-grade skips the planner entirely at run time; the implementer
+  self-pre-flights it. Every minute here saves ~50k tokens per
   ticket later.
 - **The chat is not the artifact.** Decisions go to a scratch file as they
   are made; bodies go to files and are created by script. Nothing important
@@ -320,6 +320,9 @@ Write the files, then:
 It creates the epic, creates each sub-issue, links them as **native**
 sub-issues, adds all of them to the project, and prints `number|title|url`
 lines. Paste the printed table into the scratch file and mark it `done`.
+The script sets no label or milestone. Set both on every issue it created
+(`gh issue edit <n> --add-label <label> --milestone "<milestone>"`), per the
+Issue rule in CLAUDE.md.
 Do not create issues one `gh` call at a time in chat.
 
 **If the input was an existing epic issue** (e.g. `/plan-epic …/issues/814`),
@@ -357,6 +360,7 @@ which is on GitHub.
 - Never plan a table or column without its demo-seed slice ticket (or a
   `DEMO_SEED_EXEMPT` reason) and its line in **Demo seed coverage**.
 - Never create issues before Phase 4 is done — editing forty bodies after a
+  late decision costs more than the whole grill.
 - Never plan a screen whose main job takes more than a few clicks when a shorter
   path exists, and never build the power-user path before the easy one.
 - Never write an epic with a screen without the usability-test ticket and its
@@ -365,6 +369,5 @@ which is on GitHub.
   sections; never add a route, entity or action without the registry guard that
   would catch it missing (`15-ux-principles.md` §2). A new screen may be wrong; it
   can never be unchecked.
-  late decision costs more than the whole grill.
 - Batch tool calls: all of Phase 0 in one message; all body files written in
   one message; one script run to create.

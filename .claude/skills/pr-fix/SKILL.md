@@ -37,7 +37,7 @@ to the right change.
 ## 0. Setup
 
 ```bash
-/caveman wenyan-ultra
+/caveman ultra
 ```
 
 Sets tone for the rest of this skill's run.
@@ -145,7 +145,7 @@ here — don't manufacture work.
 Dispatch a subagent (model: Opus, effort: high) with:
 - Every unresolved review thread from step 3.
 - Every real CI failure from step 3b, with logs.
-- Instruction to run in `/caveman wenyan-ultra` too (subagents don't
+- Instruction to run in `/caveman ultra` too (subagents don't
   inherit the parent's mode).
 
 Ask it to return a combined plan: one line per unresolved review thread and
@@ -204,7 +204,7 @@ top.
 ## 6. Review (Opus-high subagent) — predict what else the fix could break
 
 Once step 5's fixes are made (before running tests), dispatch a second
-subagent (model: Opus, effort: high, `/caveman wenyan-ultra`) with:
+subagent (model: Opus, effort: high, `/caveman ultra`) with:
 - The full pr-fix context: the plan from 3c, the diff produced by step 5
   (`git diff origin/<base>...HEAD`), and which files/tests were touched.
 

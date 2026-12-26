@@ -170,8 +170,7 @@ fixes land in the same commit instead of becoming PR noise. It runs
 `code-review` itself. This is the only review: no separate in-tree
 `code-review`, no `coderabbit-review` CLI, no second reviewer, whatever the tier.
 
-It checks the change against
-Either way it checks the change against **three named objects** — the
+It checks the change against **three named objects** — the
 published plan comment (for a plan-grade ticket, the issue body it points at),
 the ticket's acceptance-criteria checklist, and the existing UI. Not a general
 impression: which ACs are met, which are not, and what the diff does that the
@@ -227,8 +226,8 @@ leave them unstaged; the parent regenerates them once at integration.
 
 ## What you never do
 
-- **Never `gh pr create`.** The parent opens PRs serially, because CodeRabbit
-  reviews shallowly when PRs arrive within an hour of each other.
+- **Never `gh pr create`.** The parent opens PRs serially, because it
+  is the one place that knows the dependency and merge order.
 - **Never merge to `main`** or to another lane's branch.
 - **Never commit a generated artifact** you regenerated.
 - **Never edit outside your territory.**
@@ -306,4 +305,5 @@ gets one of two outcomes. Never just mention it and move on.
   self-pre-flight.
 
 Leave every branch pushed and every **completed** ticket committed. A blocked
-ticket leaves its work uncommitted, as above. The parent takes it from there.
+ticket's work goes to its side branch or is discarded, as above. The parent
+takes it from there.

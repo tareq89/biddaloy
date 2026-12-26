@@ -234,7 +234,7 @@ does add tokens to every matching tool call.
 
 ## Caveman Ultra
 
-**MANDATORY: Use Caveman Ultra mode throughout every session in this project.**
+Use Caveman Ultra mode throughout every session in this project.
 
 At session start, activate:
 
