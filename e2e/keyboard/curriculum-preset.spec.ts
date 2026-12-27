@@ -209,6 +209,10 @@ test.describe('apply a curriculum preset', () => {
           name: t('curriculumPreset.confirm.typeLabel', { name: NCTB_NAME_BN }),
         });
         await expect(nameField).toBeFocused();
+        // The sticky footer must not sit on top of the field above it.
+        const fieldBox = (await nameField.boundingBox())!;
+        const footerBox = (await page.locator('[data-slot="dialog-footer"]').boundingBox())!;
+        expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(footerBox.y);
         await page.keyboard.type(NCTB_NAME_EN);
         await tabUntilFocused(page, t('curriculumPreset.confirm.apply'), 5, { tag: 'BUTTON' });
         const applied = page.waitForResponse(
