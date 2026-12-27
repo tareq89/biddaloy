@@ -107,7 +107,7 @@ describe('Dialog', () => {
 
     const footer = screen.getByRole('button', { name: 'Generate' }).closest('div');
     expect(footer?.className).toContain('sticky');
-    expect(footer?.className).toContain('bottom-0');
+    expect(footer?.className).toContain('-bottom-5');
     // Long (bn) button labels wrap onto a new line instead of overflowing the dialog.
     expect(footer?.className).toContain('md:flex-wrap');
   });
