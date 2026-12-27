@@ -67,7 +67,7 @@ function DialogContent({
           // panel with discount/tender fields, Generate Fees with a fee
           // selected) used to render past the bottom of the screen with
           // no way to reach its own footer/submit button. `flex flex-col`
-          // here + `DialogFooter`'s own `sticky bottom-0` keep the footer
+          // here + `DialogFooter`'s own sticky position keep the footer
           // reachable rather than scrolling off with the rest of the
           // content. This is a shared-primitive change — every `Dialog`
           // in both SPAs renders through it, so re-check Storybook (every
@@ -133,10 +133,11 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        // `sticky bottom-0` (plus `shrink-0` so a tall body can't squeeze
-        // it) keeps this reachable when `DialogContent` above scrolls —
-        // see that component's own comment on why.
-        'sticky bottom-0 -mx-5 -mb-5 flex shrink-0 flex-col-reverse gap-2 bg-surface px-5 pt-3 pb-5 md:flex-row md:flex-wrap md:justify-end',
+        // Sticky (plus `shrink-0` so a tall body can't squeeze it) keeps this
+        // reachable when `DialogContent` above scrolls. `-bottom-5`, not 0:
+        // sticky measures from inside the content's `p-5`, so `bottom-0`
+        // lifts the footer 20px over the last field.
+        'sticky -bottom-5 -mx-5 -mb-5 flex shrink-0 flex-col-reverse gap-2 bg-surface px-5 pt-3 pb-5 md:flex-row md:flex-wrap md:justify-end',
         className,
       )}
       {...props}
