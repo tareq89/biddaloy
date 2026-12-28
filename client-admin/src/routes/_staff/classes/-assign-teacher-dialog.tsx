@@ -5,13 +5,9 @@
  * Mirrors `-section-form-dialog.tsx`'s self-contained shape (owns its own
  * mutation directly via `useAssignTeacher`).
  *
- * The subject picklist mirrors `-attach-subject-dialog.tsx`'s `Combobox`
- * pattern, backed by `useAllSubjects` rather than `useSubjects` (see
- * `query-keys.ts`'s `fetchAllPages` — the server caps `limit` at 100, so a
- * single-page fetch silently drops options past that). The teacher
- * picklist has no existing precedent to clone — `-edit-teacher-dialog.tsx`
- * edits an already-known teacher and never picks one — so it reuses the
- * same `Combobox` + all-pages shape, backed by `useAllTeachers`.
+ * The subject picklist offers only the chosen section's subjects (its class,
+ * year and group), so it waits for a section. The teacher picklist uses
+ * `useAllTeachers` (the server caps `limit` at 100).
  *
  * [#1026 gap fix] `classId`/`sectionId` are now optional. Omitted (the
  * Staff detail tab's teacher-centric mode, no fixed class/section in
@@ -33,16 +29,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ErrorState,
+  HelpHint,
   RadioGroup,
   RadioGroupItem,
-  HelpHint,
 } from '@biddaloy/ui/components';
 import {
-  useAllSubjects,
   useAllTeachers,
   useAssignTeacher,
   useAssignTeacherAssignment,
   useClasses,
+  useClassSubjects,
   useClassSections,
 } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
@@ -92,25 +89,27 @@ export function AssignTeacherDialog({
   onAssigned,
 }: AssignTeacherDialogProps) {
   const { t, i18n } = useTranslation('classes');
-  // [pr-fix #1035] `useAllTeachers`/`useAllSubjects` fetch every page, not
-  // just the first 100 — the server caps `limit` at 100, so a tenant with
-  // more teachers/subjects than that would otherwise have options missing
-  // from these pickers. `enabled: fixedTeacherId === undefined` actually
+  // [pr-fix #1035] `useAllTeachers` fetches every page, not just the first
+  // 100 (the server caps `limit` at 100). `enabled: fixedTeacherId === undefined` actually
   // gates the teachers fetch off when the teacher is already known — the
   // picker itself is hidden either way (guarded below), this also skips
   // the request.
   const teachersQuery = useAllTeachers({ enabled: fixedTeacherId === undefined });
-  const subjectsQuery = useAllSubjects({ is_active: true });
 
   const pickerMode = fixedClassId === undefined || fixedSectionId === undefined;
   const [pickedClassId, setPickedClassId] = React.useState<string | null>(null);
   const [pickedSectionId, setPickedSectionId] = React.useState<string | null>(null);
 
   const classesQuery = useClasses({}, { enabled: pickerMode });
-  const sectionsQuery = useClassSections(pickerMode ? (pickedClassId ?? undefined) : undefined);
-
   const classId = pickerMode ? pickedClassId : fixedClassId;
   const sectionId = pickerMode ? pickedSectionId : fixedSectionId;
+
+  const sectionsQuery = useClassSections(classId ?? undefined);
+  const section = sectionsQuery.data?.find((candidate) => candidate.id === sectionId);
+  const subjectsQuery = useClassSubjects(
+    section ? (classId ?? undefined) : undefined,
+    section?.class?.academic_year_id,
+  );
 
   const boundAssignTeacher = useAssignTeacher(fixedClassId ?? '', fixedSectionId ?? '');
   const unboundAssignTeacher = useAssignTeacherAssignment();
@@ -150,10 +149,17 @@ export function AssignTeacherDialog({
     value: teacher.id,
     label: `${teacher.user.full_name} (${teacher.employee_id})`,
   }));
-  const subjectOptions = (subjectsQuery.data ?? []).map((subject) => ({
-    value: subject.id,
-    label: `${i18n.language === 'bn' && subject.name_bn ? subject.name_bn : subject.name_en} (${subject.code})`,
-  }));
+  // A group-specific subject is offered only to that group's sections.
+  const subjectOptions = (subjectsQuery.data ?? [])
+    .filter(
+      (row) =>
+        row.subject.is_active !== false &&
+        (!row.group_name || !section?.group_name || row.group_name === section.group_name),
+    )
+    .map(({ subject }) => ({
+      value: subject.id,
+      label: `${i18n.language === 'bn' && subject.name_bn ? subject.name_bn : subject.name_en} (${subject.code})`,
+    }));
   const classOptions = (classesQuery.data?.data ?? []).map((klass) => ({
     value: klass.id,
     label: klass.name,
@@ -239,6 +245,7 @@ export function AssignTeacherDialog({
                     onValueChange={(value) => {
                       setPickedClassId(value);
                       setPickedSectionId(null);
+                      setSubjectId(null);
                     }}
                     placeholder={t('assignTeacherForm.classPlaceholder')}
                   />
@@ -253,7 +260,10 @@ export function AssignTeacherDialog({
                     aria-label={t('assignTeacherForm.sectionLabel')}
                     options={sectionOptions}
                     value={pickedSectionId}
-                    onValueChange={setPickedSectionId}
+                    onValueChange={(value) => {
+                      setPickedSectionId(value);
+                      setSubjectId(null);
+                    }}
                     placeholder={t('assignTeacherForm.sectionPlaceholder')}
                     disabled={!pickedClassId}
                   />
@@ -323,7 +333,26 @@ export function AssignTeacherDialog({
                   value={subjectId}
                   onValueChange={setSubjectId}
                   placeholder={t('assignTeacherForm.subjectPlaceholder')}
+                  disabled={!sectionId}
                 />
+                {subjectsQuery.isSuccess && subjectOptions.length === 0 && (
+                  <p className="text-caption text-text-secondary">
+                    {t(
+                      subjectsQuery.data.length === 0
+                        ? 'assignTeacherForm.noSubjects'
+                        : 'assignTeacherForm.noEligibleSubjects',
+                    )}
+                  </p>
+                )}
+                {(sectionsQuery.isError || subjectsQuery.isError) && (
+                  <ErrorState
+                    message={t('assignTeacherForm.errorSubjectsLoad')}
+                    retryLabel={t('assignTeacherForm.retry')}
+                    onRetry={() =>
+                      void (sectionsQuery.isError ? sectionsQuery : subjectsQuery).refetch()
+                    }
+                  />
+                )}
               </Field>
             )}
 

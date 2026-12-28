@@ -183,12 +183,14 @@
     "openClass": "$t(common:entities.class_one) খুলুন",
     "noRoutineTitle": "এখনো কোনো রুটিন নেই",
     "openReview": "রুটিন পর্যালোচনা খুলুন",
-    "loading": "রুটিন লোড হচ্ছে"
+    "loading": "রুটিন লোড হচ্ছে",
+    "assignErrorToast": "পিরিয়ড সংরক্ষিত হয়েছে, কিন্তু বিষয় $t(common:entities.teacher_one) নিযুক্ত করা যায়নি।",
+    "changeNeeded": "চিহ্নিত পিরিয়ডে পরিবর্তন দরকার।",
+    "changeNeeded_teacher": "চিহ্নিত পিরিয়ডে পরিবর্তন দরকার: {{name}}।"
   },
   "cellPicker": {
     "noClassSubjects": "এই শ্রেণিতে এখনো কোনো বিষয় যোগ করা হয়নি",
     "roomLabel": "কক্ষ (ঐচ্ছিক)",
-    "noRoom": "কোনো কক্ষ নয়",
     "title": "একটি পিরিয়ড নির্ধারণ করুন",
     "description": "একটি বিষয়, এক বা একাধিক $t(common:entities.teacher_one) এবং এটি কত বার পুনরাবৃত্তি হবে তা নির্বাচন করুন।",
     "subjectLabel": "বিষয়",
@@ -207,7 +209,17 @@
     "cancel": "বাতিল",
     "save": "সংরক্ষণ করুন",
     "cellLabel": "{{day}} · {{period}} · {{time}}",
-    "recurrenceLast": "শেষ"
+    "recurrenceLast": "শেষ",
+    "openPeriod": "ওই পিরিয়ডটি খুলুন",
+    "subjectTeacher": "{{name}} (বিষয় $t(common:entities.teacher_one))",
+    "teacherBusy": "{{section}}-এ পড়াচ্ছেন ({{day}}, {{period}})। আগে ওই পিরিয়ড থেকে তাঁকে সরান।",
+    "teacherDailyLimit": "{{day}} দিনে ইতিমধ্যে {{current}}টি পিরিয়ড আছে; সীমা {{max}}। একটি সরান, অথবা রুটিন সেটআপে সীমা বাড়ান।",
+    "teacherInARow": "টানা {{run}}টি পিরিয়ড হবে; সীমা {{max}}।",
+    "roomUsed": "{{section}}, {{subject}} ব্যবহার করছে ({{day}}, {{period}})। খালি করতে ওই পিরিয়ডের কক্ষ বদলান।",
+    "roomFilterPlaceholder": "কক্ষ খুঁজুন",
+    "willAssign": "{{names}} এই শাখার বিষয় শিক্ষকও হবেন।",
+    "assignmentsError": "এই সেকশনের বিষয় $t(common:entities.teacher_other)দের তালিকা লোড করা যায়নি।",
+    "noEligibleSubjects": "এই সেকশনের জন্য উপযুক্ত কোনো বিষয় নেই।"
   },
   "conflictList": {
     "violationsTitle": "এটি সংরক্ষণ করা যাবে না",
@@ -577,5 +589,9 @@
     "shiftStart": "হ্যাঁ",
     "shiftEnd": "হ্যাঁ",
     "roomNumber": "হ্যাঁ"
+  },
+  "teacherRoutine": {
+    "emptyTitle": "এখনো কোনো পিরিয়ড নেই",
+    "emptyExplanation": "চলতি বছরের রুটিনে এই শিক্ষকের কোনো পিরিয়ড নেই।"
   }
 }

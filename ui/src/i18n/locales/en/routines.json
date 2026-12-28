@@ -183,12 +183,14 @@
     "openClass": "Open class",
     "noRoutineTitle": "No routine yet",
     "openReview": "Open routine review",
-    "loading": "Loading the routine"
+    "loading": "Loading the routine",
+    "assignErrorToast": "The period was saved, but the subject teacher could not be assigned.",
+    "changeNeeded": "Change needed in the highlighted period.",
+    "changeNeeded_teacher": "Change needed in the highlighted period: {{name}}."
   },
   "cellPicker": {
     "noClassSubjects": "No subjects are added to this class yet",
     "roomLabel": "Room (optional)",
-    "noRoom": "No room",
     "title": "Assign a period",
     "description": "Pick a subject, one or more teachers, and how often this repeats.",
     "subjectLabel": "Subject",
@@ -207,7 +209,17 @@
     "cancel": "Cancel",
     "save": "Save",
     "cellLabel": "{{day}} · {{period}} · {{time}}",
-    "recurrenceLast": "Last"
+    "recurrenceLast": "Last",
+    "openPeriod": "Open that period",
+    "subjectTeacher": "{{name}} (Subject teacher)",
+    "teacherBusy": "Teaching {{section}} ({{day}}, {{period}}). Remove them from that period first.",
+    "teacherDailyLimit": "Already has {{current}} periods on {{day}}; the limit is {{max}}. Remove one, or raise the limit in Routine setup.",
+    "teacherInARow": "This would be {{run}} periods in a row; the limit is {{max}}.",
+    "roomUsed": "Used by {{section}}, {{subject}} ({{day}}, {{period}}). Change that period's room to free it.",
+    "roomFilterPlaceholder": "Filter rooms",
+    "willAssign": "{{names}} will also become the subject teacher for this section.",
+    "assignmentsError": "Couldn't load this section's subject teachers.",
+    "noEligibleSubjects": "No eligible subjects for this section."
   },
   "conflictList": {
     "violationsTitle": "This can't be saved",
@@ -577,5 +589,9 @@
     "shiftStart": "Yes",
     "shiftEnd": "Yes",
     "roomNumber": "Yes"
+  },
+  "teacherRoutine": {
+    "emptyTitle": "No periods yet",
+    "emptyExplanation": "This teacher has no periods in the current year's routine."
   }
 }

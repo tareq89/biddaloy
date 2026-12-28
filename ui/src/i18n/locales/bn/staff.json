@@ -156,7 +156,8 @@
       "hrRecord": "এইচআর রেকর্ড",
       "loginHistory": "লগইন ইতিহাস",
       "documents": "ডকুমেন্ট",
-      "applications": "আবেদন"
+      "applications": "আবেদন",
+      "routines": "রুটিন"
     },
     "teachingAssignments": {
       "caption": "এই শিক্ষককে যেসব $t(common:entities.class_one) ও শাখায় নিয়োগ দেওয়া হয়েছে",

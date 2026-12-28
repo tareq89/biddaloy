@@ -17,6 +17,7 @@ sources:
   - client-admin/src/routes/_staff/staff/-detail/reset-password-dialog.tsx
   - client-admin/src/routes/_staff/staff/-detail/profile-tab.tsx
   - client-admin/src/routes/_staff/staff/-detail/teaching-assignments-tab.tsx
+  - client-admin/src/routes/_staff/staff/-detail/routines-tab.tsx
   - client-admin/src/routes/_staff/staff/-detail/hr-record-card-section.tsx
   - server/src/modules/users/users.controller.ts
   - server/src/modules/users/users.service.ts
@@ -326,6 +327,10 @@ knownIssues: []
 2. **আইডি কার্ড প্রিন্ট (সংখ্যা)** চাপুন।
 
    → প্রিন্টের প্রিভিউ পাতা খোলে। বাকি ধাপ: [কর্মীর আইডি কার্ড](../administration/print-templates/id-cards.md)।
+
+### শিক্ষকের পিরিয়ড দেখুন <a href="#task-routines" id="task-routines"></a>
+
+শিক্ষকের পাতায় **রুটিন** ট্যাব খুলুন। চলতি বছরের রুটিনে তাঁর পিরিয়ডগুলো দেখায়, প্রতি শিফটে একটি সাপ্তাহিক ছক, শ্রেণি ও শাখা, বিষয় ও কক্ষসহ। অ্যাডমিন কোনো পিরিয়ডে চাপলে সেই শাখার রুটিন খোলে, পিরিয়ডটি চিহ্নিত অবস্থায়।
 
 ### কর্মীকে কার্ড নম্বর দিন <a href="#task-card" id="task-card"></a>
 

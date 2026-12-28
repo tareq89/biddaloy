@@ -10,7 +10,7 @@ import {
   teacherFactory,
 } from '@biddaloy/ui/test';
 import { formatNumber, formatTime } from '@biddaloy/ui/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +40,11 @@ TEACHER.user.full_name = 'Ms Nahar';
 
 function mockCommonRoutes(enrolledCount = 40) {
   server.use(
+    // Save waits for the subject-teacher list.
+    http.get(
+      '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections/section-1/teachers',
+      () => HttpResponse.json([]),
+    ),
     http.get('/api/v1/classes/11111111-1111-4111-8111-111111111111/sections', () =>
       HttpResponse.json([{ ...SECTION, enrolled_count: enrolledCount }]),
     ),
@@ -164,12 +169,12 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // The picker dialog closes on a successful save, with no violation
     // banner left behind.
-    await waitFor(() => expect(screen.queryByLabelText('Subject')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Subject' })).toBeNull());
     expect(screen.queryByText(/can't be saved/i)).toBeNull();
   });
 
@@ -210,7 +215,7 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(screen.getByText(TEACHER_CLASH_TEXT)).toBeTruthy());
@@ -249,7 +254,7 @@ describe('/routines/$sectionId', () => {
       const user = userEvent.setup();
       await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
       await user.click(screen.getByText('Math'));
-      await user.click(screen.getByLabelText('Ms Nahar'));
+      await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() =>
         expect(errorSpy).toHaveBeenCalledWith(
@@ -314,7 +319,7 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // Close the first cell's picker with its save still in flight.
@@ -391,7 +396,7 @@ describe('/routines/$sectionId', () => {
     fireEvent.keyDown(table, { key: 'Enter' });
 
     // Prefilled from the existing slot: the subject picker already shows Math selected.
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
 
     // The slot's room is shown again, and the save keeps it.
     expect(await screen.findByText('Room 101')).toBeTruthy();
@@ -400,7 +405,7 @@ describe('/routines/$sectionId', () => {
     await waitFor(() => expect(patchBody).toMatchObject({ room_id: 'room-1' }));
 
     // A non-conflict failure leaves the picker open (no violations to show, no close).
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
   });
 
   it('picks the effective row (not a superseded one) when a cell has two rows for the same weekday/period', async () => {
@@ -476,12 +481,161 @@ describe('/routines/$sectionId', () => {
     // resolved to the effective row, not just that some row rendered.
     const table = await screen.findByRole('table', { name: GRID_NAME });
     fireEvent.keyDown(table, { key: 'Enter' });
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchedSlotIds).toEqual(['slot-1']));
+  });
+
+  async function saveWithSubjectTeacher(assignStatus: number) {
+    mockCommonRoutes();
+    const posted: unknown[] = [];
+    server.use(
+      http.post('/api/v1/routines/routine-1/slots', () =>
+        HttpResponse.json({ slot: { id: 'slot-1' }, teacher_ids: ['teacher-1'], warnings: [] }),
+      ),
+      http.get(
+        '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections/section-1/teachers',
+        () => HttpResponse.json([]),
+      ),
+      http.post(
+        '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections/section-1/teachers',
+        async ({ request }) => {
+          posted.push(await request.json());
+          return HttpResponse.json({ statusCode: assignStatus }, { status: assignStatus });
+        },
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/routines/section-1?classId=11111111-1111-4111-8111-111111111111'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const table = await screen.findByRole('table', { name: GRID_NAME });
+    await waitFor(() => expect(screen.getByText(PERIOD_TEXT)).toBeTruthy());
+    fireEvent.keyDown(table, { key: 'Enter' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Math' }));
+    await user.click(await screen.findByRole('button', { name: 'Ms Nahar' }));
+    await screen.findByText(/will also become the subject teacher/);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    return posted;
+  }
+
+  it('makes a picked teacher the subject teacher after the period is saved', async () => {
+    const posted = await saveWithSubjectTeacher(201);
+    expect(posted[0]).toEqual({
+      teacher_id: 'teacher-1',
+      assignment_type: 'SUBJECT_TEACHER',
+      subject_id: 'subject-math',
+    });
+  });
+
+  it('keeps the saved period and says so when the assignment fails', async () => {
+    const error = vi.spyOn(toast, 'error');
+    await saveWithSubjectTeacher(500);
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        'The period was saved, but the subject teacher could not be assigned.',
+      ),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('assigns to the section that was saved, even after moving to another', async () => {
+    mockCommonRoutes();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const posted: string[] = [];
+    const base = '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections';
+    server.use(
+      http.post('/api/v1/routines/routine-1/slots', async () => {
+        await held;
+        return HttpResponse.json({ slot: { id: 'slot-1' }, teacher_ids: [], warnings: [] });
+      }),
+      http.get(`${base}/:id/teachers`, () => HttpResponse.json([])),
+      http.post(`${base}/:id/teachers`, ({ params }) => {
+        posted.push(params.id as string);
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const { router } = renderWithRouter(routeTree, {
+      initialEntries: ['/routines/section-1?classId=11111111-1111-4111-8111-111111111111'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const table = await screen.findByRole('table', { name: GRID_NAME });
+    await waitFor(() => expect(screen.getByText(PERIOD_TEXT)).toBeTruthy());
+    fireEvent.keyDown(table, { key: 'Enter' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Math' }));
+    await user.click(await screen.findByRole('button', { name: 'Ms Nahar' }));
+    await screen.findByText(/will also become the subject teacher/);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await act(async () => {
+      await router.navigate({
+        to: '/routines/$sectionId',
+        params: { sectionId: 'section-2' },
+        search: { classId: '11111111-1111-4111-8111-111111111111' },
+      });
+    });
+    release();
+    await waitFor(() => expect(posted).toEqual(['section-1']));
+  });
+
+  it('flags the period named by ?highlight= and says who it is about', async () => {
+    const slotId = '22222222-2222-4222-8222-222222222222';
+    mockCommonRoutes();
+    server.use(
+      http.get('/api/v1/routines/routine-1/slots', () =>
+        HttpResponse.json([
+          {
+            slot: {
+              id: slotId,
+              section_id: 'section-1',
+              weekday: 0,
+              period_slot_id: 'p1',
+              subject_id: 'subject-math',
+              recurrence: 'WEEKLY',
+              recurrence_offset: 0,
+              valid_from: '2020-01-01',
+              valid_to: null,
+            },
+            teacher_ids: ['teacher-1'],
+            warnings: [],
+          },
+        ]),
+      ),
+    );
+    const teacherId = '33333333-3333-4333-8333-333333333333';
+    server.use(
+      http.get('/api/v1/teachers', () =>
+        HttpResponse.json({
+          data: [{ ...TEACHER, id: teacherId }],
+          total: 1,
+          page: 1,
+          limit: 100,
+          totalPages: 1,
+        }),
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: [
+        `/routines/section-1?classId=11111111-1111-4111-8111-111111111111&highlight=${slotId}&teacher=${teacherId}`,
+      ],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    expect(
+      await screen.findByText('Change needed in the highlighted period: Ms Nahar.'),
+    ).toBeTruthy();
+    expect(document.querySelector('[data-flagged]')).toBeTruthy();
   });
 
   it('shows the noClassId explanation when opened without ?classId=', async () => {

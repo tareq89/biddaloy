@@ -28,6 +28,7 @@ import {
 } from '@biddaloy/ui/components';
 import {
   useAcademicYears,
+  useAssignTeacherAssignment,
   useClassSections,
   useCalendarSettings,
   useCreateRoutine,
@@ -37,8 +38,8 @@ import {
   useRoutines,
   useRoutineSlots,
   useSchoolSettings,
-  useSubjects,
-  useTeachers,
+  useAllSubjects,
+  useAllTeachers,
   useUpdateRoutineSlot,
   useWorkload,
   conflictViolations,
@@ -66,6 +67,9 @@ const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const searchSchema = z.object({
   classId: z.string().uuid().optional().catch(undefined),
+  // A period another screen asks the admin to change, and whose teacher it is about.
+  highlight: z.string().uuid().optional().catch(undefined),
+  teacher: z.string().uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_staff/routines/$sectionId')({
@@ -86,7 +90,7 @@ function RoutineBuilderPage() {
   const tenantConfig = useTenantRegionConfig();
   const navigate = useNavigate();
   const { sectionId } = Route.useParams();
-  const { classId } = Route.useSearch();
+  const { classId, highlight, teacher: flaggedTeacher } = Route.useSearch();
   const schoolId = getActiveTenant() ?? '';
 
   const sectionsQuery = useClassSections(classId);
@@ -107,12 +111,17 @@ function RoutineBuilderPage() {
   const calendarSettingsQuery = useCalendarSettings();
   const settingsQuery = useSchoolSettings(schoolId);
   const slotsQuery = useRoutineSlots(routine?.id);
-  const subjectsQuery = useSubjects({});
-  const teachersQuery = useTeachers({});
+  const subjectsQuery = useAllSubjects();
+  const teachersQuery = useAllTeachers();
   useWorkload(routine?.id); // warms the cache `WorkloadPanel` reads
 
   const academicYearsQuery = useAcademicYears({});
   const createRoutine = useCreateRoutine();
+  const assignTeacher = useAssignTeacherAssignment();
+  // Assignments finish after the save: only the newest save on the shown section owns the warnings.
+  const latestSaveRef = React.useRef(0);
+  const sectionIdRef = React.useRef(sectionId);
+  sectionIdRef.current = sectionId;
   const createSlot = useCreateRoutineSlot(routine?.id ?? '');
   const updateSlot = useUpdateRoutineSlot(routine?.id ?? '');
   const deleteSlot = useDeleteRoutineSlot(routine?.id ?? '');
@@ -263,16 +272,16 @@ function RoutineBuilderPage() {
     cells[routineCellKey(entry.slot.weekday, entry.slot.period_slot_id)] = {
       slotId: entry.slot.id,
       subjectLabel: subjectName(
-        subjectsQuery.data?.data.find((subject) => subject.id === entry.slot.subject_id),
+        subjectsQuery.data?.find((subject) => subject.id === entry.slot.subject_id),
         i18n.language,
       ),
       teacherLabels: entry.teacher_ids.map(
-        (id) =>
-          teachersQuery.data?.data.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
+        (id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
       ),
       recurrence: entry.slot.recurrence,
       hasViolation: false,
       hasWarning: entry.warnings.length > 0,
+      flagged: entry.slot.id === highlight,
     };
   }
 
@@ -285,9 +294,10 @@ function RoutineBuilderPage() {
     );
   }
 
-  function handleSave(value: CellPickerValue) {
+  function handleSave(value: CellPickerValue, newSubjectTeacherIds: string[]) {
     if (!activeCell || !routine) return;
     const savingCell = activeCell;
+    const save = { classId: classId ?? '', sectionId, seq: ++latestSaveRef.current };
     const existing = activeCellSlot();
     const input = {
       section_id: sectionId,
@@ -317,6 +327,8 @@ function RoutineBuilderPage() {
           setActiveCell(null);
         }
         toast.success(t('builder.savedToast'));
+        // The period is saved first; a failed assignment never undoes it.
+        void assignSubjectTeachers(save, newSubjectTeacherIds, value.subjectId, result.warnings);
       })
       .catch((error) => {
         const found = conflictViolations(error);
@@ -333,6 +345,36 @@ function RoutineBuilderPage() {
         }
         toast.error(t('builder.saveErrorToast'));
       });
+  }
+
+  async function assignSubjectTeachers(
+    save: { classId: string; sectionId: string; seq: number },
+    teacherIds: string[],
+    subjectId: string,
+    saved: ConstraintWarning[],
+  ) {
+    if (teacherIds.length === 0) return;
+    const results = await Promise.allSettled(
+      teacherIds.map((teacherId) =>
+        assignTeacher.mutateAsync({
+          classId: save.classId,
+          sectionId: save.sectionId,
+          teacher_id: teacherId,
+          assignment_type: 'SUBJECT_TEACHER',
+          subject_id: subjectId,
+        }),
+      ),
+    );
+    // 409 = already assigned, which is what we wanted.
+    const failed = results.some(
+      (r) =>
+        r.status === 'rejected' && !(r.reason instanceof ApiError && r.reason.statusCode === 409),
+    );
+    // The cells' own warning markers come from the slot list.
+    void slotsQuery.refetch();
+    if (failed) toast.error(t('builder.assignErrorToast'));
+    else if (latestSaveRef.current === save.seq && sectionIdRef.current === save.sectionId)
+      setWarnings(saved.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED'));
   }
 
   function handleClearCell(weekday: number, periodSlotId: string) {
@@ -414,6 +456,16 @@ function RoutineBuilderPage() {
           after the dialog has already closed. */}
         <ConflictList violations={[]} warnings={warnings} />
 
+        {highlight && sectionSlots.some((entry) => entry.slot.id === highlight) && (
+          <p role="status" className="rounded-md bg-status-due-bg p-3 text-status-due-fg">
+            {t('builder.changeNeeded', {
+              name:
+                teachersQuery.data?.find((tch) => tch.id === flaggedTeacher)?.user.full_name ?? '',
+              context: flaggedTeacher ? 'teacher' : '',
+            })}
+          </p>
+        )}
+
         <section className="space-y-3">
           <p className="hidden text-text-secondary md:block">{t('builder.keyboardHint')}</p>
           <div className="hidden md:block">
@@ -451,6 +503,19 @@ function RoutineBuilderPage() {
           <CellPicker
             open
             sectionLabel={sectionTitle}
+            sectionId={sectionId}
+            timing={
+              activePeriod && {
+                routineId: routine.id,
+                slotId: activeCellSlot()?.slot.id,
+                weekday: activeCell.weekday,
+                startsAt: activePeriod.starts_at,
+                endsAt: activePeriod.ends_at,
+                sequence: activePeriod.sequence,
+                validFrom: today,
+                validTo: activeCellSlot()?.slot.valid_to ?? null,
+              }
+            }
             classId={classId}
             academicYearId={section.class.academic_year_id}
             groupName={section.group_name}

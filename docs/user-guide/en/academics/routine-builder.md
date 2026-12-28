@@ -105,11 +105,15 @@ On this page you work on one **routine table** per section. The table's columns 
 5. From the **Subject** list, pick a subject. In a long list, type in **Filter subjects** to find it.
    The top of the dialog names the class and section. The list shows only the subjects added to that class; a subject meant for one group is not shown to another group's section.
 
-6. From the **Teacher(s)** list, pick one or more teachers.
+6. The **Teacher(s)** list appears once a subject is picked. Press a name to pick it, and press it again to drop it. You can pick more than one. This section's subject teachers come first, marked **(Subject teacher)**, and on a new period the first free one is already picked.
+
+   → A greyed-out teacher cannot be picked: they are teaching elsewhere at that time, or have reached the daily limit. The row says which, and **Open that period** takes you there in a new tab.
+
+   → If you pick someone who is not yet the subject teacher, a line says they will become it when you save.
 
    → **Save** stays off until you have picked a subject and at least one teacher.
 
-   If you want, pick a room under **Room (optional)**. Rooms come from [Routine setup](routine-setup.md#task-rooms); if you pick none, it stays **No room**.
+   If you want, press a room under **Room (optional)**; press it again to drop it. A greyed-out room is already in use at that time, and the row says by which class. Rooms come from [Routine setup](routine-setup.md#task-rooms).
 
 7. Under **Recurrence**, keep **Weekly** in most cases. (For the others, see [A period every two weeks or once a month](#task-recurrence).)
 

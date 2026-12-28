@@ -5,7 +5,7 @@ import type { components } from '../api/schema';
 
 import type { ClassSectionWithCount } from './classes';
 import { classesQueryOptions, classKeys } from './classes';
-import { createEntityKeys } from './query-keys';
+import { createEntityKeys, fetchAllPages } from './query-keys';
 import { shouldRetryQuery } from './retry';
 import { studentKeys } from './students';
 
@@ -144,6 +144,8 @@ export function useReplacePeriodSlots(shiftId: string) {
     },
     onSuccess: (slots) => {
       queryClient.setQueryData([...shiftKeys.detail(shiftId), 'period-slots'] as const, slots);
+      // The routine screens read times from this cross-shift map.
+      void queryClient.invalidateQueries({ queryKey: ['routine-period-slot-lookup'] });
     },
   });
 }
@@ -156,11 +158,13 @@ export function roomsQueryOptions() {
   return queryOptions({
     queryKey: roomKeys.list({}),
     queryFn: async ({ signal }) => {
-      const res = await apiClient.get<PaginatedResult<Room>>('/routines/rooms', {
-        params: { limit: 100 },
-        signal,
-      });
-      return res.data;
+      // Every page: the server caps `limit` at 100 and a big school has more rooms.
+      const data = await fetchAllPages((page) =>
+        apiClient
+          .get<PaginatedResult<Room>>('/routines/rooms', { params: { limit: 100, page }, signal })
+          .then((res) => res.data),
+      );
+      return { data, total: data.length, page: 1, limit: data.length, totalPages: 1 };
     },
     retry: shouldRetryQuery,
   });
@@ -805,6 +809,8 @@ export function usePeriodSlotLookup() {
 export interface SectionLookupEntry {
   className: string;
   sectionName: string;
+  classId: string;
+  shiftId: string | null;
 }
 
 export function useSectionLookup() {
@@ -819,13 +825,18 @@ export function useSectionLookup() {
         classes.map((klass) =>
           apiClient
             .get<ClassSectionWithCount[]>(`/classes/${klass.id}/sections`, { signal })
-            .then((res) => res.data.map((section) => ({ section, className: klass.name }))),
+            .then((res) => res.data.map((section) => ({ section, klass }))),
         ),
       );
       const map: Record<string, SectionLookupEntry> = {};
       for (const list of lists) {
-        for (const { section, className } of list) {
-          map[section.id] = { className, sectionName: section.section_name };
+        for (const { section, klass } of list) {
+          map[section.id] = {
+            className: klass.name,
+            sectionName: section.section_name,
+            classId: klass.id,
+            shiftId: klass.shift_id ?? null,
+          };
         }
       }
       return map;

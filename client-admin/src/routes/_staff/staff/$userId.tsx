@@ -51,6 +51,7 @@ import { PerformanceTab } from './-detail/performance-tab';
 import { PermissionsTab } from './-detail/permissions-tab';
 import { ProfileTab } from './-detail/profile-tab';
 import { ResetPasswordDialog } from './-detail/reset-password-dialog';
+import { RoutinesTab } from './-detail/routines-tab';
 import { TeachingAssignmentsTab } from './-detail/teaching-assignments-tab';
 import { WebsiteProfileTab } from './-detail/website-profile-tab';
 import { EditTeacherDialog } from './-edit-teacher-dialog';
@@ -83,6 +84,7 @@ export const Route = createFileRoute('/_staff/staff/$userId')({
         'applications',
         'applicationsList',
         'feeStructures',
+        'routines',
         'common',
       ),
     ]),
@@ -102,6 +104,7 @@ function StaffDetailPage() {
   const canRemove = useHasPermission(Permission.MEMBER_REMOVE);
   const canReadAuditLogs = useHasPermission(Permission.AUDIT_LOG_READ);
   const canReadHrRecord = useHasPermission(Permission.STAFF_HR_READ);
+  const canReadRoutine = useHasPermission(Permission.ROUTINE_READ);
   const canReadAcr = useHasPermission(Permission.ACR_READ);
   const canReadStaffAttendance = useHasPermission(Permission.STAFF_ATTENDANCE_READ);
   const canManageWebsite = useHasPermission(Permission.WEBSITE_MANAGE);
@@ -113,7 +116,8 @@ function StaffDetailPage() {
 
   const isTeacher = teacher !== undefined;
   // A deep link to the teacher tab must survive until `useTeachers` answers.
-  const teacherTabPending = teacherQuery.isPending && search.tab === 'teachingAssignments';
+  const teacherTabPending =
+    teacherQuery.isPending && (search.tab === 'teachingAssignments' || search.tab === 'routines');
   const hasStaffProfile = userQuery.data?.staff_profile_id != null;
   // The server lists only teachers and office staff (400 / absent otherwise).
   const isWebPerson =
@@ -122,6 +126,7 @@ function StaffDetailPage() {
     'profile',
     'permissions',
     ...(isTeacher || teacherTabPending ? (['teachingAssignments'] as const) : []),
+    ...((isTeacher || teacherTabPending) && canReadRoutine ? (['routines'] as const) : []),
     ...(canReadHrRecord ? (['hrRecord'] as const) : []),
     ...(canReadAcr ? (['acr', 'incidents', 'performance'] as const) : []),
     ...(canPrintStaffCard ? (['documents'] as const) : []),
@@ -171,6 +176,20 @@ function StaffDetailPage() {
               module: 'core',
               label: t('detail.tabs.teachingAssignments'),
               content: <TeachingAssignmentsTab teacherId={teacher.id} />,
+            },
+          ]
+        : []),
+      ...((teacher !== undefined || teacherTabPending) && canReadRoutine
+        ? [
+            {
+              id: 'routines',
+              module: 'routines',
+              label: t('detail.tabs.routines'),
+              content: teacher ? (
+                <RoutinesTab teacherId={teacher.id} />
+              ) : (
+                <Skeleton className="h-40 w-full" />
+              ),
             },
           ]
         : []),

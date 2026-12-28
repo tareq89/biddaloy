@@ -32,7 +32,11 @@ export function BuilderDayList({
   const config = useRegionConfig();
   const today = new Date().getDay();
   const [day, setDay] = React.useState<number | undefined>(undefined);
-  const selected = day ?? (weekdays.includes(today) ? today : weekdays[0]);
+  // A period asked to be changed is shown first, even when it is not today.
+  const flaggedDay = weekdays.find((weekday) =>
+    periods.some((period) => cells[routineCellKey(weekday, period.id)]?.flagged),
+  );
+  const selected = day ?? flaggedDay ?? (weekdays.includes(today) ? today : weekdays[0]);
   if (selected === undefined) return null;
 
   return (
@@ -85,7 +89,8 @@ export function BuilderDayList({
                     type="button"
                     aria-label={label}
                     onClick={() => onActivateCell(selected, period.id)}
-                    className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-start ${tone}`}
+                    data-flagged={cell?.flagged || undefined}
+                    className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-start ${tone} ${cell?.flagged ? 'ring-2 ring-primary' : ''}`}
                   >
                     <span className="w-24 shrink-0">
                       <span className="block text-label font-medium">{periodLabel}</span>

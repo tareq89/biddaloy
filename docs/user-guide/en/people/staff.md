@@ -17,6 +17,7 @@ sources:
   - client-admin/src/routes/_staff/staff/-detail/reset-password-dialog.tsx
   - client-admin/src/routes/_staff/staff/-detail/profile-tab.tsx
   - client-admin/src/routes/_staff/staff/-detail/teaching-assignments-tab.tsx
+  - client-admin/src/routes/_staff/staff/-detail/routines-tab.tsx
   - client-admin/src/routes/_staff/staff/-detail/hr-record-card-section.tsx
   - server/src/modules/users/users.controller.ts
   - server/src/modules/users/users.service.ts
@@ -326,6 +327,10 @@ You cannot remove yourself: it shows **You cannot remove your own account from t
 2. Press **Print ID cards (number)**.
 
    → The print preview page opens. The rest of the steps: [Staff ID cards](../administration/print-templates/id-cards.md).
+
+### See a teacher's periods <a href="#task-routines" id="task-routines"></a>
+
+Open a teacher's page and choose the **Routines** tab. It shows their periods in this year's routine, one weekly table per shift, with class and section, subject and room. An admin can press a period to open that section's routine with the period highlighted.
 
 ### Give a staff member a card number <a href="#task-card" id="task-card"></a>
 
