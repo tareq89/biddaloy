@@ -175,6 +175,11 @@ export class QueryUserDto {
   @IsEnum(['current', 'former'])
   membership?: 'current' | 'former';
 
+  /** `staff` leaves out guardian memberships (PARENT, STUDENT). Absent = everyone. */
+  @IsOptional()
+  @IsEnum(['staff'])
+  audience?: 'staff';
+
   /**
    * Filters on the derived lifecycle `deriveInvitationStatus` computes from
    * `password_hash` + the newest INVITE `auth_tokens` row (12.6) — not a

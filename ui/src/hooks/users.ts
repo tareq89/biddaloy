@@ -44,6 +44,8 @@ export interface UserListFilters {
   joined_to?: string;
   /** [13.3] `former` lists members who left or were removed (restorable). */
   membership?: 'current' | 'former';
+  /** `staff` leaves out parents and students. */
+  audience?: 'staff';
   sort?: 'full_name' | 'email' | 'joined_at' | 'status';
   order?: 'asc' | 'desc';
   page?: number;

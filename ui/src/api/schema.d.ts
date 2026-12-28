@@ -39738,6 +39738,7 @@ export interface operations {
                 search?: string;
                 status?: "ACTIVE" | "INACTIVE" | "SUSPENDED";
                 membership?: "current" | "former";
+                audience?: "staff";
                 invitation_status?: "PENDING" | "EXPIRED" | "NONE" | "REVOKED" | "ACTIVATED";
                 designation_id?: string;
                 joined_from?: string;
