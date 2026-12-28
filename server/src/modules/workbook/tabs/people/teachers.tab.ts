@@ -147,7 +147,11 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
       }
 
       const limit = MAX_LENGTHS[column.key];
-      if (limit !== undefined && typeof result.value === 'string' && result.value.length > limit) {
+      if (
+        limit !== undefined &&
+        typeof result.value === 'string' &&
+        [...result.value].length > limit
+      ) {
         errors.push({
           tab: 'teachers',
           row: rowNo,

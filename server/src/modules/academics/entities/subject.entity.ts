@@ -9,7 +9,6 @@ import {
   JoinColumn,
   Index,
 } from 'typeorm';
-import { Program } from '../../programs/entities/program.entity';
 import { School } from '../../schools/entities/school.entity';
 
 /**
@@ -58,9 +57,6 @@ export class Subject {
 
   /** Set on the hidden subject that puts a program into the routine. Such a
    * subject is never attached to a class, so exams and results never see it. */
-  @ManyToOne(() => Program, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'program_id', foreignKeyConstraintName: 'FK_subjects_program' })
-  program?: Program | null;
 
   @Column({ type: 'uuid', nullable: true })
   program_id: string | null;

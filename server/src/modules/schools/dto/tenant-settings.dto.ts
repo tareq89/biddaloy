@@ -524,7 +524,7 @@ export class RoutineSettingsDto {
   subjectPeriodsPerWeek?: Record<string, number>;
 
   @ApiPropertyOptional({ enum: ['FULL', 'SHORT'] })
-  @IsOptional()
+  @OptionalSetting()
   @IsIn(['FULL', 'SHORT'])
   teacherNameDisplay?: 'FULL' | 'SHORT';
 }

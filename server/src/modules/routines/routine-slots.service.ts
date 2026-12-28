@@ -36,7 +36,14 @@ import { filterForStudent, loadStudentPicks } from './student-view';
 import { routineSlotScope } from './routine-visibility';
 import { weeklyOffDays } from './weekly-off-days';
 import { UpsertRoutineSlotDto } from './dto/routine-slots.dto';
-import { checkSlot, SlotLike, Violation, Warning } from './constraint-check';
+import {
+  checkSlot,
+  SlotLike,
+  Violation,
+  Warning,
+  dateRangesOverlap,
+  recurrenceIntersects,
+} from './constraint-check';
 import { actorIsStaffIn } from './teacher-busy.service';
 
 export interface RoutineSlotWithWarnings {
@@ -113,7 +120,7 @@ export class RoutineSlotsService {
       tenantId,
     );
     const visible = familySections
-      ? await this.forFamily(slots, tenantId, caller.familyStudentIds ?? [])
+      ? await this.forFamily(slots, tenantId, familySections, routine.academic_year_id)
       : slots;
     return visible
       .filter((slot) => !familySections || familySections.has(slot.section_id))
@@ -128,7 +135,8 @@ export class RoutineSlotsService {
   private async forFamily(
     slots: RoutineSlot[],
     tenantId: string,
-    studentIds: string[],
+    familySections: Map<string, string[]>,
+    academicYearId: string,
   ): Promise<RoutineSlot[]> {
     if (slots.length === 0) return slots;
     const periodKey = (s: RoutineSlot) => `${s.section_id}|${s.weekday}|${s.period_slot_id}`;
@@ -138,8 +146,27 @@ export class RoutineSlotsService {
       ),
     );
     if (programOf.size === 0 && new Set(slots.map(periodKey)).size === slots.length) return slots;
-    const picks = await loadStudentPicks(this.dataSource.manager, tenantId, studentIds);
-    return filterForStudent(slots, periodKey, programOf, picks);
+    // Section by section, so one child's choices never change a sibling's timetable.
+    const shown = new Set<RoutineSlot>();
+    for (const [sectionId, studentIds] of familySections) {
+      const picks = await loadStudentPicks(
+        this.dataSource.manager,
+        tenantId,
+        studentIds,
+        academicYearId,
+      );
+      const mine = slots.filter((s) => s.section_id === sectionId);
+      for (const slot of filterForStudent(
+        mine,
+        periodKey,
+        programOf,
+        picks,
+        (a, b) => dateRangesOverlap(a, b) && recurrenceIntersects(a, b),
+      )) {
+        shown.add(slot);
+      }
+    }
+    return slots.filter((s) => shown.has(s));
   }
 
   // By the routine's year (not latest enrollment, unlike resolve): a routine belongs to one year.
@@ -147,8 +174,9 @@ export class RoutineSlotsService {
     routine: Routine,
     studentIds: string[],
     tenantId: string,
-  ): Promise<Set<string>> {
-    if (studentIds.length === 0) return new Set();
+  ): Promise<Map<string, string[]>> {
+    const bySection = new Map<string, string[]>();
+    if (studentIds.length === 0) return bySection;
     const rows = await this.enrollmentRepo.find({
       where: {
         student_id: In(studentIds),
@@ -156,9 +184,13 @@ export class RoutineSlotsService {
         academic_year_id: routine.academic_year_id,
         enrollment_status: EnrollmentStatus.ACTIVE,
       },
-      select: { section_id: true },
+      select: { section_id: true, student_id: true },
     });
-    return new Set(rows.flatMap((r) => (r.section_id ? [r.section_id] : [])));
+    for (const r of rows) {
+      if (!r.section_id) continue;
+      bySection.set(r.section_id, [...(bySection.get(r.section_id) ?? []), r.student_id]);
+    }
+    return bySection;
   }
 
   async create(
@@ -418,6 +450,7 @@ export class RoutineSlotsService {
     }
     const program = await manager.findOne(Program, {
       where: { id: dto.program_id, tenant_id: tenantId },
+      lock: { mode: 'pessimistic_read' },
     });
     if (!program) throw new NotFoundException('Program not found');
     // orIgnore: two first-time saves race on UQ_subjects_tenant_program.

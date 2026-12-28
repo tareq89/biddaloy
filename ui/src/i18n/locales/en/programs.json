@@ -39,7 +39,9 @@
     "deleteTitle": "Delete this program?",
     "deleteError": "Couldn't delete this program. Try again.",
     "archiveError": "Couldn't change this program's status. Try again.",
-    "notInRoutine": "This program is not in the routine yet. Add it from a section's routine."
+    "notInRoutine": "This program is not in the routine yet. Add it from a section's routine.",
+    "routineError": "The routine could not be loaded.",
+    "routineRetry": "Try again"
   },
   "formDialog": {
     "createTitle": "Add program",

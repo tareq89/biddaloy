@@ -118,7 +118,9 @@ export class TeacherBusyService {
         !(
           i.exclude?.gathering &&
           s.subject_id === i.exclude.gathering.subjectId &&
-          s.room_id === i.exclude.gathering.roomId
+          s.room_id === i.exclude.gathering.roomId &&
+          hhmm(s.starts_at) === from &&
+          hhmm(s.ends_at) === to
         ),
     );
     // The slot's own times are dated, so a special timing (#2290) moves them.

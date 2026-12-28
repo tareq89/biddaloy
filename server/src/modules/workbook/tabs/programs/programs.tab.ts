@@ -150,6 +150,14 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
     program.show_on_report_card = row.show_on_report_card;
     const saved = await m.save(Program, program);
     if (row.routine_subject_id) {
+      const [claimed] = await m.find(Subject, {
+        where: { id: row.routine_subject_id, tenant_id: tenantId },
+      });
+      if (claimed?.program_id && claimed.program_id !== saved.id) {
+        throw new Error(`routine_subject of "${row.name}" is already claimed by another program`);
+      }
+      // One subject per program (unique index): unlink whatever holds it now.
+      await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
       await m.update(
         Subject,
         { id: row.routine_subject_id, tenant_id: tenantId },

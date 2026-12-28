@@ -8,6 +8,7 @@ import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys, fetchAllPages } from './query-keys';
 import { shouldRetryQuery } from './retry';
 import { studentKeys } from './students';
+import { subjectKeys } from './subjects';
 
 /**
  * [21.7.1] Shift / period-slot / room CRUD hooks — setup screens only.
@@ -364,7 +365,12 @@ export function useCreateRoutineSlot(routineId: string) {
       );
       return res.data;
     },
-    onSuccess: () => invalidateRoutineSlots(queryClient, routineId),
+    onSuccess: (_saved, variables) => {
+      if ('program_id' in variables && variables.program_id) {
+        void queryClient.invalidateQueries({ queryKey: subjectKeys.lists() });
+      }
+      return invalidateRoutineSlots(queryClient, routineId);
+    },
   });
 }
 
@@ -378,7 +384,12 @@ export function useUpdateRoutineSlot(routineId: string) {
       );
       return res.data;
     },
-    onSuccess: () => invalidateRoutineSlots(queryClient, routineId),
+    onSuccess: (_saved, variables) => {
+      if ('program_id' in variables.input && variables.input.program_id) {
+        void queryClient.invalidateQueries({ queryKey: subjectKeys.lists() });
+      }
+      return invalidateRoutineSlots(queryClient, routineId);
+    },
   });
 }
 

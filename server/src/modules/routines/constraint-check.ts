@@ -136,6 +136,8 @@ function isSameGathering(candidate: SlotLike, s: SlotLike): boolean {
     s.subject_id === candidate.subject_id &&
     s.section_id !== candidate.section_id &&
     s.room_id === candidate.room_id &&
+    s.teacher_ids.length === candidate.teacher_ids.length &&
+    s.teacher_ids.every((id) => candidate.teacher_ids.includes(id)) &&
     s.starts_at === candidate.starts_at &&
     s.ends_at === candidate.ends_at
   );
@@ -256,7 +258,7 @@ export function checkSlot(
             recurrenceIntersects(candidate, s) &&
             dateRangesOverlap(candidate, s),
         )
-        .map((s) => s.period_slot_id);
+        .map((s) => `${s.starts_at}|${s.ends_at}`);
       const dailyCount = new Set(periodsTaught).size + 1;
       if (dailyCount > settings.maxPeriodsPerTeacherPerDay) {
         violations.push({

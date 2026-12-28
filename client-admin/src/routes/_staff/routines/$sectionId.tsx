@@ -130,6 +130,7 @@ function RoutineBuilderPage() {
   const createRoutine = useCreateRoutine();
   const assignTeacher = useAssignTeacherAssignment();
   // Assignments finish after the save: only the newest save on the shown section owns the warnings.
+  const removedRef = React.useRef(new Set<string>());
   const latestSaveRef = React.useRef(0);
   const sectionIdRef = React.useRef(sectionId);
   sectionIdRef.current = sectionId;
@@ -294,11 +295,16 @@ function RoutineBuilderPage() {
     };
     const first = cells[key];
     if (first) {
+      const { recurrence } = entry.slot;
       first.parts = [
         ...(first.parts ?? [
-          { subjectLabel: first.subjectLabel, teacherLabels: first.teacherLabels },
+          {
+            subjectLabel: first.subjectLabel,
+            teacherLabels: first.teacherLabels,
+            recurrence: first.recurrence,
+          },
         ]),
-        part,
+        { ...part, recurrence },
       ];
       first.hasWarning ||= entry.warnings.length > 0;
       first.flagged ||= entry.slot.id === highlight;
@@ -354,7 +360,10 @@ function RoutineBuilderPage() {
     try {
       const kept = new Set(values.map((value) => value.slotId));
       for (const entry of current) {
-        if (!kept.has(entry.slot.id)) await deleteSlot.mutateAsync(entry.slot.id);
+        if (kept.has(entry.slot.id) || removedRef.current.has(entry.slot.id)) continue;
+        await deleteSlot.mutateAsync(entry.slot.id);
+        // The slot list may not have refetched when a failed save is retried.
+        removedRef.current.add(entry.slot.id);
       }
       const edits = done.filter((value) => value.slotId);
       for (const value of [...edits, ...done.filter((row) => !row.slotId)]) {

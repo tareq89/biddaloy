@@ -109,6 +109,13 @@ export class LessonDeliveriesService {
   }
 
   /** `subject_id` omitted = any subject's record in that period. */
+  /** One writer at a time per section, date and period, until the transaction ends. */
+  private async lockPeriod(m: EntityManager, tenantId: string, k: Key): Promise<void> {
+    await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      `lesson:${tenantId}|${k.section_id}|${k.date}|${k.period_slot_id}`,
+    ]);
+  }
+
   private async existing(tenantId: string, k: Key, m?: EntityManager, subjectId?: string) {
     return (m ? m.getRepository(LessonDelivery) : this.repo).findOne({
       where: {
@@ -263,6 +270,7 @@ export class LessonDeliveriesService {
     this.assertWindow(caller, dto.date, today);
 
     return this.repo.manager.transaction(async (m) => {
+      await this.lockPeriod(m, tenantId, dto);
       const rows = await m.getRepository(LessonDelivery).find({
         where: {
           tenant_id: tenantId,
@@ -273,7 +281,10 @@ export class LessonDeliveriesService {
       });
       const before = rows.find((r) => r.subject_id === dto.subject_id) ?? null;
       // Another subject's row is fine only as a parallel class of this period.
-      if (rows.some((r) => r.subject_id !== dto.subject_id && !scheduled.has(r.subject_id))) {
+      if (
+        !before &&
+        rows.some((r) => r.subject_id !== dto.subject_id && !scheduled.has(r.subject_id))
+      ) {
         throw new ConflictException(
           code(
             'That period already has a record for another subject.',
@@ -378,6 +389,12 @@ export class LessonDeliveriesService {
     }
 
     return this.repo.manager.transaction(async (m) => {
+      await this.lockPeriod(m, tenantId, dto);
+      if (await this.existing(tenantId, dto, m)) {
+        throw new ConflictException(
+          code('That period already has a record.', 'LESSON_DELIVERY_SLOT_TAKEN'),
+        );
+      }
       let row: LessonDelivery;
       try {
         row = await m.getRepository(LessonDelivery).save(
@@ -443,9 +460,14 @@ export class LessonDeliveriesService {
       today,
     );
     const taken = new Set(rows.map((r) => `${r.section_id}|${r.period_slot_id}|${r.subject_id}`));
+    // An extra class holds its whole period (D40).
+    const extras = new Set(
+      rows.filter((r) => r.is_extra).map((r) => `${r.section_id}|${r.period_slot_id}`),
+    );
     const todo: ResolvedSlot[] = [];
     for (const p of periods) {
-      if (p.cancelled || taken.has(`${p.section_id}|${p.period_slot_id}|${p.subject_id}`)) continue;
+      if (p.cancelled || extras.has(`${p.section_id}|${p.period_slot_id}`)) continue;
+      if (taken.has(`${p.section_id}|${p.period_slot_id}|${p.subject_id}`)) continue;
       if (await this.plans.currentPlanFor(tenantId, p.section_id, p.subject_id, today))
         todo.push(p);
     }

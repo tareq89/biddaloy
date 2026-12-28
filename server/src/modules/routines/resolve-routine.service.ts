@@ -109,7 +109,7 @@ export class ResolveRoutineService {
       // restriction, even if the request asked for a section or
       // another student's section.
       effectiveQuery = { ...query, teacher_id: scope.teacherId };
-      sectionId = null;
+      if (!query.student_id) sectionId = null;
     }
     // PUBLISHED: any ROUTINE_READ holder may read; family callers are
     // linkage-checked in `ResolveRoutineController` before reaching here.
@@ -125,14 +125,16 @@ export class ResolveRoutineService {
       !!query.include_breaks,
     );
     return query.student_id && scope === 'all'
-      ? this.forStudent(resolved, tenantId, query.student_id)
+      ? this.forStudent(resolved, tenantId, query.student_id, academicYear.id)
       : resolved;
   }
 
-  private async forStudent(
+  /** Narrows a section's dated periods to what this student attends. */
+  async forStudent(
     slots: ResolvedSlot[],
     tenantId: string,
     studentId: string,
+    academicYearId: string,
   ): Promise<ResolvedSlot[]> {
     if (slots.length === 0) return slots;
     const periodKey = (s: ResolvedSlot) => `${s.date}|${s.period_slot_id}`;
@@ -146,7 +148,12 @@ export class ResolveRoutineService {
     );
     // Nothing to filter in an ordinary timetable.
     if (programOf.size === 0 && new Set(slots.map(periodKey)).size === slots.length) return slots;
-    const picks = await loadStudentPicks(this.slotRepo.manager, tenantId, [studentId]);
+    const picks = await loadStudentPicks(
+      this.slotRepo.manager,
+      tenantId,
+      [studentId],
+      academicYearId,
+    );
     return filterForStudent(slots, periodKey, programOf, picks);
   }
 

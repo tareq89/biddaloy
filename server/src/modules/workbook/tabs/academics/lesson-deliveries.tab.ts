@@ -11,6 +11,7 @@ import type {
 } from '../../codec/tab-spec';
 import { optionalKeyOf } from '../../codec/tab-spec';
 import { sectionsTab } from './sections.tab';
+import { subjectsTab } from './subjects.tab';
 import { periodSlotsTab } from '../routines/period-slots.tab';
 import { nullableActor, stampActorKeys } from '../actor-keys';
 
@@ -33,6 +34,7 @@ export interface LessonDeliveryRow {
   recorded_by_user_id: string | null;
   section_key: string;
   period_slot_key: string;
+  subject_key: string;
 }
 
 const columns: readonly ColumnSpec[] = [
@@ -96,7 +98,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
   excluded,
   dependsOn: ['sections', 'subjects', 'period_slots', 'users'],
   columns,
-  naturalKey: ['section', 'date', 'period_slot'],
+  naturalKey: ['section', 'date', 'period_slot', 'subject'],
   deleteByAbsence: true,
 
   async load(tenantId: string, m: EntityManager): Promise<LessonDelivery[]> {
@@ -107,6 +109,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
         'section',
         'section.class',
         'section.class.academic_year',
+        'subject',
         'period_slot',
         'period_slot.shift',
       ],
@@ -204,6 +207,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
         recorded_by_user_id: userId,
         section_key: sectionKey,
         period_slot_key: slotKey,
+        subject_key: subjectKey,
       },
     };
   },
@@ -216,7 +220,8 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
         ? periodSlotsTab.keyOf(x.period_slot)
         : ''
       : x.period_slot_key;
-    return `${sectionKey}|${formatDateOnly(x.date)}|${slotKey}`;
+    const subjectKey = isEntity ? (x.subject ? subjectsTab.keyOf(x.subject) : '') : x.subject_key;
+    return `${sectionKey}|${formatDateOnly(x.date)}|${slotKey}|${subjectKey}`;
   },
 
   diffFields(row: LessonDeliveryRow, existing: LessonDelivery): string[] {

@@ -17480,19 +17480,6 @@ export interface components {
             code: string;
             is_active?: boolean;
         };
-        Program: {
-            id: string;
-            tenant: components["schemas"]["School"];
-            tenant_id: string;
-            name: string;
-            description: string | null;
-            is_active: boolean;
-            show_on_report_card: boolean;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
         Subject: {
             id: string;
             tenant: components["schemas"]["School"];
@@ -17501,7 +17488,6 @@ export interface components {
             name_bn: string | null;
             code: string;
             is_active: boolean;
-            program?: components["schemas"]["Program"] | null;
             program_id: string | null;
             /** Format: date-time */
             created_at: string;

@@ -37,6 +37,7 @@ import {
 import * as React from 'react';
 import { z } from 'zod';
 
+import { useModuleGate } from '../../../module-gate';
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../../route-loaders';
 import { RoutinesTab } from '../staff/-detail/routines-tab';
 
@@ -81,6 +82,7 @@ function ProgramDetailPage() {
   const canManage = useHasPermission(Permission.PROGRAM_MANAGE);
   const canRecord = useHasPermission(Permission.PROGRAM_RECORD) || canManage;
   const regionConfig = useTenantRegionConfig();
+  const moduleOn = useModuleGate();
   const updateProgram = useUpdateProgram(programId);
   const deleteProgram = useDeleteProgram();
 
@@ -235,13 +237,17 @@ function ProgramDetailPage() {
               />
             ),
           },
-          {
-            id: 'routine',
-            label: t('detail.tabs.routine'),
-            content: <ProgramRoutine programId={program.id} />,
-          },
+          ...(moduleOn('routines')
+            ? [
+                {
+                  id: 'routine',
+                  label: t('detail.tabs.routine'),
+                  content: <ProgramRoutine programId={program.id} />,
+                },
+              ]
+            : []),
         ]}
-        activeTab={activeTab}
+        activeTab={activeTab === 'routine' && !moduleOn('routines') ? 'milestones' : activeTab}
         onTabChange={setActiveTab}
       />
 
@@ -308,6 +314,15 @@ function ProgramRoutine({ programId }: { programId: string }) {
   const { t } = useTranslation('programs');
   const subjects = useAllSubjects({}, { includePrograms: true });
   if (subjects.isPending) return <Skeleton className="h-40 w-full" />;
+  if (subjects.isError) {
+    return (
+      <ErrorState
+        message={t('detail.routineError')}
+        retryLabel={t('detail.routineRetry')}
+        onRetry={() => void subjects.refetch()}
+      />
+    );
+  }
   const subject = subjects.data?.find((row) => row.program_id === programId);
   return subject ? (
     <RoutinesTab subjectId={subject.id} />

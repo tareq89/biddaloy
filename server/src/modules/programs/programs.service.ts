@@ -25,7 +25,8 @@ const NO_CONTEXT: RequestContext = { ip: null, userAgent: null };
  * service only reads `ProgramEnrollment`/`MilestoneAchievement` counts to
  * gate/report deletes. Tenant-scoping and `AuditService.record` call
  * shape cloned from `grading.service.ts`.
- */
+ */ import { todayInSchoolTz } from '../../common/time';
+
 @Injectable()
 export class ProgramsService {
   constructor(
@@ -239,12 +240,16 @@ export class ProgramsService {
     }
 
     await this.dataSource.transaction(async (manager) => {
+      // Waits for, and blocks, a routine save that is putting this program into a period.
+      await manager
+        .getRepository(Program)
+        .findOne({ where: { id, tenant_id: tenantId }, lock: { mode: 'pessimistic_write' } });
       const subjects = manager.getRepository(Subject);
       const subject = await subjects.findOne({ where: { tenant_id: tenantId, program_id: id } });
       // The program's hidden routine subject, if it was ever scheduled.
       if (subject?.program_id === id) {
         // Ended periods are history; only current or future ones block the delete.
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayInSchoolTz();
         const where = { tenant_id: tenantId, subject_id: subject.id };
         const scheduled = await manager.getRepository(RoutineSlot).count({
           where: [

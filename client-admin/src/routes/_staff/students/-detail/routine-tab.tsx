@@ -9,17 +9,17 @@ import { tenantTodayIso, toIsoDate } from '@biddaloy/ui/utils';
 
 import { RoutinesTab } from '../../staff/-detail/routines-tab';
 
-/** Six weeks, so alternate-week and monthly classes appear and a short vacation does not empty it. */
-function sixWeeksFrom(iso: string): string {
+/** Fourteen weeks, so a fifth-weekday monthly class appears and a vacation does not empty it. */
+function fourteenWeeksFrom(iso: string): string {
   const date = new Date(`${iso}T00:00:00`);
-  date.setDate(date.getDate() + 41);
+  date.setDate(date.getDate() + 97);
   return toIsoDate(date);
 }
 
 export function RoutineTab({ studentId }: { studentId: string }) {
   const { t } = useTranslation('routines');
   const from = tenantTodayIso(useTenantRegionConfig());
-  const query = useResolveRoutine({ student_id: studentId, from, to: sixWeeksFrom(from) });
+  const query = useResolveRoutine({ student_id: studentId, from, to: fourteenWeeksFrom(from) });
   if (query.isError) {
     return (
       <ErrorState

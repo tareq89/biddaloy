@@ -909,7 +909,7 @@ flowchart LR
 ```
 
 - A second slot in a filled period is accepted only when the request says `parallel: true` and the subject differs. Teachers and rooms still clash.
-- A program is scheduled through a hidden subject (`subjects.program_id`). It is never attached to a class, so exams and results do not see it. Several sections may attend it together (same teacher, room and period).
+- A program is scheduled through a hidden subject (`subjects.program_id`, no foreign key: deleting a program unlinks it in the service). It is never attached to a class, so exams and results do not see it. Several sections may attend it together (same teacher, room and period).
 - Lesson records are unique per section, date, period **and subject**.
 - Attendance keeps one register per period; any teacher of that period may take it.
-- A student sees only their chosen subject of a split period, and only programs they are enrolled in (`routines/student-view.ts`).
+- A student with a recorded choice sees only that subject of a split period (no choice: all of them), and only programs they are enrolled in (`routines/student-view.ts`).

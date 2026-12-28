@@ -354,10 +354,10 @@ _Version 0.1.0 · Last checked 2026-10-24_
 When a section splits up (religion, elective subjects, sports and library, a program), add one tab per class:
 
 1. Open the period.
-2. Press **+**. A new tab opens.
-3. Pick a subject or a program, its teacher and, if you like, a room.
+2. In the first tab pick a subject or a program, its teacher and, if you like, a room.
+3. Press **+** and fill each extra class in its own tab.
 4. Press **Save**.
 
-A teacher or room already used in that period cannot be picked again. The same subject cannot be added twice in the same week. Press **×** on a tab and save to remove that class.
+A teacher or room already used in that period cannot be picked again. The same subject cannot be added twice in one period; it can repeat in other periods and days. Press **×** on a tab and save to remove that class.
 
-Students and parents see only the chosen religion or elective subject, and only the programs the student is enrolled in.
+When a student's religion or elective choice is recorded, students and parents see only that subject; with no recorded choice they see all of them. A program shows only to enrolled students.

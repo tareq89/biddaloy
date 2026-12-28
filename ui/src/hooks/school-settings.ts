@@ -22,6 +22,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { apiClient } from '../api/client';
 import type { components } from '../api/schema';
 
+import { calendarSettingsKeys } from './calendar-settings';
 import { useIdempotencyKey } from './idempotency-key';
 import { createEntityKeys } from './query-keys';
 import { shouldRetryQuery } from './retry';
@@ -308,6 +309,7 @@ export function useUpdateSchoolSettings(schoolId: string) {
       (await apiClient.patch<MaskedTenantSettings>(`/schools/${schoolId}/settings`, input)).data,
     onSuccess: (settings) => {
       queryClient.setQueryData(schoolSettingsKeys.detail(schoolId), settings);
+      void queryClient.invalidateQueries({ queryKey: calendarSettingsKeys.all });
       // `configured` / `selected` come from the saved settings.
       void queryClient.invalidateQueries({ queryKey: messagingProvidersKey(schoolId) });
     },

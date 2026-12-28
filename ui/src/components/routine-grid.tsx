@@ -50,6 +50,7 @@ export interface RoutineGridCell {
 export interface RoutineGridPart {
   subjectLabel: string;
   teacherLabels: string[];
+  recurrence?: RoutineGridCell['recurrence'] | undefined;
 }
 
 export interface RoutineGridProps {
@@ -297,6 +298,11 @@ export function RoutineGrid({
                                 <span className="text-caption text-text-secondary">
                                   {part.teacherLabels.join(', ')}
                                 </span>
+                                {part.recurrence && part.recurrence !== 'WEEKLY' && (
+                                  <span className="text-caption">
+                                    {t(`grid.recurrence.${part.recurrence}`)}
+                                  </span>
+                                )}
                               </span>
                             ))}
                           </span>

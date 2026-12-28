@@ -3,7 +3,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import { In, IsNull, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
+import { In, IsNull, LessThanOrEqual, MoreThanOrEqual, Repository, Between } from 'typeorm';
 import {
   LeaveStatus,
   LessonDeliveryReason,
@@ -206,9 +206,17 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
       }
     }
 
+    const extras = rows.size
+      ? await this.deliveryRepo.find({
+          where: { tenant_id: tenantId, is_extra: true, date: Between(from, to) },
+        })
+      : [];
+    const held = new Set(extras.map((e) => `${e.section_id}|${e.period_slot_id}|${e.date}`));
+
     const planned: AutoRow[] = [];
     const hasPlan = new Map<string, boolean>();
     for (const r of rows.values()) {
+      if (held.has(`${r.section_id}|${r.period_slot_id}|${r.date}`)) continue;
       const k = `${r.section_id}|${r.subject_id}|${r.date}`;
       if (!hasPlan.has(k)) {
         const plan = await this.plans.currentPlanFor(tenantId, r.section_id, r.subject_id, r.date);

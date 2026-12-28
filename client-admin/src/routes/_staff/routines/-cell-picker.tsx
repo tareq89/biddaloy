@@ -243,7 +243,10 @@ export function CellPicker({
       isProgram(subjectId) &&
       slot.subject_id === subjectId &&
       slot.section_id !== sectionId &&
-      slot.period_slot_id === timing?.periodSlotId
+      slot.period_slot_id === timing?.periodSlotId &&
+      (slot.room_id ?? null) === (roomId ?? null) &&
+      teacher_ids.length === (teacherIds?.length ?? teacher_ids.length) &&
+      (teacherIds ?? []).every((id) => teacher_ids.includes(id))
     ) {
       return [];
     }
@@ -488,6 +491,8 @@ export function CellPicker({
     if (values.some((row) => !row.subjectId || row.teacherIds.length === 0)) return;
     if (onSaveAll && (values.length > 1 || hadMany)) {
       const assigned = sectionTeachersQuery.data ?? [];
+      // Matched back by tab key: a tab can be closed while the save is running.
+      const keys = settled.map((row) => row.key);
       const done = await onSaveAll(
         values.map((row) => ({
           ...row,
@@ -502,7 +507,7 @@ export function CellPicker({
       );
       // Keep new row ids, so saving again after a failure does not add a class twice.
       setDrafts((rows) =>
-        rows.map((row, index) => ({ ...row, slotId: done[index]?.slotId ?? row.slotId })),
+        rows.map((row) => ({ ...row, slotId: done[keys.indexOf(row.key)]?.slotId ?? row.slotId })),
       );
       return;
     }
