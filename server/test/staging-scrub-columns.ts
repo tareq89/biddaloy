@@ -233,7 +233,7 @@ const BY_TABLE: Record<string, Partial<Record<ScrubHandling, string[]>>> = {
 
   // --- reviewed, not personal: names of school things, rule and layout config ---
   recurring_schedule_exclusions: { 'kept-public': ['reason'] },
-  teachers: { 'kept-public': ['designations'] },
+  teachers: { null: ['short_name'], 'kept-public': ['designations'] },
   grading_bands: { 'kept-public': ['comment'] },
   academic_terms: { 'kept-public': ['name'] },
   designations: { 'kept-public': ['title_bn', 'title_en'] },

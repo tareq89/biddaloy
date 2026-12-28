@@ -82,7 +82,6 @@ function ProgramDetailPage() {
   const canManage = useHasPermission(Permission.PROGRAM_MANAGE);
   const canRecord = useHasPermission(Permission.PROGRAM_RECORD) || canManage;
   const regionConfig = useTenantRegionConfig();
-  const moduleOn = useModuleGate();
   const updateProgram = useUpdateProgram(programId);
   const deleteProgram = useDeleteProgram();
 
@@ -135,7 +134,7 @@ function ProgramDetailPage() {
           {t('detail.archiveError')}
         </p>
       )}
-      <DetailShell
+      <ModuleAwareShell
         name={program.name}
         statusBadge={
           <StatusBadge
@@ -237,17 +236,13 @@ function ProgramDetailPage() {
               />
             ),
           },
-          ...(moduleOn('routines')
-            ? [
-                {
-                  id: 'routine',
-                  label: t('detail.tabs.routine'),
-                  content: <ProgramRoutine programId={program.id} />,
-                },
-              ]
-            : []),
+          {
+            id: 'routine',
+            label: t('detail.tabs.routine'),
+            content: <ProgramRoutine programId={program.id} />,
+          },
         ]}
-        activeTab={activeTab === 'routine' && !moduleOn('routines') ? 'milestones' : activeTab}
+        activeTab={activeTab}
         onTabChange={setActiveTab}
       />
 
@@ -307,6 +302,17 @@ function ProgramDetailPage() {
 function ProgramDetailPending() {
   const { t } = useTranslation('nav');
   return <RoutePending variant="detail" label={t('routePending.label', { ns: 'nav' })} />;
+}
+
+/** Drops the Routine tab when the routines module is off. Mounted only once the program has
+ * loaded: asking for the school profile from the page's own error states never settles. */
+function ModuleAwareShell(props: React.ComponentProps<typeof DetailShell>) {
+  const moduleOn = useModuleGate();
+  if (moduleOn('routines')) return <DetailShell {...props} />;
+  const tabs = props.tabs?.filter((tab) => tab.id !== 'routine') ?? [];
+  const activeTab =
+    props.activeTab === 'routine' ? 'milestones' : (props.activeTab ?? 'milestones');
+  return <DetailShell {...props} tabs={tabs} activeTab={activeTab} />;
 }
 
 /** Every period of the current routine that holds this program. */
