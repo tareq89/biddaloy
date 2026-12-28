@@ -180,6 +180,18 @@ A registry entry (the program dialog):
 }
 ```
 
+### Dropdowns: more than 5 options means searchable
+
+| Options    | What the person gets                                                  |
+| ---------- | --------------------------------------------------------------------- |
+| 5 or fewer | A plain dropdown                                                      |
+| 6 or more  | The same closed field; a search box and a 5-row scrolling list inside |
+
+`Select` does this by itself. Write the normal `<SelectItem>` JSX **directly** inside
+`<SelectContent>`. An item wrapped in your own component cannot be counted, so the list
+stays plain. `Combobox`, `MultiCombobox` and `TimeInput` scroll after 5 rows too.
+Never hand-build another dropdown.
+
 ## 7. Formats — one function each (`ui/src/utils`)
 
 Every formatter takes the tenant's `RegionConfig` (`useRegionConfig()`), so the

@@ -22,7 +22,12 @@ import {
   useSetStageSchedule,
   useStageResults,
 } from '@biddaloy/ui/hooks';
-import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
+import {
+  LOCALE_REGION_DEFAULTS,
+  useLocale,
+  useRegionConfig,
+  useTranslation,
+} from '@biddaloy/ui/i18n';
 import { formatNumber } from '@biddaloy/ui/utils';
 import { useParams, useSearch } from '@tanstack/react-router';
 import * as React from 'react';
@@ -48,6 +53,8 @@ type Stage = NonNullable<ReturnType<typeof useAdmissionStages>['data']>[number];
 function StageBody({ roundId, stage }: { roundId: string; stage: Stage }) {
   const { t } = useTranslation('admission-stages');
   const region = useRegionConfig();
+  // No region provider here, so pick the times' language from the UI.
+  const timeRegion = LOCALE_REGION_DEFAULTS[useLocale().locale];
   const wide = !useIsPhone();
   const [page, setPage] = React.useState(1);
   const [date, setDate] = React.useState(stage.date ?? '');
@@ -111,6 +118,7 @@ function StageBody({ roundId, stage }: { roundId: string; stage: Stage }) {
         <div className="flex flex-col gap-1 text-sm">
           {t('header.time')}
           <TimeInput
+            region={timeRegion}
             aria-label={t('header.time')}
             value={time || undefined}
             onValueChange={setTime}

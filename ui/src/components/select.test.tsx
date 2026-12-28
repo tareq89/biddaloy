@@ -1,7 +1,7 @@
 import { render as rtlRender, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, i18n, whenReady } from '../i18n';
 
@@ -130,5 +130,71 @@ describe('Select', () => {
       expect(trigger.className).toContain('w-48');
       expect(trigger.className).not.toMatch(/(^| )w-full( |$)/);
     });
+  });
+});
+
+describe('Select with more than five options', () => {
+  const NAMES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six ৬'];
+
+  function Long({
+    count = 6,
+    onValueChange = () => {},
+  }: {
+    count?: number;
+    onValueChange?: (value: string) => void;
+  }) {
+    return (
+      <Select defaultValue="Two" onValueChange={onValueChange}>
+        <SelectTrigger aria-label="Class">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {NAMES.slice(0, count).map((name) => (
+            <SelectItem key={name} value={name} disabled={name === 'Three'}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+  const open = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('combobox', { name: 'Class' }));
+
+  it('has no search box at five options', async () => {
+    const user = userEvent.setup();
+    render(<Long count={5} />);
+    await open(user);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('filters by typing, matching Latin digits against Bangla ones', async () => {
+    const user = userEvent.setup();
+    render(<Long />);
+    await open(user);
+    await user.type(screen.getByRole('searchbox'), '6');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Six ৬']);
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('combobox', { name: 'Class' }).textContent).toBe('Six ৬');
+  });
+
+  it('skips disabled options with the keyboard and reports only real changes', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Long onValueChange={onValueChange} />);
+    screen.getByRole('combobox', { name: 'Class' }).focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onValueChange).toHaveBeenCalledWith('Four');
+  });
+
+  it('is axe clean open', async () => {
+    const user = userEvent.setup();
+    render(<Long />);
+    await open(user);
+    await expect(document.body).toHaveNoViolations();
   });
 });

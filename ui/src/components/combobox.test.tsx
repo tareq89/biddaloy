@@ -260,3 +260,28 @@ describe('Combobox', () => {
     expect(await screen.findAllByRole('option')).toHaveLength(CLASS_OPTIONS.length);
   });
 });
+
+describe('Combobox reopening a filled field', () => {
+  it('lists everything until the user types', async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <Combobox
+          aria-label="Class"
+          options={[
+            { value: '6', label: 'Six' },
+            { value: '7', label: 'Seven' },
+          ]}
+          value="6"
+          onValueChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+    const input = screen.getByRole('combobox', { name: 'Class' });
+    await user.click(input);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    await user.clear(input);
+    await user.type(input, 'Sev');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+});

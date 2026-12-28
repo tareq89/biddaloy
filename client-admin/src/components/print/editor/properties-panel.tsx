@@ -249,7 +249,11 @@ function TextBlockField({
       className="flex flex-col gap-2"
       onBlur={(e) => {
         const to = e.relatedTarget;
-        if (e.currentTarget.contains(to) || to?.closest('[role=listbox]')) return;
+        if (
+          e.currentTarget.contains(to) ||
+          to?.closest('[role=listbox], [data-slot=popover-content]')
+        )
+          return;
         if (text !== value) onCommit(text);
       }}
     >
