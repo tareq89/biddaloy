@@ -331,7 +331,8 @@
       "sectionName": "{{className}} – {{sectionName}}",
       "teacherFilter": "Filter by $t(common:entities.teacher_one)",
       "subjectFilter": "Filter by subject",
-      "noMatch": "No periods match this filter."
+      "noMatch": "No periods match this filter.",
+      "startsOn": "From {{date}}"
     },
     "backAction": "Back to class routine",
     "backToMineAction": "Back to my routine"

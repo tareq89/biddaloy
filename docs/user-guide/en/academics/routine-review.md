@@ -94,7 +94,7 @@ This page works on the current academic year's **routine**. A routine has three 
 
 1. Press **Academics → Routine review** in the left menu.
 
-   → **Routine review** at the top, with the state next to it (for example **Draft**). The facts: **Academic year**, **Periods**. Below is the **All periods** grids.
+   → **Routine review** at the top, with the state next to it (for example **Draft**). The facts: **Academic year**, **Periods**. Below are the **All periods** grids.
 
 ![Routine review page, Published state, the facts and the Copy to another year button](img/routine-review-01.png)
 
@@ -150,7 +150,7 @@ While the routine is **In review**, press **Withdraw to draft** at the top.
 
 1. Narrow the grids with **Class and section**, **Filter by teacher** or **Filter by subject**. Several teachers or subjects can be picked; a teacher and a subject together show only periods that match both.
 
-   → Only that section's periods. To see everything again, pick **All sections**.
+   → Only that section's periods. To see everything again, pick **All sections** and clear any picked teachers and subjects. A period that has not started yet shows **From {date}**.
 
 If there is nothing, it shows **No periods yet** and an **Open class routine** button.
 
@@ -160,7 +160,7 @@ Once the routine is published, a teacher sees every period and can object to one
 
 1. Press **Academics → Routine review** in the left menu. (On a phone, open the menu and go to the same place.)
 
-   → The The routine grids. If the routine is not published yet, a note at the top says: **Change requests can only be raised once the routine is published.**
+   → The routine grids. If the routine is not published yet, a note at the top says: **Change requests can only be raised once the routine is published.**
 
 2. Press your own period in the grid.
 
@@ -217,7 +217,7 @@ Instead of arranging the new academic year's routine from nothing, copy this yea
 
 1. At the top, press **Copy to another year**.
 
-   → A dialog of the same name opens: "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted."
+   → A dialog of the same name opens: "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted. Periods on a weekly off-day are left out too."
 
 2. From **Copy to**, pick the year. (The current year is not in the list.)
 

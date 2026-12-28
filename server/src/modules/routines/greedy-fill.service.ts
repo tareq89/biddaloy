@@ -235,7 +235,8 @@ export class GreedyFillService {
       const subjectIds = Array.from(bySubject.keys()).sort();
       // At most one period of a subject per day; across the week the least-used goes first.
       const inSection = existing.filter(
-        (s) => !s.foreign && s.section_id === sectionId && isActiveToday(s),
+        // Not ended, including periods that start later: the proposals run with no end date.
+        (s) => !s.foreign && s.section_id === sectionId && (s.valid_to ?? today) >= today,
       );
       const weekCount = new Map<string, number>();
       for (const s of inSection) {

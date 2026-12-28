@@ -15,6 +15,7 @@ function buildService(opts?: {
   tcsRows?: any[];
   periodSlots?: any[];
   foreign?: any[];
+  offered?: any[];
 }) {
   const existingSlots = opts?.existingSlots ?? [
     // One filled cell — Monday, period-0 — so section-1 is "in" this routine.
@@ -67,14 +68,16 @@ function buildService(opts?: {
   const tcsRepo: any = { find: vi.fn(async () => tcsRows) };
   const settingsReader: any = { routineSettings: vi.fn(async () => ({})) };
   const classSubjectRepo: any = {
-    find: vi.fn(async () =>
-      tcsRows.map((row) => ({
-        class_id: CLASS_ID,
-        academic_year_id: 'year-1',
-        subject_id: row.subject_id,
-        group_name: null,
-        subject: { id: row.subject_id },
-      })),
+    find: vi.fn(
+      async () =>
+        opts?.offered ??
+        tcsRows.map((row) => ({
+          class_id: CLASS_ID,
+          academic_year_id: 'year-1',
+          subject_id: row.subject_id,
+          group_name: null,
+          subject: { id: row.subject_id },
+        })),
     ),
   };
   const slotsService: any = { loadForeignTeacherSlots: vi.fn(async () => opts?.foreign ?? []) };
@@ -293,5 +296,41 @@ describe('GreedyFillService [21.4.1]', () => {
       USER_ID,
     );
     expect(proposals.some((p) => p.weekday === 1)).toBe(false);
+  });
+
+  it('does not repeat a subject that starts later on the same day', async () => {
+    const { service } = buildService({
+      existingSlots: [
+        {
+          id: 'later',
+          section_id: SECTION_ID,
+          period_slot_id: 'period-0',
+          weekday: 1,
+          subject_id: 'subject-1',
+          room_id: null,
+          recurrence: 'WEEKLY',
+          recurrence_offset: 0,
+          valid_from: '2026-04-01',
+          valid_to: null,
+        },
+      ],
+    });
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
+    expect(proposals.some((p) => p.weekday === 1 && p.subject_id === 'subject-1')).toBe(false);
+  });
+
+  it('proposes only subjects the class offers that year', async () => {
+    const { service } = buildService({
+      offered: [
+        {
+          class_id: CLASS_ID,
+          academic_year_id: 'another-year',
+          subject_id: 'subject-1',
+          group_name: null,
+          subject: { id: 'subject-1' },
+        },
+      ],
+    });
+    expect(await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID)).toEqual([]);
   });
 });

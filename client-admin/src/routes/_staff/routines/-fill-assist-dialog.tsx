@@ -62,13 +62,20 @@ export function FillAssistDialog({
 
   const [proposals, setProposals] = React.useState<ProposedSlot[] | null>(null);
   const [applying, setApplying] = React.useState(false);
+  // Counted when the proposals arrive: saves refetch the grid while we are still applying.
+  const [leftEmpty, setLeftEmpty] = React.useState(0);
 
   React.useEffect(() => {
     if (!open) {
       setProposals(null);
       return;
     }
-    greedyFill.mutate(sectionId, { onSuccess: setProposals });
+    greedyFill.mutate(sectionId, {
+      onSuccess: (result) => {
+        setProposals(result);
+        setLeftEmpty(Math.max(0, emptyCount - result.length));
+      },
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch fresh proposals every time the dialog opens
   }, [open]);
 
@@ -180,11 +187,11 @@ export function FillAssistDialog({
           </ul>
         )}
 
-        {proposals !== null && emptyCount > proposals.length && (
+        {proposals !== null && leftEmpty > 0 && (
           <p className="text-text-secondary">
             {t('fillAssist.leftEmpty', {
-              count: emptyCount - proposals.length,
-              formattedCount: formatNumber(emptyCount - proposals.length, config),
+              count: leftEmpty,
+              formattedCount: formatNumber(leftEmpty, config),
             })}
           </p>
         )}

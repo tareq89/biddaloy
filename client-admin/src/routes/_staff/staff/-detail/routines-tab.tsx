@@ -114,7 +114,6 @@ function ShiftGrid({
   const sectionLookup = useSectionLookup();
   const subjectsQuery = useAllSubjects();
   const roomsQuery = useRooms();
-  const weekdays = workingWeekdays(calendarQuery.data?.weeklyOffDays ?? [5]);
 
   function box(slot: RoutineSlot) {
     const section = sectionLookup.data?.[slot.section_id];
@@ -159,16 +158,22 @@ function ShiftGrid({
     );
   }
 
-  if (periodsQuery.isError) {
+  if (periodsQuery.isError || calendarQuery.isError) {
     return (
       <ErrorState
         message={t('myRoutine.error.message')}
         retryLabel={t('myRoutine.error.retry')}
-        onRetry={() => void periodsQuery.refetch()}
+        onRetry={() => {
+          void periodsQuery.refetch();
+          void calendarQuery.refetch();
+        }}
       />
     );
   }
-  if (periodsQuery.isPending) return <Skeleton className="h-40 w-full" />;
+  if (periodsQuery.isPending || calendarQuery.isPending)
+    return <Skeleton className="h-40 w-full" />;
+
+  const weekdays = workingWeekdays(calendarQuery.data.weeklyOffDays);
 
   return (
     <RoutineWeekTable

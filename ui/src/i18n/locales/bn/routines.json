@@ -331,7 +331,8 @@
       "sectionName": "{{className}} – {{sectionName}}",
       "teacherFilter": "$t(common:entities.teacher_one) দিয়ে বাছাই",
       "subjectFilter": "বিষয় দিয়ে বাছাই",
-      "noMatch": "এই বাছাইয়ে কোনো পিরিয়ড নেই।"
+      "noMatch": "এই বাছাইয়ে কোনো পিরিয়ড নেই।",
+      "startsOn": "{{date}} থেকে"
     },
     "backAction": "$t(common:entities.class_one) রুটিনে ফিরে যান",
     "backToMineAction": "আমার রুটিনে ফিরে যান"

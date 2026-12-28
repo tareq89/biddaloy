@@ -50,6 +50,9 @@ const SLOT = {
 
 function mockLookups() {
   server.use(
+    http.get('/api/v1/calendar-settings', () =>
+      HttpResponse.json({ weeklyOffDays: [5], timezone: 'Asia/Dhaka' }),
+    ),
     http.get('/api/v1/subjects', () =>
       HttpResponse.json({
         data: [
@@ -479,5 +482,29 @@ describe('/routines/review', () => {
       .setup()
       .click(await screen.findByRole('button', { name: 'Back to my routine' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/routines/my'));
+  });
+
+  it('shows a period that starts later, with its date, and hides an ended one', async () => {
+    mockLookups();
+    mockRoutine('PUBLISHED', [
+      { ...SLOT, slot: { ...SLOT.slot, valid_from: '2999-01-01' } },
+      { ...SLOT, slot: { ...SLOT.slot, id: 'old', weekday: 2, valid_to: '2000-01-01' } },
+    ]);
+    mockTeachers();
+    renderReview();
+    expect(await screen.findByText(/^From /)).toBeTruthy();
+    expect(screen.getAllByText('Math')).toHaveLength(1);
+  });
+
+  it('shows an error, not a guessed week, when the calendar settings fail', async () => {
+    mockLookups();
+    mockRoutine('PUBLISHED');
+    mockTeachers();
+    server.use(
+      http.get('/api/v1/calendar-settings', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderReview();
+    expect(await screen.findByRole('alert', {}, { timeout: 10000 })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

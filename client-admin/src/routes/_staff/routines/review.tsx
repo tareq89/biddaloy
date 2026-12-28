@@ -124,8 +124,10 @@ interface SlotRow {
   teachers: string;
   teacherIds: string[];
   recurrence: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
-  /** In force today: an edit closes the old row, which must not show in the grid. */
+  /** Not ended: an edit closes the old row, which must not show in the grid. */
   current: boolean;
+  /** Set when the period has not started yet. */
+  startsOn: string | null;
 }
 
 function RoutineReviewPage() {
@@ -181,7 +183,12 @@ function RoutineReviewPage() {
     onClick: () => void navigate({ to: canManage ? '/routines' : '/routines/my' }),
   };
 
-  if (routinesQuery.isPending || academicYearsQuery.isPending || sectionLookupQuery.isPending) {
+  if (
+    routinesQuery.isPending ||
+    academicYearsQuery.isPending ||
+    sectionLookupQuery.isPending ||
+    calendarQuery.isPending
+  ) {
     return (
       <PageContainer>
         <div aria-busy="true" className="flex flex-col gap-4">
@@ -196,7 +203,12 @@ function RoutineReviewPage() {
     );
   }
 
-  if (routinesQuery.isError || academicYearsQuery.isError || sectionLookupQuery.isError) {
+  if (
+    routinesQuery.isError ||
+    academicYearsQuery.isError ||
+    sectionLookupQuery.isError ||
+    calendarQuery.isError
+  ) {
     return (
       <PageContainer>
         <PageHeader title={title} actions={[backAction]} />
@@ -207,6 +219,7 @@ function RoutineReviewPage() {
             void routinesQuery.refetch();
             void academicYearsQuery.refetch();
             void sectionLookupQuery.refetch();
+            void calendarQuery.refetch();
           }}
         />
       </PageContainer>
@@ -250,7 +263,11 @@ function RoutineReviewPage() {
     (teacher) => teacher.user.id === currentUserId,
   );
 
-  const today = tenantTodayIso(tenantConfig);
+  // The school's own day: a teacher cannot read the settings behind `tenantConfig`.
+  const today = tenantTodayIso({
+    ...tenantConfig,
+    timezone: calendarQuery.data.timezone,
+  });
   const rows: SlotRow[] = (slotsQuery.data ?? []).map((entry) => {
     const period = periodLookupQuery.data?.[entry.slot.period_slot_id];
     const section = sectionLookupQuery.data?.[entry.slot.section_id];
@@ -281,13 +298,12 @@ function RoutineReviewPage() {
       teachers: names.join(', ') || '—',
       teacherIds: entry.teacher_ids,
       recurrence: entry.slot.recurrence,
-      current:
-        entry.slot.valid_from <= today &&
-        (entry.slot.valid_to === null || entry.slot.valid_to >= today),
+      current: entry.slot.valid_to === null || entry.slot.valid_to >= today,
+      startsOn: entry.slot.valid_from > today ? entry.slot.valid_from : null,
     };
   });
 
-  const weekdays = workingWeekdays(calendarQuery.data?.weeklyOffDays ?? [5]);
+  const weekdays = workingWeekdays(calendarQuery.data.weeklyOffDays);
   const currentRows = rows.filter((row) => row.current && weekdays.includes(row.weekday));
   const sectionOptions = [
     ...new Map(currentRows.map((row) => [row.sectionId, row.sectionLabel] as const)),
@@ -747,6 +763,7 @@ function SectionWeek({
   onRequestChange?: (slotId: string) => void;
 }) {
   const { t } = useTranslation('routines');
+  const config = useRegionConfig();
   const periodsQuery = usePeriodSlots(shiftId);
 
   // Periods belong to a shift: a class without one has nothing to draw.
@@ -778,6 +795,11 @@ function SectionWeek({
               <>
                 <span className="font-medium">{row.subject}</span>
                 <span className="text-caption text-text-secondary">{row.teachers}</span>
+                {row.startsOn && (
+                  <span className="text-caption">
+                    {t('review.slots.startsOn', { date: formatDate(row.startsOn, config) })}
+                  </span>
+                )}
                 {row.recurrence !== 'WEEKLY' && (
                   <span className="text-caption">{t(`grid.recurrence.${row.recurrence}`)}</span>
                 )}
