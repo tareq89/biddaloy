@@ -107,6 +107,10 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
 
   const grid = page.getByRole('table', { name: t('routines.grid.caption') });
 
+  const subjectChoices = page
+    .getByRole('group', { name: t('routines.cellPicker.subjectLabel') })
+    .getByRole('button');
+
   await test.step('fill an empty period with subject + one teacher, keyboard only', async () => {
     await grid.locator('button[tabindex="0"]').focus();
     // The grid's initial focus is period 1 Sunday — two ArrowDown presses
@@ -125,9 +129,10 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
     // matches accessible text via the field's <Label>/aria-label, never
     // its placeholder, so it could never have found this field by its
     // placeholder string anyway.
-    await page.keyboard.type('Math');
+    // Whatever Class 6 offers (the seed decides), so no subject name is typed.
+    await expect(subjectChoices.first()).toBeVisible();
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter'); // pick the filtered subject
+    await page.keyboard.press('Enter'); // pick the first subject
     await tabUntilFocused(page, t('routines.cellPicker.teacherLabel'));
     await page.keyboard.type(teacherBName);
     await page.keyboard.press('Tab');
@@ -167,7 +172,7 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
     // Same autofocus as the first step's cell picker.
-    await page.keyboard.type('Math');
+    await expect(subjectChoices.first()).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     // Blocked before saving: the busy teacher's row is disabled and says why.
