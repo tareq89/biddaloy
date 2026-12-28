@@ -76,6 +76,9 @@ function mockCommonRoutes(enrolledCount = 40) {
     http.get('/api/v1/routines/routine-1/slots', () => HttpResponse.json([])),
     http.get('/api/v1/routines/routine-1/workload', () => HttpResponse.json([])),
     http.get('/api/v1/schools/tenant-1/settings', () => HttpResponse.json({})),
+    http.get('/api/v1/classes/11111111-1111-4111-8111-111111111111/subjects', () =>
+      HttpResponse.json([{ id: 'cs-1', group_name: null, subject: SUBJECT }]),
+    ),
     http.get('/api/v1/subjects', () =>
       HttpResponse.json({ data: [SUBJECT], total: 1, page: 1, limit: 100, totalPages: 1 }),
     ),

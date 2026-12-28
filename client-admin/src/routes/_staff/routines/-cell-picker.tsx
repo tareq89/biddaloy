@@ -32,7 +32,7 @@ import {
 } from '@biddaloy/ui/components';
 import {
   useRooms,
-  useSubjects,
+  useClassSubjects,
   useTeachers,
   type ConstraintViolation,
   type SlotRecurrenceValue,
@@ -55,6 +55,12 @@ export interface CellPickerValue {
 }
 
 export interface CellPickerProps {
+  /** The section being edited: shown in the header, and its class and group
+   * decide which subjects are offered. */
+  sectionLabel: string;
+  classId: string;
+  academicYearId: string;
+  groupName?: string | null | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Existing cell's values when editing, otherwise `undefined` for a
@@ -91,6 +97,10 @@ const RECURRENCE_LABEL = {
 } as const;
 
 export function CellPicker({
+  sectionLabel,
+  classId,
+  academicYearId,
+  groupName,
   open,
   onOpenChange,
   initialValue,
@@ -104,7 +114,7 @@ export function CellPicker({
 }: CellPickerProps) {
   const { t, i18n } = useTranslation('routines');
   const config = useRegionConfig();
-  const subjectsQuery = useSubjects({});
+  const subjectsQuery = useClassSubjects(classId, academicYearId);
   const teachersQuery = useTeachers({});
   const roomsQuery = useRooms();
 
@@ -133,7 +143,14 @@ export function CellPicker({
   }, [open]);
 
   const subjectQuery = subjectFilter.trim().toLowerCase();
-  const subjects = (subjectsQuery.data?.data ?? []).filter(
+  // A group-specific subject is offered only to that group's sections.
+  const offered = (subjectsQuery.data ?? [])
+    .filter((row) => !row.group_name || !groupName || row.group_name === groupName)
+    .map((row) => row.subject)
+    .sort((a, b) =>
+      subjectName(a, i18n.language).localeCompare(subjectName(b, i18n.language), i18n.language),
+    );
+  const subjects = offered.filter(
     (subject) =>
       subject.name_en.toLowerCase().startsWith(subjectQuery) ||
       (subject.name_bn ?? '').toLowerCase().startsWith(subjectQuery),
@@ -170,6 +187,7 @@ export function CellPicker({
         <DialogHeader>
           <DialogTitle>{t('cellPicker.title')}</DialogTitle>
           <DialogDescription>
+            <span className="block font-semibold text-text-primary">{sectionLabel}</span>
             {dayLabel && periodLabel && timeLabel
               ? t('cellPicker.cellLabel', { day: dayLabel, period: periodLabel, time: timeLabel })
               : t('cellPicker.description')}
@@ -207,7 +225,11 @@ export function CellPicker({
                 </li>
               ))}
               {subjects.length === 0 && (
-                <li className="px-3 py-2 text-text-secondary">{t('cellPicker.noResults')}</li>
+                <li className="px-3 py-2 text-text-secondary">
+                  {subjectsQuery.isSuccess && offered.length === 0
+                    ? t('cellPicker.noClassSubjects')
+                    : t('cellPicker.noResults')}
+                </li>
               )}
             </ul>
           </div>

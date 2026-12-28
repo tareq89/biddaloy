@@ -103,6 +103,7 @@ On this page you work on one **routine table** per section. The table's columns 
    → The **Assign a period** dialog opens, with day · period · time at the top.
 
 5. From the **Subject** list, pick a subject. In a long list, type in **Filter subjects** to find it.
+   The top of the dialog names the class and section. The list shows only the subjects added to that class; a subject meant for one group is not shown to another group's section.
 
 6. From the **Teacher(s)** list, pick one or more teachers.
 

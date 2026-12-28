@@ -14,19 +14,24 @@ afterEach(async () => {
   await cleanupTestState();
 });
 
+const section = { sectionLabel: 'Class 9 – A', classId: 'class-1', academicYearId: 'year-1' };
+
+function row(id: string, name: string, group: string | null) {
+  return {
+    id: `cs-${id}`,
+    group_name: group,
+    subject: { id, name_en: name, name_bn: null, code: id, is_active: true },
+  };
+}
+
 function mockLookups() {
   server.use(
-    http.get('/api/v1/subjects', () =>
-      HttpResponse.json({
-        data: [
-          { id: 'subject-math', name_en: 'Math', name_bn: null, code: 'MATH', is_active: true },
-          { id: 'subject-eng', name_en: 'English', name_bn: null, code: 'ENG', is_active: true },
-        ],
-        total: 2,
-        page: 1,
-        limit: 100,
-        totalPages: 1,
-      }),
+    http.get('/api/v1/classes/class-1/subjects', () =>
+      HttpResponse.json([
+        row('subject-math', 'Math', null),
+        row('subject-eng', 'English', null),
+        row('subject-physics', 'Physics', 'Science'),
+      ]),
     ),
     http.get('/api/v1/routines/rooms', () =>
       HttpResponse.json({
@@ -56,11 +61,23 @@ function mockLookups() {
 }
 
 describe('CellPicker', () => {
+  it("names the section and hides another group's subjects", async () => {
+    mockLookups();
+    renderWithProviders(
+      <CellPicker {...section} groupName="Arts" open onOpenChange={vi.fn()} onSave={vi.fn()} />,
+      { tenantId: 'tenant-1', locale: 'en' },
+    );
+
+    await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
+    expect(screen.getByText('Class 9 – A')).toBeTruthy();
+    expect(screen.queryByText('Physics')).toBeNull();
+  });
+
   it('disables Save until a subject and at least one teacher are picked, then saves both', async () => {
     mockLookups();
     const onSave = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<CellPicker open onOpenChange={vi.fn()} onSave={onSave} />, {
+    renderWithProviders(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={onSave} />, {
       tenantId: 'tenant-1',
       locale: 'en',
     });
@@ -87,7 +104,7 @@ describe('CellPicker', () => {
     mockLookups();
     const onSave = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<CellPicker open onOpenChange={vi.fn()} onSave={onSave} />, {
+    renderWithProviders(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={onSave} />, {
       tenantId: 'tenant-1',
       locale: 'en',
     });
@@ -103,7 +120,7 @@ describe('CellPicker', () => {
   it('pre-filters the subject list from a type-ahead character', async () => {
     mockLookups();
     renderWithProviders(
-      <CellPicker open onOpenChange={vi.fn()} onSave={vi.fn()} initialFilter="e" />,
+      <CellPicker {...section} open onOpenChange={vi.fn()} onSave={vi.fn()} initialFilter="e" />,
       { tenantId: 'tenant-1', locale: 'en' },
     );
 
@@ -115,6 +132,7 @@ describe('CellPicker', () => {
     mockLookups();
     renderWithProviders(
       <CellPicker
+        {...section}
         open
         onOpenChange={vi.fn()}
         onSave={vi.fn()}
@@ -135,20 +153,20 @@ describe('CellPicker', () => {
 
   it('shows the Bangla subject name on a Bangla screen when it is set', async () => {
     server.use(
-      http.get('/api/v1/subjects', () =>
-        HttpResponse.json({
-          data: [{ id: 'subject-math', name_en: 'Math', name_bn: 'গণিত', code: 'MATH' }],
-          total: 1,
-          page: 1,
-          limit: 100,
-          totalPages: 1,
-        }),
+      http.get('/api/v1/classes/class-1/subjects', () =>
+        HttpResponse.json([
+          {
+            id: 'cs-math',
+            group_name: null,
+            subject: { id: 'subject-math', name_en: 'Math', name_bn: 'গণিত', code: 'MATH' },
+          },
+        ]),
       ),
       http.get('/api/v1/teachers', () =>
         HttpResponse.json({ data: [], total: 0, page: 1, limit: 100, totalPages: 1 }),
       ),
     );
-    renderWithProviders(<CellPicker open onOpenChange={vi.fn()} onSave={vi.fn()} />, {
+    renderWithProviders(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={vi.fn()} />, {
       tenantId: 'tenant-1',
       locale: 'bn',
     });
@@ -162,6 +180,7 @@ describe('CellPicker', () => {
     const user = userEvent.setup();
     renderWithProviders(
       <CellPicker
+        {...section}
         open
         onOpenChange={vi.fn()}
         onSave={vi.fn()}
@@ -189,7 +208,7 @@ describe('CellPicker', () => {
     async function open(onSave = vi.fn()) {
       mockLookups();
       const user = userEvent.setup();
-      renderWithProviders(<CellPicker open onOpenChange={vi.fn()} onSave={onSave} />, {
+      renderWithProviders(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={onSave} />, {
         tenantId: 'tenant-1',
         locale: 'en',
       });
@@ -250,10 +269,13 @@ describe('CellPicker', () => {
 describe('CellPicker (?) hints [#3293]', () => {
   it('shows the teachers and recurrence (?)', async () => {
     mockLookups();
-    renderWithProviders(withHelp(<CellPicker open onOpenChange={vi.fn()} onSave={vi.fn()} />), {
-      tenantId: 'tenant-1',
-      locale: 'en',
-    });
+    renderWithProviders(
+      withHelp(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={vi.fn()} />),
+      {
+        tenantId: 'tenant-1',
+        locale: 'en',
+      },
+    );
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await expectHelp('academics.routineBuilder.field.teachers');
     await expectHelp('academics.routineBuilder.field.recurrence');
