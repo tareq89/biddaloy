@@ -336,7 +336,13 @@ describe('Application decisions E2E', () => {
 
     it('approval drops the balance by the working days; cancel gives it back', async () => {
       expect(await casualBalance()).toBe(10);
-      const id = await fileStaffLeave();
+      // Balances count the current calendar year only, so late December must not spill into January.
+      const now = new Date();
+      const daysLeft = Math.round(
+        (Date.UTC(now.getUTCFullYear(), 11, 31) - Date.parse(day(0))) / 86_400_000,
+      );
+      const to = Math.min(7, daysLeft);
+      const id = await fileStaffLeave(to - 2, to);
       await approve(id, adminToken).expect(200);
       // Weekends are not working days, so read the count the handler recorded.
       const days = (await row(id)).effect_result.days as number;

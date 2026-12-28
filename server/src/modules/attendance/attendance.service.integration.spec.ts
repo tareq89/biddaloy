@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enrollStudent } from '@test/helpers/enrollment.helper';
 import {
   BadRequestException,
@@ -177,7 +177,13 @@ describe('AttendanceService (integration)', () => {
     }
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(async () => {
+    // The fixture academic year is 2026, so "today" is pinned inside it (Date only: DB timers stay real).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T06:00:00Z') });
     // School-local day (the service's own clock), as a UTC-midnight anchor for addDays.
     testNow = new Date(`${todayInSchoolTz()}T00:00:00Z`);
     // Baseline policy for most tests: no weekly-off collision, a 2-day
