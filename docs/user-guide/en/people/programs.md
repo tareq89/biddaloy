@@ -369,3 +369,7 @@ On the program page: at the top **Name**, **Status** and three facts; buttons **
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## Split periods, programs and short names
+
+Open the **Routine** tab to see which periods hold this program, with section, teacher and room. To add or remove a period, use the section's routine.

@@ -681,3 +681,7 @@ A request from a guardian waits for the class teacher, who answers it in [**My c
 ---
 
 _Version 0.1.0 · Last verified 2026-10-24_
+
+## Split periods, programs and short names
+
+The **Routine** tab shows the periods this student attends: the section's routine, with only their chosen subject and enrolled programs.

@@ -73,11 +73,11 @@ The routine comes by itself from your child's class and section; you do not have
 
 ## How to know you are looking at the right thing <a href="#confirm" id="confirm"></a>
 
-| Beside a period     | What it means                                     |
-| ------------------- | ------------------------------------------------- |
-| **Cancelled**       | The school cancelled that class on that day       |
-| **Substitute teacher** | Another teacher will take that class           |
-| Nothing written     | The class goes ahead as in the routine            |
+| Beside a period        | What it means                               |
+| ---------------------- | ------------------------------------------- |
+| **Cancelled**          | The school cancelled that class on that day |
+| **Substitute teacher** | Another teacher will take that class        |
+| Nothing written        | The class goes ahead as in the routine      |
 
 On a holiday, instead of periods it says **Holiday — …** (the holiday's name), and on a weekly off day **Weekly off day**.
 
@@ -99,12 +99,12 @@ With more than one child, tap a name in the **Choose a student** row at the top.
 
 ## Troubleshooting <a href="#trouble" id="trouble"></a>
 
-| What you see                                         | What to do                                                                    | Who can help  |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- | ------------- |
-| **No routine yet**                                   | It shows once the school publishes the routine for your child's academic year. | Admin         |
-| **Could not load this student's routine.** …         | Check your connection and tap **Try again**.                                  | —             |
-| **No periods.** on one day                           | That day your child's section has no class in the routine. Ask the school.    | School office |
-| **No students linked to you yet**                    | Ask the school office to link your child, then tap **Check again**.           | School office |
+| What you see                                 | What to do                                                                     | Who can help  |
+| -------------------------------------------- | ------------------------------------------------------------------------------ | ------------- |
+| **No routine yet**                           | It shows once the school publishes the routine for your child's academic year. | Admin         |
+| **Could not load this student's routine.** … | Check your connection and tap **Try again**.                                   | —             |
+| **No periods.** on one day                   | That day your child's section has no class in the routine. Ask the school.     | School office |
+| **No students linked to you yet**            | Ask the school office to link your child, then tap **Check again**.            | School office |
 
 ---
 
@@ -154,8 +154,6 @@ The school makes the routine, from the [**Arranging a class's weekly routine**](
 
 - [**Syllabus (parent and student)**](syllabus.md) — what is taught in each subject.
 
-
-
 - [**Overview**](overview.md) — whether your child is at school today, at a glance.
 - [**Fees and invoices**](fees.md) — the month-by-month fee account.
 - [**Attendance**](attendance.md) — every day of the month.
@@ -163,3 +161,7 @@ The school makes the routine, from the [**Arranging a class's weekly routine**](
 - [**Exam schedule**](exam-schedule.md) — exam dates and the admit card.
 - [**Results**](results.md) — results of published exams.
 - [**Arranging a class's weekly routine**](../academics/routine-builder.md) — where the school makes the routine.
+
+## Split periods, programs and short names
+
+When a section splits in a period, you see only the student's chosen subject and enrolled programs.
