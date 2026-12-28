@@ -86,6 +86,7 @@ export function PrintIdCardModal({ initialType, onClose, onConfirm }: PrintIdCar
   // permission a student-only printer may not have.
   const staff = useQuery({
     ...usersQueryOptions({
+      audience: 'staff',
       limit: PICK_LIMIT,
       ...(search.trim() ? { search: search.trim() } : {}),
     }),

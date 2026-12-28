@@ -167,6 +167,34 @@ describe('Users & Teachers E2E [8.11.8]', () => {
   });
 
   describe('GET /users (role + search filters)', () => {
+    it('audience=staff leaves out parents; no audience keeps them', async () => {
+      const PARENT_ID = '00000000-0000-4000-8000-000000000298';
+      await dataSource.query(
+        `INSERT INTO users (id, full_name, email) VALUES ($1, 'Parent Only', 'parent-only@example.com')`,
+        [PARENT_ID],
+      );
+      await dataSource.query(
+        `INSERT INTO user_tenants (user_id, tenant_id, role) VALUES ($1, $2, $3)`,
+        [PARENT_ID, TENANT_A, UserRole.PARENT],
+      );
+      const list = async (query: object) => {
+        const res = await request()
+          .get('/api/v1/users')
+          .query({ search: 'parent-only@', ...query })
+          .set('Authorization', `Bearer ${adminToken}`)
+          .set('X-Tenant-ID', TENANT_A)
+          .expect(200);
+        return res.body.total as number;
+      };
+      try {
+        expect(await list({})).toBe(1);
+        expect(await list({ audience: 'staff' })).toBe(0);
+      } finally {
+        await dataSource.query('DELETE FROM user_tenants WHERE user_id = $1', [PARENT_ID]);
+        await dataSource.query('DELETE FROM users WHERE id = $1', [PARENT_ID]);
+      }
+    });
+
     it('filters by role', async () => {
       const res = await request()
         .get('/api/v1/users')

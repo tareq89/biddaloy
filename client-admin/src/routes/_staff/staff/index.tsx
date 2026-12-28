@@ -150,6 +150,7 @@ export const Route = createFileRoute('/_staff/staff/')({
       queryClient
         .ensureQueryData(
           usersQueryOptions({
+            audience: 'staff',
             page: deps.page,
             limit: deps.limit,
             ...(deps.search !== undefined ? { search: deps.search } : {}),
@@ -203,6 +204,7 @@ function StaffListPage() {
   const sortField = state.sorting ? SORT_FIELD_BY_COLUMN[state.sorting.id] : undefined;
   const designationsQuery = useDesignations();
   const usersQuery = useUsers({
+    audience: 'staff',
     page: state.page,
     limit: state.limit,
     ...(filters.search !== undefined ? { search: filters.search } : {}),

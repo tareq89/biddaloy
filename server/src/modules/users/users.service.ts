@@ -475,6 +475,10 @@ export class UserService {
         qb.andWhere('ut.role = :role', { role: query.role });
       }
 
+      if (query.audience === 'staff') {
+        qb.andWhere('ut.role NOT IN (:...notStaff)', { notStaff: [...GUARDIAN_ROLES] });
+      }
+
       if (query.status) {
         qb.andWhere('u.status = :status', { status: query.status });
       }
@@ -603,6 +607,9 @@ export class UserService {
       .innerJoinAndSelect('u.user_tenants', 'ut', 'ut.tenant_id = :tenantId', { tenantId })
       .where('u.id IN (:...ids)', { ids });
     if (former) hydrate.andWhere(LATEST_ENDED_SQL);
+    if (query.audience === 'staff') {
+      hydrate.andWhere('ut.role NOT IN (:...notStaff)', { notStaff: [...GUARDIAN_ROLES] });
+    }
     const rows = await hydrate.getMany();
     const byId = new Map(rows.map((row) => [row.id, row]));
     const data = ids.map((id) => byId.get(id)).filter((row): row is User => row != null);
