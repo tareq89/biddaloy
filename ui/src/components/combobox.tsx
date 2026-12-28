@@ -14,6 +14,7 @@ import * as React from 'react';
 import { useTranslation } from '../i18n';
 import { Popover, PopoverAnchor, PopoverContent } from '../primitives/popover';
 import { toLatinDigits } from '../utils/digits';
+import { scrollIntoList } from '../utils/scroll-into-list';
 
 import { Input } from './input';
 
@@ -65,6 +66,8 @@ export function Combobox({
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [activeIndex, setActiveIndex] = React.useState(-1);
+  // Until the user types, a filled field lists everything, not just its own label.
+  const [typed, setTyped] = React.useState(false);
   const listboxId = React.useId();
 
   // A server-searching caller may drop the picked option from `options` once the
@@ -77,9 +80,11 @@ export function Combobox({
   const trimmed = toLatinDigits(query.trim().toLowerCase());
   const filtered =
     // A caller that searches on the server has already filtered `options`.
-    trimmed === '' || onQueryChange
+    !typed || trimmed === '' || onQueryChange
       ? options
       : options.filter((option) => toLatinDigits(option.label.toLowerCase()).includes(trimmed));
+
+  const selectedIndex = filtered.findIndex((option) => option.value === value);
 
   function optionId(index: number): string {
     return `${listboxId}-option-${index}`;
@@ -114,12 +119,15 @@ export function Combobox({
             // Escape-without-selecting leaves stale leftover text ready to
             // reappear on the next focus.
             setQuery(selectedOption?.label ?? '');
+            setTyped(false);
+            event.target.select();
             onQueryChange?.(selectedOption?.label ?? '');
             setOpen(true);
             onFocus?.(event);
           }}
           onChange={(event) => {
             setQuery(event.target.value);
+            setTyped(true);
             onQueryChange?.(event.target.value);
             setOpen(true);
             setActiveIndex(0);
@@ -128,7 +136,11 @@ export function Combobox({
             if (event.key === 'ArrowDown') {
               event.preventDefault();
               setOpen(true);
-              setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
+              setActiveIndex((index) =>
+                index < 0 && selectedIndex >= 0
+                  ? selectedIndex
+                  : Math.min(index + 1, filtered.length - 1),
+              );
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               setActiveIndex((index) => Math.max(index - 1, 0));
@@ -157,8 +169,21 @@ export function Combobox({
         className="w-(--radix-popover-trigger-width) p-1"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
+        // Clicking the already-focused input is not "outside": keep the list open.
+        onInteractOutside={(event) => {
+          const target = event.target as Element;
+          if (target.getAttribute('aria-controls') === listboxId) event.preventDefault();
+        }}
       >
-        <div role="listbox" id={listboxId} aria-label={props['aria-label']}>
+        <div
+          role="listbox"
+          id={listboxId}
+          aria-label={props['aria-label']}
+          className="max-h-40 overflow-y-auto overscroll-contain"
+          // A surrounding dialog's scroll lock would otherwise swallow these.
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+        >
           {filtered.length === 0 && (
             <div className="px-2 py-1.5 text-sm text-muted-foreground">{emptyText}</div>
           )}
@@ -173,6 +198,11 @@ export function Combobox({
             <div
               key={option.value}
               id={optionId(index)}
+              ref={
+                index === (activeIndex >= 0 ? activeIndex : selectedIndex)
+                  ? scrollIntoList
+                  : undefined
+              }
               role="option"
               aria-selected={option.value === value}
               data-active={index === activeIndex}

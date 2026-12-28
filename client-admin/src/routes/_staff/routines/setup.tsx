@@ -15,7 +15,7 @@
 import { getActiveTenant } from '@biddaloy/ui/api';
 import { RoutePending, Tabs, TabsContent, TabsList, TabsTrigger } from '@biddaloy/ui/components';
 import { useSchoolSettings, useShifts } from '@biddaloy/ui/hooks';
-import { useTranslation } from '@biddaloy/ui/i18n';
+import { RegionConfigProvider, useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { PageContainer, PageHeader } from '@biddaloy/ui/shells';
 import { createFileRoute } from '@tanstack/react-router';
 import * as React from 'react';
@@ -51,6 +51,8 @@ function RoutineSetupPage() {
   const navigate = Route.useNavigate();
   const search = Route.useSearch();
   const tab = search.tab ?? 'periods';
+  // Without this, times and numbers stay Bangla on the English UI.
+  const regionConfig = useTenantRegionConfig();
   const schoolId = getActiveTenant() ?? '';
   const [selectedShiftId, setSelectedShiftId] = React.useState<string | undefined>(undefined);
 
@@ -65,44 +67,46 @@ function RoutineSetupPage() {
     (shifts.length > 0 ? shifts[0] : undefined);
 
   return (
-    <PageContainer>
-      <PageHeader title={t('setupPage.title')} subtitle={t('setupPage.subtitle')} />
+    <RegionConfigProvider value={regionConfig}>
+      <PageContainer>
+        <PageHeader title={t('setupPage.title')} subtitle={t('setupPage.subtitle')} />
 
-      <Tabs
-        value={tab}
-        onValueChange={(value) =>
-          void navigate({
-            search: { tab: value === 'periods' ? undefined : (value as (typeof TABS)[number]) },
-            replace: true,
-          })
-        }
-      >
-        <TabsList variant="line" aria-label={t('setupPage.tabsLabel')}>
-          {TABS.map((id) => (
-            <TabsTrigger key={id} value={id}>
-              {t(`setupPage.tabs.${id}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <Tabs
+          value={tab}
+          onValueChange={(value) =>
+            void navigate({
+              search: { tab: value === 'periods' ? undefined : (value as (typeof TABS)[number]) },
+              replace: true,
+            })
+          }
+        >
+          <TabsList variant="line" aria-label={t('setupPage.tabsLabel')}>
+            {TABS.map((id) => (
+              <TabsTrigger key={id} value={id}>
+                {t(`setupPage.tabs.${id}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-        <TabsContent value="periods" forceMount hidden={tab !== 'periods'}>
-          <div className="space-y-6">
-            <ShiftsPanel />
-            <PeriodSlotsPanel
-              shifts={shifts}
-              shift={selectedShift}
-              onSelectShift={setSelectedShiftId}
-              changeoverGapMinutes={changeoverGapMinutes}
-            />
-          </div>
-        </TabsContent>
-        <TabsContent value="rooms" forceMount hidden={tab !== 'rooms'}>
-          <RoomsPanel />
-        </TabsContent>
-        <TabsContent value="rules" forceMount hidden={tab !== 'rules'}>
-          <RoutineSettingsPanel schoolId={schoolId} />
-        </TabsContent>
-      </Tabs>
-    </PageContainer>
+          <TabsContent value="periods" forceMount hidden={tab !== 'periods'}>
+            <div className="space-y-6">
+              <ShiftsPanel />
+              <PeriodSlotsPanel
+                shifts={shifts}
+                shift={selectedShift}
+                onSelectShift={setSelectedShiftId}
+                changeoverGapMinutes={changeoverGapMinutes}
+              />
+            </div>
+          </TabsContent>
+          <TabsContent value="rooms" forceMount hidden={tab !== 'rooms'}>
+            <RoomsPanel />
+          </TabsContent>
+          <TabsContent value="rules" forceMount hidden={tab !== 'rules'}>
+            <RoutineSettingsPanel schoolId={schoolId} />
+          </TabsContent>
+        </Tabs>
+      </PageContainer>
+    </RegionConfigProvider>
   );
 }

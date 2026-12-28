@@ -88,3 +88,21 @@ export const RightToLeft: Story = {
   ),
   decorators: [rtlDecorator],
 };
+
+/** More than five options: the list is searchable and scrolls. */
+export const Searchable: Story = {
+  render: () => (
+    <Select>
+      <SelectTrigger aria-label="Class">
+        <SelectValue placeholder="Select a class" />
+      </SelectTrigger>
+      <SelectContent>
+        {['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'].map((name) => (
+          <SelectItem key={name} value={name}>
+            {name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+};

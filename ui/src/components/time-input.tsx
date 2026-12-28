@@ -1,7 +1,7 @@
 /** D7, D25: time-of-day picker ("08:00") on a stepped list; thin wrapper over Combobox. */
 import { ClockIcon } from 'lucide-react';
 
-import { useRegionConfig, useTranslation } from '../i18n';
+import { useRegionConfig, useTranslation, type RegionConfig } from '../i18n';
 import { formatTime } from '../utils/date';
 
 import { Combobox, type ComboboxOption } from './combobox';
@@ -20,6 +20,8 @@ export interface TimeInputProps {
   /** Default `"23:59"`. */
   max?: string;
   'aria-label': string;
+  /** Overrides the nearest region provider, for a page that has none. */
+  region?: RegionConfig;
   id?: string;
   disabled?: boolean;
 }
@@ -39,10 +41,12 @@ export function TimeInput({
   placeholder,
   min = '00:00',
   max = '23:59',
+  region,
   ...props
 }: TimeInputProps) {
   const { t } = useTranslation('common');
-  const regionConfig = useRegionConfig();
+  const provided = useRegionConfig();
+  const regionConfig = region ?? provided;
   const options: ComboboxOption[] = [];
   for (let m = toMinutes(min); m <= toMinutes(max); m += Math.max(1, stepMinutes)) {
     const hhmm = toHhmm(m);

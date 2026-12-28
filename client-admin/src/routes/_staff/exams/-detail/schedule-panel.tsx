@@ -35,7 +35,12 @@ import {
   useUpdateExamSchedule,
   type ExamScheduleRow,
 } from '@biddaloy/ui/hooks';
-import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
+import {
+  LOCALE_REGION_DEFAULTS,
+  useLocale,
+  useRegionConfig,
+  useTranslation,
+} from '@biddaloy/ui/i18n';
 import { parseDate, toIsoDate } from '@biddaloy/ui/utils';
 import * as React from 'react';
 
@@ -133,6 +138,8 @@ function VenueCell({
 export function SchedulePanel({ examId, classId, academicYearId }: SchedulePanelProps) {
   const { t, i18n } = useTranslation('exams');
   const config = useRegionConfig();
+  // No region provider here, so pick the times' language from the UI.
+  const timeRegion = LOCALE_REGION_DEFAULTS[useLocale().locale];
   const canManage = useHasPermission(Permission.EXAM_MANAGE);
   const classSubjectsQuery = useClassSubjects(classId, academicYearId);
   const scheduleQuery = useExamSchedule(examId);
@@ -265,6 +272,7 @@ export function SchedulePanel({ examId, classId, academicYearId }: SchedulePanel
               accessorFn: (item: Item) => (
                 <Cell>
                   <TimeInput
+                    region={timeRegion}
                     value={hhmm(item.row.starts_at)}
                     onValueChange={(value) => save(item.row.id, { starts_at: value })}
                     stepMinutes={15}
@@ -280,6 +288,7 @@ export function SchedulePanel({ examId, classId, academicYearId }: SchedulePanel
               accessorFn: (item: Item) => (
                 <Cell>
                   <TimeInput
+                    region={timeRegion}
                     value={hhmm(item.row.ends_at)}
                     onValueChange={(value) => save(item.row.id, { ends_at: value })}
                     stepMinutes={15}
@@ -358,6 +367,7 @@ export function SchedulePanel({ examId, classId, academicYearId }: SchedulePanel
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label>{t('schedulePanel.columnStartsAt')}</Label>
               <TimeInput
+                region={timeRegion}
                 value={addStart}
                 onValueChange={setAddStart}
                 stepMinutes={15}
@@ -367,6 +377,7 @@ export function SchedulePanel({ examId, classId, academicYearId }: SchedulePanel
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label>{t('schedulePanel.columnEndsAt')}</Label>
               <TimeInput
+                region={timeRegion}
                 value={addEnd}
                 onValueChange={setAddEnd}
                 stepMinutes={15}

@@ -15,6 +15,7 @@ import * as React from 'react';
 import { useTranslation } from '../i18n';
 import { Popover, PopoverAnchor, PopoverContent } from '../primitives/popover';
 import { toLatinDigits } from '../utils/digits';
+import { scrollIntoList } from '../utils/scroll-into-list';
 
 import type { ComboboxOption } from './combobox';
 import { Input } from './input';
@@ -209,6 +210,10 @@ export function MultiCombobox({
           aria-multiselectable="true"
           id={listboxId}
           aria-label={props['aria-label']}
+          className="max-h-55 overflow-y-auto overscroll-contain md:max-h-40"
+          // A surrounding dialog's scroll lock would otherwise swallow these.
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
         >
           {filtered.length === 0 && (
             <div className="px-2 py-1.5 text-sm text-muted-foreground">{emptyText}</div>
@@ -223,6 +228,7 @@ export function MultiCombobox({
               <div
                 key={option.value}
                 id={optionId(index)}
+                ref={index === activeIndex ? scrollIntoList : undefined}
                 role="option"
                 aria-selected={selected}
                 aria-disabled={disabled || undefined}

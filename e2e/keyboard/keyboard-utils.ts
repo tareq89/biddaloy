@@ -73,9 +73,21 @@ export async function selectByTypeahead(
   await page.keyboard.press('Enter');
   // Radix moves focus into the listbox once it is positioned; keys sent before that reach the
   // trigger, and the space in a name like "E2E 123" then picks the highlighted row.
+  // A list of more than five options opens with a search box instead (focus lands there).
   await expect
-    .poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="listbox"]')))
+    .poll(() =>
+      page.evaluate(
+        () =>
+          !!document.activeElement?.closest('[role="listbox"]') ||
+          document.activeElement?.getAttribute('type') === 'search',
+      ),
+    )
     .toBe(true);
+  if (await page.evaluate(() => document.activeElement?.getAttribute('type') === 'search')) {
+    await page.keyboard.type(value);
+    await page.getByRole('option', { name, exact: true }).click();
+    return;
+  }
   // Radix typeahead moves focus in a `setTimeout` and matches each key against the element
   // focused *now*. Typed in one burst, every key sees the same stale option: the first key
   // (one letter, so it skips the focused row) queues a jump to the next row starting with that
