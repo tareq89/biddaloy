@@ -35,7 +35,7 @@ export async function downloadStaffTemplate(): Promise<void> {
   ];
   // Reserved `example.com` addresses: a row left in by mistake invites nobody real.
   const rows = examples.map(({ role, designation }, index) => [
-    t('template.exampleName', { number: index + 1 }),
+    t('template.exampleName', { ns: 'staffImport', number: index + 1 }),
     index === 0 ? '+8801712345678' : '', // shows the mobile format
     `example${index + 1}@example.com`,
     tStaff(`roles.${role}`),
