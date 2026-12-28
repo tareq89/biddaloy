@@ -450,4 +450,34 @@ describe('/routines/review', () => {
     expect(await screen.findByText('No periods match this filter.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  it('keeps only periods matching both a picked teacher and a picked subject', async () => {
+    mockLookups();
+    const teacher = '66666666-6666-4666-8666-666666666666';
+    const subject = '77777777-7777-4777-8777-777777777777';
+    mockRoutine('PUBLISHED', [
+      { ...SLOT, slot: { ...SLOT.slot, subject_id: subject }, teacher_ids: [teacher] },
+      {
+        ...SLOT,
+        slot: { ...SLOT.slot, id: 'slot-2', section_id: SECTION_B },
+        teacher_ids: [teacher],
+      },
+    ]);
+    mockTeachers([{ id: teacher, user: { id: 'user-1', full_name: 'Mr Karim' } }]);
+    const query = `teachers=${encodeURIComponent(JSON.stringify([teacher]))}&subjects=${encodeURIComponent(JSON.stringify([subject]))}`;
+    renderReview('ADMIN', 'en', `/routines/review?${query}`);
+    expect(await screen.findByRole('table', { name: 'Class 6 – A' })).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Class 6 – B' })).toBeNull();
+  });
+
+  it('sends a teacher back to their own routine, not the admin-only list', async () => {
+    mockLookups();
+    mockRoutine('PUBLISHED');
+    mockTeachers();
+    const { router } = renderReview('TEACHER');
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Back to my routine' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/routines/my'));
+  });
 });

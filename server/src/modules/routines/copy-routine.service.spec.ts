@@ -314,3 +314,27 @@ describe('CopyRoutineService [21.6.1] D19', () => {
     expect(bySlotSection.size).toBe(2);
   });
 });
+
+describe('CopyRoutineService weekly off-days', () => {
+  it('leaves a Friday period out and counts it', async () => {
+    const ctx = buildService({
+      sourceSlots: [
+        {
+          id: 'friday',
+          section_id: 'section-old',
+          subject_id: 'subject-1',
+          weekday: 5,
+          valid_from: '2025-02-01',
+          valid_to: null,
+        },
+      ],
+    });
+    const result = await ctx.service.copyToYear(
+      'routine-1',
+      { target_academic_year_id: 'year-2' },
+      TENANT_ID,
+    );
+    expect(result.skipped_slot_count).toBe(1);
+    expect(ctx.savedSlots).toHaveLength(0);
+  });
+});

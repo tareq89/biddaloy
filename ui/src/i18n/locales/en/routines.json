@@ -262,8 +262,8 @@
     "rowWhen": "{{day}} · {{period}}",
     "rowWhat": "{{subject}} · {{teachers}}",
     "loadError": "Couldn't work out the periods to fill. Close this and try again.",
-    "leftEmpty": "{{formattedCount}} period stays empty: no subject and free teacher fit.",
-    "leftEmpty_other": "{{formattedCount}} periods stay empty: no subject and free teacher fit."
+    "leftEmpty": "{{formattedCount}} period stays empty: no subject and free $t(common:entities.teacher_one) fit.",
+    "leftEmpty_other": "{{formattedCount}} periods stay empty: no subject and free $t(common:entities.teacher_one) fit."
   },
   "myChangeRequests": {
     "title": "My change requests",
@@ -329,11 +329,12 @@
       "sectionFilter": "$t(common:entities.class_one) and section",
       "allSections": "All sections",
       "sectionName": "{{className}} – {{sectionName}}",
-      "teacherFilter": "Filter by teacher",
+      "teacherFilter": "Filter by $t(common:entities.teacher_one)",
       "subjectFilter": "Filter by subject",
       "noMatch": "No periods match this filter."
     },
-    "backAction": "Back to class routine"
+    "backAction": "Back to class routine",
+    "backToMineAction": "Back to my routine"
   },
   "changeRequestDialog": {
     "title": "Request a change",

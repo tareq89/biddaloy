@@ -274,7 +274,7 @@ People without permission do not have **Routine review** in their left menu.
 1. **Routine review** — the title, the state, and **Academic year**, **Periods**, **Open requests**.
 2. The buttons at the top — **Copy to another year**, and, depending on the state, **Submit for review**, or **Withdraw to draft** and **Publish**.
 3. **Change requests** — only on a published routine.
-4. **All periods** — one grid per section, with section, teacher and subject filters. **Back to class routine** is at the top.
+4. **All periods** — one grid per section, with section, teacher and subject filters. A back button at the top takes the Admin to **Class routine** and everyone else to **My routine**.
 
 ![the Admin's page on a published routine, the four parts](img/routine-review-03.png)
 

@@ -47,7 +47,7 @@ keywords:
   [রুটিন, রুটিন সেটআপ, শিফট, পিরিয়ড, বিরতি, কক্ষ, রুম, নিয়ম, পিরিয়ডের সময়, routine, timetable, shift, period, room]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -289,7 +289,7 @@ knownIssues: []
   <figcaption><em>শিফট থেকে শ্রেণির রুটিনের ছক</em></figcaption>
 </figure>
 
-- শ্রেণির রুটিনের ছকে কোন কোন দিন আসবে, তা ঠিক হয় স্কুলের সাপ্তাহিক ছুটি থেকে: [ক্যালেন্ডারে ছুটি](../people/calendar.md#task-offdays)।
+- শ্রেণির রুটিনের ছকে কোন কোন দিন আসবে, তা ঠিক হয় স্কুলের সাপ্তাহিক ছুটি থেকে: [ক্যালেন্ডারে ছুটি](../people/calendar.md#task-offdays)। সাপ্তাহিক ছুটির দিনে কোনো পিরিয়ড বসানো যায় না।
 - শ্রেণিকে কোন শিফট দেবেন, তা শ্রেণির পাতায় ঠিক হয়।
 
 </details>

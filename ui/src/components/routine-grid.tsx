@@ -187,7 +187,12 @@ export function RoutineGrid({
                       ? (period.name ?? t('grid.breakUnnamed'))
                       : t('agenda.periodLabel', { sequence: period.sequence })}
                   </span>
-                  <span className="block text-caption font-normal whitespace-nowrap">
+                  <span
+                    className={cn(
+                      'block text-caption font-normal',
+                      period.kind !== 'BREAK' && 'whitespace-nowrap',
+                    )}
+                  >
                     {timeRange(period)}
                   </span>
                 </th>

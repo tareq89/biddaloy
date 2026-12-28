@@ -60,7 +60,9 @@ function buildService(opts?: {
     find: vi.fn(async () => [{ id: SECTION_ID, class_id: CLASS_ID, tenant_id: TENANT_ID }]),
   };
   const classRepo: any = {
-    find: vi.fn(async () => [{ id: CLASS_ID, shift_id: SHIFT_ID, tenant_id: TENANT_ID }]),
+    find: vi.fn(async () => [
+      { id: CLASS_ID, shift_id: SHIFT_ID, academic_year_id: 'year-1', tenant_id: TENANT_ID },
+    ]),
   };
   const tcsRepo: any = { find: vi.fn(async () => tcsRows) };
   const settingsReader: any = { routineSettings: vi.fn(async () => ({})) };
@@ -68,6 +70,7 @@ function buildService(opts?: {
     find: vi.fn(async () =>
       tcsRows.map((row) => ({
         class_id: CLASS_ID,
+        academic_year_id: 'year-1',
         subject_id: row.subject_id,
         group_name: null,
         subject: { id: row.subject_id },

@@ -47,7 +47,7 @@ keywords:
   [routine, routine setup, shift, period, break, room, rules, period times, timetable]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -289,7 +289,7 @@ People without permission do not have **Routine setup** in their left menu.
   <figcaption><em>From shift to the class routine table</em></figcaption>
 </figure>
 
-- Which days appear in the class routine table comes from the school's weekly off days: [Off days in the calendar](../people/calendar.md#task-offdays).
+- Which days appear in the class routine table, and on which days a period can be placed, comes from the school's weekly off days: [Off days in the calendar](../people/calendar.md#task-offdays).
 - Which shift a class gets is set on the class page.
 
 </details>

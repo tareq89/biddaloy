@@ -53,7 +53,12 @@ export function RoutineWeekTable({
                     ? (period.name ?? t('grid.breakUnnamed'))
                     : t('agenda.periodLabel', { sequence: formatNumber(period.sequence, config) })}
                 </span>
-                <span className="block text-caption font-normal whitespace-nowrap">
+                <span
+                  className={cn(
+                    'block text-caption font-normal',
+                    period.kind !== 'BREAK' && 'whitespace-nowrap',
+                  )}
+                >
                   {formatTime(period.starts_at, config)} – {formatTime(period.ends_at, config)}
                 </span>
               </th>

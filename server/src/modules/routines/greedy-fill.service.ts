@@ -172,6 +172,7 @@ export class GreedyFillService {
           row.academic_year_id === klass?.academic_year_id &&
           row.subject_id === subjectId &&
           !!row.subject &&
+          row.subject.is_active !== false &&
           (!row.group_name || !section.group_name || row.group_name === section.group_name),
       );
     };

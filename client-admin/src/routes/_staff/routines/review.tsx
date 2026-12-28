@@ -123,6 +123,7 @@ interface SlotRow {
   subject: string;
   teachers: string;
   teacherIds: string[];
+  recurrence: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
   /** In force today: an edit closes the old row, which must not show in the grid. */
   current: boolean;
 }
@@ -173,13 +174,14 @@ function RoutineReviewPage() {
   const title = t('review.title');
   const backAction: PageAction = {
     id: 'back',
-    label: t('review.backAction'),
+    label: canManage ? t('review.backAction') : t('review.backToMineAction'),
     icon: <ArrowLeftIcon />,
     priority: 'secondary',
-    onClick: () => void navigate({ to: '/routines' }),
+    // The class routine list is admin-only; everyone else goes to their own routine.
+    onClick: () => void navigate({ to: canManage ? '/routines' : '/routines/my' }),
   };
 
-  if (routinesQuery.isPending || academicYearsQuery.isPending) {
+  if (routinesQuery.isPending || academicYearsQuery.isPending || sectionLookupQuery.isPending) {
     return (
       <PageContainer>
         <div aria-busy="true" className="flex flex-col gap-4">
@@ -194,7 +196,7 @@ function RoutineReviewPage() {
     );
   }
 
-  if (routinesQuery.isError || academicYearsQuery.isError) {
+  if (routinesQuery.isError || academicYearsQuery.isError || sectionLookupQuery.isError) {
     return (
       <PageContainer>
         <PageHeader title={title} actions={[backAction]} />
@@ -204,6 +206,7 @@ function RoutineReviewPage() {
           onRetry={() => {
             void routinesQuery.refetch();
             void academicYearsQuery.refetch();
+            void sectionLookupQuery.refetch();
           }}
         />
       </PageContainer>
@@ -277,6 +280,7 @@ function RoutineReviewPage() {
       ),
       teachers: names.join(', ') || '—',
       teacherIds: entry.teacher_ids,
+      recurrence: entry.slot.recurrence,
       current:
         entry.slot.valid_from <= today &&
         (entry.slot.valid_to === null || entry.slot.valid_to >= today),
@@ -774,6 +778,9 @@ function SectionWeek({
               <>
                 <span className="font-medium">{row.subject}</span>
                 <span className="text-caption text-text-secondary">{row.teachers}</span>
+                {row.recurrence !== 'WEEKLY' && (
+                  <span className="text-caption">{t(`grid.recurrence.${row.recurrence}`)}</span>
+                )}
               </>
             );
             const box =
