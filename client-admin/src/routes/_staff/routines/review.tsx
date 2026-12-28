@@ -661,7 +661,7 @@ function RoutineReviewPage() {
                     sectionPeriodIds={currentRows
                       .filter((row) => row.sectionId === sectionId)
                       .map((row) => row.periodSlotId)}
-                    periodLookup={periodLookupQuery.data}
+                    periodLookup={periodLookupQuery.isError ? {} : periodLookupQuery.data}
                     weekdays={weekdays}
                     rows={visibleRows.filter((row) => row.sectionId === sectionId)}
                     {...(isTeacher && published && ownTeacher
