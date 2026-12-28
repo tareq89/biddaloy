@@ -130,8 +130,8 @@ describe('AssignTeacherDialog', () => {
 
   it("offers only the section's own subjects, not another group's", async () => {
     const other = subjectFactory({ id: 'subject-2', name_en: 'Physics', code: 'PHY' });
+    server.use(...referenceHandlers());
     server.use(
-      ...referenceHandlers(),
       http.get('/api/v1/classes/:classId/sections', () =>
         HttpResponse.json([{ ...SECTION, group_name: 'Arts' }]),
       ),
@@ -147,6 +147,32 @@ describe('AssignTeacherDialog', () => {
     combo.focus();
     expect(await screen.findByRole('option', { name: /MATH/ })).toBeTruthy();
     expect(screen.queryByRole('option', { name: /PHY/ })).toBeNull();
+  });
+
+  it('clears the picked subject when the section changes', async () => {
+    server.use(...referenceHandlers());
+    server.use(
+      http.get('/api/v1/classes/:classId/sections', () =>
+        HttpResponse.json([SECTION, { ...SECTION, id: 'section-2', section_name: 'Section B' }]),
+      ),
+    );
+    await renderDialog({ classId: undefined, sectionId: undefined });
+    const user = userEvent.setup();
+    async function pick(name: string, option: RegExp) {
+      const combo = await screen.findByRole('combobox', { name });
+      combo.focus();
+      await waitFor(() => expect(combo.getAttribute('aria-expanded')).toBe('true'));
+      await user.click(await screen.findByRole('option', { name: option }));
+      return combo;
+    }
+
+    await user.click(screen.getByRole('radio', { name: 'Subject teacher' }));
+    await pick('Class', /Class One/);
+    await pick('Section', /Section A/);
+    const subject = await pick('Subject', /MATH/);
+    expect(subject.getAttribute('value') ?? subject.textContent).toContain('MATH');
+    await pick('Section', /Section B/);
+    expect(subject.getAttribute('value') ?? subject.textContent).not.toContain('MATH');
   });
 
   it('shows the 409 duplicate-assignment error inline, not as a toast', async () => {

@@ -151,7 +151,9 @@ export function AssignTeacherDialog({
   // A group-specific subject is offered only to that group's sections.
   const subjectOptions = (subjectsQuery.data ?? [])
     .filter(
-      (row) => !row.group_name || !section?.group_name || row.group_name === section.group_name,
+      (row) =>
+        row.subject.is_active !== false &&
+        (!row.group_name || !section?.group_name || row.group_name === section.group_name),
     )
     .map(({ subject }) => ({
       value: subject.id,

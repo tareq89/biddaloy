@@ -38,8 +38,8 @@ import {
   useRoutines,
   useRoutineSlots,
   useSchoolSettings,
-  useSubjects,
-  useTeachers,
+  useAllSubjects,
+  useAllTeachers,
   useUpdateRoutineSlot,
   useWorkload,
   conflictViolations,
@@ -111,8 +111,8 @@ function RoutineBuilderPage() {
   const calendarSettingsQuery = useCalendarSettings();
   const settingsQuery = useSchoolSettings(schoolId);
   const slotsQuery = useRoutineSlots(routine?.id);
-  const subjectsQuery = useSubjects({});
-  const teachersQuery = useTeachers({});
+  const subjectsQuery = useAllSubjects();
+  const teachersQuery = useAllTeachers();
   useWorkload(routine?.id); // warms the cache `WorkloadPanel` reads
 
   const academicYearsQuery = useAcademicYears({});
@@ -268,12 +268,11 @@ function RoutineBuilderPage() {
     cells[routineCellKey(entry.slot.weekday, entry.slot.period_slot_id)] = {
       slotId: entry.slot.id,
       subjectLabel: subjectName(
-        subjectsQuery.data?.data.find((subject) => subject.id === entry.slot.subject_id),
+        subjectsQuery.data?.find((subject) => subject.id === entry.slot.subject_id),
         i18n.language,
       ),
       teacherLabels: entry.teacher_ids.map(
-        (id) =>
-          teachersQuery.data?.data.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
+        (id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
       ),
       recurrence: entry.slot.recurrence,
       hasViolation: false,
@@ -314,29 +313,8 @@ function RoutineBuilderPage() {
       : createSlot.mutateAsync(input);
 
     mutation
-      .then(async (result) => {
-        // The period is saved first; a failed assignment never undoes it.
-        const assigned = await Promise.allSettled(
-          newSubjectTeacherIds.map((teacherId) =>
-            assignTeacher.mutateAsync({
-              teacher_id: teacherId,
-              assignment_type: 'SUBJECT_TEACHER',
-              subject_id: value.subjectId,
-            }),
-          ),
-        );
-        // 409 = already assigned, which is what we wanted.
-        const failed = assigned.some(
-          (r) =>
-            r.status === 'rejected' &&
-            !(r.reason instanceof ApiError && r.reason.statusCode === 409),
-        );
-        if (failed) toast.error(t('builder.assignErrorToast'));
-        setWarnings(
-          newSubjectTeacherIds.length > 0 && !failed
-            ? result.warnings.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED')
-            : result.warnings,
-        );
+      .then((result) => {
+        setWarnings(result.warnings);
         // The save landed either way — only the picker-bound state is
         // conditional on that picker still being the open one.
         if (activeCellRef.current === savingCell) {
@@ -344,6 +322,8 @@ function RoutineBuilderPage() {
           setActiveCell(null);
         }
         toast.success(t('builder.savedToast'));
+        // The period is saved first; a failed assignment never undoes it.
+        void assignSubjectTeachers(newSubjectTeacherIds, value.subjectId, result.warnings);
       })
       .catch((error) => {
         const found = conflictViolations(error);
@@ -360,6 +340,30 @@ function RoutineBuilderPage() {
         }
         toast.error(t('builder.saveErrorToast'));
       });
+  }
+
+  async function assignSubjectTeachers(
+    teacherIds: string[],
+    subjectId: string,
+    saved: ConstraintWarning[],
+  ) {
+    if (teacherIds.length === 0) return;
+    const results = await Promise.allSettled(
+      teacherIds.map((teacherId) =>
+        assignTeacher.mutateAsync({
+          teacher_id: teacherId,
+          assignment_type: 'SUBJECT_TEACHER',
+          subject_id: subjectId,
+        }),
+      ),
+    );
+    // 409 = already assigned, which is what we wanted.
+    const failed = results.some(
+      (r) =>
+        r.status === 'rejected' && !(r.reason instanceof ApiError && r.reason.statusCode === 409),
+    );
+    if (failed) toast.error(t('builder.assignErrorToast'));
+    else setWarnings(saved.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED'));
   }
 
   function handleClearCell(weekday: number, periodSlotId: string) {
@@ -445,8 +449,7 @@ function RoutineBuilderPage() {
           <p role="status" className="rounded-md bg-status-due-bg p-3 text-status-due-fg">
             {t('builder.changeNeeded', {
               name:
-                teachersQuery.data?.data.find((tch) => tch.id === flaggedTeacher)?.user.full_name ??
-                '',
+                teachersQuery.data?.find((tch) => tch.id === flaggedTeacher)?.user.full_name ?? '',
               context: flaggedTeacher ? 'teacher' : '',
             })}
           </p>

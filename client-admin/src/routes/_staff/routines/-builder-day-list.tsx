@@ -32,7 +32,11 @@ export function BuilderDayList({
   const config = useRegionConfig();
   const today = new Date().getDay();
   const [day, setDay] = React.useState<number | undefined>(undefined);
-  const selected = day ?? (weekdays.includes(today) ? today : weekdays[0]);
+  // A period asked to be changed is shown first, even when it is not today.
+  const flaggedDay = weekdays.find((weekday) =>
+    periods.some((period) => cells[routineCellKey(weekday, period.id)]?.flagged),
+  );
+  const selected = day ?? flaggedDay ?? (weekdays.includes(today) ? today : weekdays[0]);
   if (selected === undefined) return null;
 
   return (

@@ -5,7 +5,7 @@ import type { components } from '../api/schema';
 
 import type { ClassSectionWithCount } from './classes';
 import { classesQueryOptions, classKeys } from './classes';
-import { createEntityKeys } from './query-keys';
+import { createEntityKeys, fetchAllPages } from './query-keys';
 import { shouldRetryQuery } from './retry';
 import { studentKeys } from './students';
 
@@ -156,11 +156,13 @@ export function roomsQueryOptions() {
   return queryOptions({
     queryKey: roomKeys.list({}),
     queryFn: async ({ signal }) => {
-      const res = await apiClient.get<PaginatedResult<Room>>('/routines/rooms', {
-        params: { limit: 100 },
-        signal,
-      });
-      return res.data;
+      // Every page: the server caps `limit` at 100 and a big school has more rooms.
+      const data = await fetchAllPages((page) =>
+        apiClient
+          .get<PaginatedResult<Room>>('/routines/rooms', { params: { limit: 100, page }, signal })
+          .then((res) => res.data),
+      );
+      return { data, total: data.length, page: 1, limit: data.length, totalPages: 1 };
     },
     retry: shouldRetryQuery,
   });
