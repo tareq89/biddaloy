@@ -183,6 +183,7 @@ describe('lessonDeliveriesTab', () => {
       section_id: SECTION_ID,
       section: Object.assign(new ClassSection(), { class: klass, section_name: 'A' }),
       subject_id: SUBJECT_ID,
+      subject: Object.assign(new Subject(), { code: 'MATH' }),
       date: '2026-03-02',
       period_slot_id: SLOT_ID,
       period_slot: Object.assign(new PeriodSlot(), {

@@ -25,7 +25,8 @@ const NO_CONTEXT: RequestContext = { ip: null, userAgent: null };
  * service only reads `ProgramEnrollment`/`MilestoneAchievement` counts to
  * gate/report deletes. Tenant-scoping and `AuditService.record` call
  * shape cloned from `grading.service.ts`.
- */ import { todayInSchoolTz } from '../../common/time';
+ */ import { localToday } from '../../common/time';
+import { SchoolsService } from '../schools/schools.service';
 
 @Injectable()
 export class ProgramsService {
@@ -41,6 +42,7 @@ export class ProgramsService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly auditService: AuditService,
+    private readonly schoolsService: SchoolsService,
   ) {}
 
   async list(
@@ -249,12 +251,15 @@ export class ProgramsService {
       // The program's hidden routine subject, if it was ever scheduled.
       if (subject?.program_id === id) {
         // Ended periods are history; only current or future ones block the delete.
-        const today = todayInSchoolTz();
+        const settings = await this.schoolsService.getResolvedSettings(tenantId);
+        const today = localToday(settings.region?.timezone ?? 'UTC');
+        // A slot with no end date is over once its academic year is.
+        const routine = { academic_year: { end_date: MoreThanOrEqual(today as never) } };
         const where = { tenant_id: tenantId, subject_id: subject.id };
         const scheduled = await manager.getRepository(RoutineSlot).count({
           where: [
-            { ...where, valid_to: IsNull() },
-            { ...where, valid_to: MoreThanOrEqual(today) },
+            { ...where, valid_to: IsNull(), routine },
+            { ...where, valid_to: MoreThanOrEqual(today), routine },
           ],
         });
         if (scheduled > 0) {

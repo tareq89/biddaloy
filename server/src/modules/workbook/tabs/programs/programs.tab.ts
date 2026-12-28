@@ -23,7 +23,8 @@ export interface ProgramRow {
   is_active: boolean;
   show_on_report_card: boolean;
   /** The hidden subject that puts this program into the routine. */
-  routine_subject_id: string | null;
+  /** `undefined`: the file has no such column, so the link is left alone. */
+  routine_subject_id: string | null | undefined;
 }
 
 const columns: readonly ColumnSpec[] = [
@@ -114,7 +115,11 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
         description: (values.description as string | null) ?? null,
         is_active: values.is_active as boolean,
         show_on_report_card: values.show_on_report_card as boolean,
-        routine_subject_id: subjectKey ? (ctx.ref('subjects', subjectKey) ?? null) : null,
+        routine_subject_id: !('routine_subject' in cells)
+          ? undefined
+          : subjectKey
+            ? (ctx.ref('subjects', subjectKey) ?? null)
+            : null,
       },
     };
   },
@@ -130,7 +135,10 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
     if (row.show_on_report_card !== existing.show_on_report_card) {
       changed.push('show_on_report_card');
     }
-    if (row.routine_subject_id !== (existing.routine_subject_id ?? null)) {
+    if (
+      row.routine_subject_id !== undefined &&
+      row.routine_subject_id !== (existing.routine_subject_id ?? null)
+    ) {
       changed.push('routine_subject');
     }
     return changed;
@@ -149,6 +157,9 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
     program.is_active = row.is_active;
     program.show_on_report_card = row.show_on_report_card;
     const saved = await m.save(Program, program);
+    if (row.routine_subject_id === null) {
+      await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
+    }
     if (row.routine_subject_id) {
       const [claimed] = await m.find(Subject, {
         where: { id: row.routine_subject_id, tenant_id: tenantId },

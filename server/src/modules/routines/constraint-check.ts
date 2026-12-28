@@ -248,18 +248,25 @@ export function checkSlot(
   if (settings.maxPeriodsPerTeacherPerDay != null) {
     for (const teacherId of candidate.teacher_ids) {
       // Counted by period, not by row: a program's sections share one period.
-      const periodsTaught = existing
-        .filter(
-          (s) =>
-            s.id !== candidate.id &&
-            !isSameGathering(candidate, s) &&
-            s.weekday === candidate.weekday &&
-            s.teacher_ids.includes(teacherId) &&
-            recurrenceIntersects(candidate, s) &&
-            dateRangesOverlap(candidate, s),
-        )
-        .map((s) => `${s.starts_at}|${s.ends_at}`);
-      const dailyCount = new Set(periodsTaught).size + 1;
+      const taught = existing.filter(
+        (s) =>
+          s.id !== candidate.id &&
+          !isSameGathering(candidate, s) &&
+          s.weekday === candidate.weekday &&
+          s.teacher_ids.includes(teacherId) &&
+          recurrenceIntersects(candidate, s) &&
+          dateRangesOverlap(candidate, s),
+      );
+      // One period, or one gathering that sections of different shifts attend, counts once.
+      const sameSitting = (a: SlotLike, b: SlotLike) =>
+        a.period_slot_id === b.period_slot_id ||
+        (a.section_id !== b.section_id &&
+          a.subject_id === b.subject_id &&
+          a.room_id === b.room_id &&
+          a.starts_at === b.starts_at &&
+          a.ends_at === b.ends_at);
+      const dailyCount =
+        taught.filter((s, i) => taught.findIndex((o) => sameSitting(o, s)) === i).length + 1;
       if (dailyCount > settings.maxPeriodsPerTeacherPerDay) {
         violations.push({
           code: 'TEACHER_OVER_DAILY_LIMIT',

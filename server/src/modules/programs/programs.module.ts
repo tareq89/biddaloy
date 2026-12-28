@@ -5,6 +5,7 @@ import { ProgramMilestone } from './entities/program-milestone.entity';
 import { ProgramEnrollment } from './entities/program-enrollment.entity';
 import { MilestoneAchievement } from './entities/milestone-achievement.entity';
 import { Student } from '../students/entities/student.entity';
+import { SchoolsModule } from '../schools/schools.module';
 import { AuditModule } from '../audit/audit.module';
 import { StudentModule } from '../students/students.module';
 import { ProgramsService } from './programs.service';
@@ -35,6 +36,7 @@ import {
     ]),
     AuditModule,
     StudentModule,
+    SchoolsModule,
   ],
   providers: [ProgramsService, ProgramEnrollmentsService],
   controllers: [

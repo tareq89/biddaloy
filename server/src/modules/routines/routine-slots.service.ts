@@ -444,7 +444,15 @@ export class RoutineSlotsService {
     dto: UpsertRoutineSlotDto,
     tenantId: string,
   ): Promise<UpsertRoutineSlotDto> {
-    if (!dto.program_id) return dto;
+    if (!dto.program_id) {
+      // An edit sends the hidden subject itself: hold its program against a concurrent delete.
+      await manager.query(
+        `SELECT 1 FROM programs p JOIN subjects s ON s.program_id = p.id AND s.tenant_id = p.tenant_id
+          WHERE s.id = $1 AND s.tenant_id = $2 FOR SHARE OF p`,
+        [dto.subject_id, tenantId],
+      );
+      return dto;
+    }
     if (dto.subject_id) {
       throw new UnprocessableEntityException('Send a subject or a program, not both');
     }
