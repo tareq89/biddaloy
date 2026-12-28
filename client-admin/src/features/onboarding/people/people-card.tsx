@@ -12,6 +12,8 @@ export interface PeopleCardProps {
   byHand: { to: string; search?: Record<string, unknown> };
   excel: { to: string };
   onDownloadSample?: (() => void) | undefined;
+  /** Already-translated line under the sample button. */
+  sampleHint?: string;
 }
 
 /**
@@ -50,6 +52,7 @@ export function PeopleCard({
   byHand,
   excel,
   onDownloadSample,
+  sampleHint,
 }: PeopleCardProps) {
   const { t } = useTranslation('onboardingPeople');
   return (
@@ -80,6 +83,9 @@ export function PeopleCard({
           </Button>
         )}
       </div>
+      {onDownloadSample && sampleHint && (
+        <p className="text-sm text-text-secondary">{sampleHint}</p>
+      )}
     </Card>
   );
 }

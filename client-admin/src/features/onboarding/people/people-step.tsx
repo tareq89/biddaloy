@@ -42,6 +42,7 @@ export function PeopleStep({ onDownloadStudentSample, onDownloadStaffSample }: P
         byHand={{ to: '/staff/new' }}
         excel={{ to: '/staff/import' }}
         onDownloadSample={onDownloadStaffSample}
+        sampleHint={t('staff.sampleHint')}
       />
       <p className="text-sm text-text-secondary">{t('later')}</p>
     </div>

@@ -84,7 +84,7 @@ The work on this page centres on a **sample file**. You download the sample file
 
 2. On the **Sample file** card, press **Download sample file**.
 
-   → A file named `staff-import-template.csv` downloads. It has five columns: **Name**, **Mobile**, **Email**, **Role**, **Designation**, and two example rows. (If you open the page in Bangla, the column names come in Bangla; the app understands both Bangla and English names.)
+   → A file named `staff-import-template.csv` downloads. It has five columns: **Name**, **Mobile**, **Email**, **Role**, **Designation**, and one example row for every role and teacher designation you can use. A role that is not in the file is not accepted; a designation that is not in it is left empty. (If you open the page in Bangla, the column names come in Bangla; the app understands both Bangla and English names.)
 
 ![top of the import page, with the Download sample file button and the column guide](img/staff-import-01.png)
 
@@ -92,7 +92,7 @@ The work on this page centres on a **sample file**. You download the sample file
 
    → Next to each column is a one-line instruction, for example **Mobile** — "Mobile number, for example 01712345678." Below that it says: **Each person needs a mobile number or an email.**
 
-4. Open the file in Excel (or another spreadsheet app) and write one person per row, deleting the two example rows.
+4. Open the file in Excel (or another spreadsheet app) and write one person per row, deleting all the example rows.
 
    - **Name** and **Role** are needed for everyone. **Mobile** and **Email**: at least one.
    - Write **Role** by the school's role name, for example **Teacher**, **Accountant**. You can give Admin. If you write **Teacher**, the teacher profile is also created automatically, and the app sets the employee ID itself.

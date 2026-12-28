@@ -9,7 +9,8 @@
   "staff": {
     "title": "$t(common:entities.teacher_other) and staff",
     "added": "{{count}} staff added",
-    "oneFile": "One file for teachers and other staff — the Role column tells them apart"
+    "oneFile": "One file for teachers and other staff — the Role column tells them apart",
+    "sampleHint": "The file has one example row for every role and designation you can use. A role that is not in it is not accepted, and a designation that is not in it is left empty. Delete the example rows before you upload."
   },
   "byHand": "Add one by one",
   "uploadExcel": "Upload Excel file",
