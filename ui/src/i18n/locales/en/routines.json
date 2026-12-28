@@ -186,6 +186,7 @@
     "loading": "Loading the routine"
   },
   "cellPicker": {
+    "noClassSubjects": "No subjects are added to this class yet",
     "roomLabel": "Room (optional)",
     "noRoom": "No room",
     "title": "Assign a period",

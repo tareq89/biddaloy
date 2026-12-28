@@ -450,6 +450,10 @@ function RoutineBuilderPage() {
         {activeCell && (
           <CellPicker
             open
+            sectionLabel={sectionTitle}
+            classId={classId}
+            academicYearId={section.class.academic_year_id}
+            groupName={section.group_name}
             onOpenChange={(open) => {
               if (!open) {
                 setActiveCell(null);
