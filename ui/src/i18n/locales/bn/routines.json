@@ -184,7 +184,7 @@
     "noRoutineTitle": "এখনো কোনো রুটিন নেই",
     "openReview": "রুটিন পর্যালোচনা খুলুন",
     "loading": "রুটিন লোড হচ্ছে",
-    "assignErrorToast": "পিরিয়ড সংরক্ষিত হয়েছে, কিন্তু বিষয় শিক্ষক নিযুক্ত করা যায়নি।",
+    "assignErrorToast": "পিরিয়ড সংরক্ষিত হয়েছে, কিন্তু বিষয় $t(common:entities.teacher_one) নিযুক্ত করা যায়নি।",
     "changeNeeded": "চিহ্নিত পিরিয়ডে পরিবর্তন দরকার।",
     "changeNeeded_teacher": "চিহ্নিত পিরিয়ডে পরিবর্তন দরকার: {{name}}।"
   },
@@ -211,7 +211,7 @@
     "cellLabel": "{{day}} · {{period}} · {{time}}",
     "recurrenceLast": "শেষ",
     "openPeriod": "ওই পিরিয়ডটি খুলুন",
-    "subjectTeacher": "{{name}} (বিষয় শিক্ষক)",
+    "subjectTeacher": "{{name}} (বিষয় $t(common:entities.teacher_one))",
     "teacherBusy": "{{section}}-এ পড়াচ্ছেন ({{day}}, {{period}})। আগে ওই পিরিয়ড থেকে তাঁকে সরান।",
     "teacherDailyLimit": "{{day}} দিনে ইতিমধ্যে {{current}}টি পিরিয়ড আছে; সীমা {{max}}। একটি সরান, অথবা রুটিন সেটআপে সীমা বাড়ান।",
     "teacherInARow": "টানা {{run}}টি পিরিয়ড হবে; সীমা {{max}}।",
