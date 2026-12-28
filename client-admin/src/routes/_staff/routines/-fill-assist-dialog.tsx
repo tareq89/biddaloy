@@ -39,7 +39,8 @@ export interface FillAssistDialogProps {
   sectionId: string;
   weekdayLabels: Record<number, string>;
   /** Empty cells the grid shows now, to say how many the proposal leaves empty. */
-  emptyCount: number;
+  /** `null` while the grid is still loading: nothing is fetched or counted yet. */
+  emptyCount: number | null;
   onDone: () => void;
 }
 
@@ -70,6 +71,7 @@ export function FillAssistDialog({
       setProposals(null);
       return;
     }
+    if (emptyCount === null) return;
     greedyFill.mutate(sectionId, {
       onSuccess: (result) => {
         setProposals(result);
@@ -77,7 +79,7 @@ export function FillAssistDialog({
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch fresh proposals every time the dialog opens
-  }, [open]);
+  }, [open, emptyCount === null]);
 
   const subjectLabel = (id: string) =>
     subjectName(

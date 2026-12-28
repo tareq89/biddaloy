@@ -103,6 +103,12 @@ export class GreedyFillService {
     const classBySection = new Map(
       sections.map((s) => [s.id, classes.find((c) => c.id === s.class_id)]),
     );
+    if (
+      dto.section_id &&
+      classBySection.get(dto.section_id)?.academic_year_id !== routine.academic_year_id
+    ) {
+      throw new NotFoundException('Section not found');
+    }
     const shiftIdBySection = new Map(
       sections.map((s) => [s.id, classBySection.get(s.id)?.shift_id ?? null]),
     );

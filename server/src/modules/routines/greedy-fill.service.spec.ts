@@ -46,7 +46,12 @@ function buildService(opts?: {
   ];
 
   const routineRepo: any = {
-    findOne: vi.fn(async () => ({ id: ROUTINE_ID, tenant_id: TENANT_ID, deleted_at: null })),
+    findOne: vi.fn(async () => ({
+      id: ROUTINE_ID,
+      tenant_id: TENANT_ID,
+      academic_year_id: 'year-1',
+      deleted_at: null,
+    })),
   };
   const slotRepo: any = { find: vi.fn(async () => existingSlots) };
   const slotTeacherRepo: any = {
@@ -332,5 +337,16 @@ describe('GreedyFillService [21.4.1]', () => {
       ],
     });
     expect(await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID)).toEqual([]);
+  });
+
+  it('refuses a section from another academic year than the routine', async () => {
+    const { service } = buildService({ existingSlots: [] });
+    (service as any).routineRepo.findOne = vi.fn(async () => ({
+      id: ROUTINE_ID,
+      academic_year_id: 'year-2',
+    }));
+    await expect(
+      service.fill(ROUTINE_ID, { section_id: SECTION_ID }, TENANT_ID, USER_ID),
+    ).rejects.toThrow(NotFoundException);
   });
 });

@@ -182,10 +182,14 @@ describe('GreedyFillService (database)', () => {
     const subjects = [b.subject];
     const teachers = [b.teacher];
     for (const label of ['two', 'three']) {
+      // Fixed ids, so the busy teacher's subject sorts second and is next in line on Sunday.
       subjects.push(
-        await dataSource
-          .getRepository(Subject)
-          .save({ tenant_id: TENANT_B, name_en: label, code: `${label}-${++n}` }),
+        await dataSource.getRepository(Subject).save({
+          id: label === 'two' ? '00000000-0000-4000-8000-000000000001' : undefined,
+          tenant_id: TENANT_B,
+          name_en: label,
+          code: `${label}-${++n}`,
+        }),
       );
       const user = await makeUser(label);
       teachers.push(

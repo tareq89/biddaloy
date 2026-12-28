@@ -658,6 +658,10 @@ function RoutineReviewPage() {
                     key={sectionId}
                     label={label}
                     shiftId={sectionLookupQuery.data?.[sectionId]?.shiftId ?? undefined}
+                    sectionPeriodIds={currentRows
+                      .filter((row) => row.sectionId === sectionId)
+                      .map((row) => row.periodSlotId)}
+                    periodLookup={periodLookupQuery.data}
                     weekdays={weekdays}
                     rows={visibleRows.filter((row) => row.sectionId === sectionId)}
                     {...(isTeacher && published && ownTeacher
@@ -750,6 +754,8 @@ function RoutineReviewPage() {
 function SectionWeek({
   label,
   shiftId,
+  sectionPeriodIds,
+  periodLookup,
   weekdays,
   rows,
   ownTeacherId,
@@ -757,6 +763,9 @@ function SectionWeek({
 }: {
   label: string;
   shiftId: string | undefined;
+  /** Every period this section has a class in, filtered out or not. */
+  sectionPeriodIds: string[];
+  periodLookup: ReturnType<typeof usePeriodSlotLookup>['data'];
   weekdays: number[];
   rows: SlotRow[];
   ownTeacherId?: string;
@@ -766,8 +775,6 @@ function SectionWeek({
   const config = useRegionConfig();
   const periodsQuery = usePeriodSlots(shiftId);
 
-  // Periods belong to a shift: a class without one has nothing to draw.
-  if (!shiftId) return null;
   if (periodsQuery.isError) {
     return (
       <ErrorState
@@ -777,7 +784,15 @@ function SectionWeek({
       />
     );
   }
-  if (!periodsQuery.data) return <Skeleton className="h-40 w-full" />;
+  if ((shiftId && !periodsQuery.data) || !periodLookup) return <Skeleton className="h-40 w-full" />;
+
+  // Saved periods outlive a change of the class's shift, so their columns are added back.
+  const own = periodsQuery.data ?? [];
+  const extra = [...new Set(sectionPeriodIds)].flatMap((id) => {
+    const period = own.some((p) => p.id === id) ? undefined : periodLookup[id];
+    return period ? [{ ...period, id }] : [];
+  });
+  const periods = [...own, ...extra].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
   return (
     <RoutineWeekTable
@@ -786,7 +801,7 @@ function SectionWeek({
       weekdayLabels={Object.fromEntries(
         weekdays.map((day) => [day, t(`grid.weekday.${WEEKDAY_KEYS[day]!}`)]),
       )}
-      periods={periodsQuery.data}
+      periods={periods}
       renderCell={(day, periodId) =>
         rows
           .filter((row) => row.weekday === day && row.periodSlotId === periodId)

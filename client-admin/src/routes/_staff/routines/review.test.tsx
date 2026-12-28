@@ -507,4 +507,28 @@ describe('/routines/review', () => {
     expect(await screen.findByRole('alert', {}, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  it.each([
+    ['cleared', null],
+    ['changed', 'shift-2'],
+  ])('still shows saved periods after the class shift is %s', async (_how, shiftId) => {
+    mockLookups();
+    server.use(
+      http.get('/api/v1/classes', () =>
+        HttpResponse.json({
+          data: [{ id: 'class-1', name: 'Class 6', shift_id: shiftId }],
+          total: 1,
+          page: 1,
+          limit: 100,
+          totalPages: 1,
+        }),
+      ),
+      http.get('/api/v1/routines/shifts/shift-2/period-slots', () => HttpResponse.json([])),
+    );
+    mockRoutine('PUBLISHED');
+    mockTeachers();
+    renderReview();
+    expect(await screen.findByRole('table', { name: 'Class 6 – A' })).toBeTruthy();
+    expect(await screen.findByText('Math')).toBeTruthy();
+  });
 });

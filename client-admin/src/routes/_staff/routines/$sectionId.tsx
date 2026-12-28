@@ -563,7 +563,7 @@ function RoutineBuilderPage() {
           routineId={routine.id}
           sectionId={sectionId}
           weekdayLabels={weekdayLabels}
-          emptyCount={emptyCount}
+          emptyCount={periodSlotsQuery.isSuccess && slotsQuery.isSuccess ? emptyCount : null}
           onDone={() => setViolations([])}
         />
       </div>
