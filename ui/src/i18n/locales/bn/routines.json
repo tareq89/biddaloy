@@ -132,7 +132,8 @@
       "thu": "বৃহস্পতি",
       "fri": "শুক্র",
       "sat": "শনি"
-    }
+    },
+    "dayColumn": "দিন"
   },
   "builderList": {
     "title": "শ্রেণির রুটিন",
@@ -234,7 +235,8 @@
       "TEACHER_OVER_DAILY_LIMIT": "এতে শিক্ষকের দিনের সর্বোচ্চ পিরিয়ডের সীমা পার হয়ে যাবে।",
       "TEACHER_NOT_ASSIGNED": "এই $t(common:entities.teacher_one) এই শাখার এই বিষয়ের জন্য নিয়োগ পাননি।",
       "TEACHER_OVER_CONSECUTIVE_LIMIT": "একজন $t(common:entities.teacher_one) সীমার চেয়ে বেশি টানা পিরিয়ড পড়াবেন।",
-      "unknown": "এটি রুটিনের একটি নিয়মের সাথে মেলে না।"
+      "unknown": "এটি রুটিনের একটি নিয়মের সাথে মেলে না।",
+      "OFF_DAY": "এই দিনটি সাপ্তাহিক ছুটি।"
     }
   },
   "workloadPanel": {
@@ -259,7 +261,9 @@
     "confirm_other": "{{formattedCount}} পিরিয়ড পূরণ করুন",
     "rowWhen": "{{day}} · {{period}}",
     "rowWhat": "{{subject}} · {{teachers}}",
-    "loadError": "পূরণ করার মতো পিরিয়ড খুঁজে পাওয়া যায়নি। এটি বন্ধ করে আবার চেষ্টা করুন।"
+    "loadError": "পূরণ করার মতো পিরিয়ড খুঁজে পাওয়া যায়নি। এটি বন্ধ করে আবার চেষ্টা করুন।",
+    "leftEmpty": "{{formattedCount}}টি পিরিয়ড খালি থাকবে: মানানসই বিষয় ও ফাঁকা শিক্ষক নেই।",
+    "leftEmpty_other": "{{formattedCount}}টি পিরিয়ড খালি থাকবে: মানানসই বিষয় ও ফাঁকা শিক্ষক নেই।"
   },
   "myChangeRequests": {
     "title": "আমার পরিবর্তনের অনুরোধ",
@@ -280,7 +284,6 @@
     "title": "রুটিন পর্যালোচনা",
     "noRoutineExplanation": "এই শিক্ষাবর্ষের জন্য এখনও কোনো রুটিন নেই।",
     "createRoutineAction": "রুটিন তৈরি করুন",
-    "notATeacherExplanation": "আপনার অ্যাকাউন্ট কোনো শিক্ষকের সাথে যুক্ত নয়, তাই আপনার কোনো পিরিয়ড দেখানোর নেই।",
     "emptyExplanation": "এই রুটিনে এখনো কোনো পিরিয়ড বসানো হয়নি।",
     "error": {
       "message": "রুটিন লোড করা যায়নি। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
@@ -291,11 +294,6 @@
       "REVIEW": "পর্যালোচনায়",
       "PUBLISHED": "প্রকাশিত"
     },
-    "banner": {
-      "draft": "শুধু যাঁরা রুটিন সাজান",
-      "review": "শিক্ষকরা, শুধু নিজের পিরিয়ড",
-      "published": "$t(common:entities.teacher_one), $t(common:entities.student_one) ও $t(common:entities.guardian_one) সবাই"
-    },
     "submitForReviewAction": "পর্যালোচনার জন্য জমা দিন",
     "withdrawAction": "ড্রাফটে ফিরিয়ে নিন",
     "publishAction": "প্রকাশ করুন",
@@ -305,7 +303,7 @@
     "requestChangeAction": "পরিবর্তনের অনুরোধ করুন",
     "requestChangeDisabledExplanation": "রুটিন প্রকাশিত হওয়ার পরই পরিবর্তনের অনুরোধ করা যাবে।",
     "copyYearDialogTitle": "অন্য শিক্ষাবর্ষে কপি করুন",
-    "copyYearDialogExplanation": "এই রুটিনের সব পিরিয়ড বেছে নেওয়া শিক্ষাবর্ষের একটি নতুন ড্রাফটে কপি হবে। যে পিরিয়ডের $t(common:entities.section_one) বা বিষয় ওই বছরে নেই, সেগুলো বাদ পড়বে আর গুনে দেখানো হবে।",
+    "copyYearDialogExplanation": "এই রুটিনের সব পিরিয়ড বেছে নেওয়া শিক্ষাবর্ষের একটি নতুন ড্রাফটে কপি হবে। যে পিরিয়ডের $t(common:entities.section_one) বা বিষয় ওই বছরে নেই, সেগুলো বাদ পড়বে আর গুনে দেখানো হবে। সাপ্তাহিক ছুটির দিনের পিরিয়ডও বাদ পড়ে।",
     "copyYearTargetLabel": "কোন শিক্ষাবর্ষে",
     "copyYearCancel": "বাতিল করুন",
     "copyYearConfirm": "কপি করুন",
@@ -317,31 +315,25 @@
       "periods": "পিরিয়ড",
       "periodsValue": "{{count}}টি",
       "openRequests": "খোলা অনুরোধ",
-      "openRequestsValue": "{{count}}টি",
-      "visibleTo": "কে দেখতে পাচ্ছেন"
+      "openRequestsValue": "{{count}}টি"
     },
     "noRoutineTitle": "এখনো কোনো রুটিন নেই",
-    "notATeacherTitle": "আপনার কোনো পিরিয়ড নেই",
     "emptyTitle": "এখনো কোনো পিরিয়ড নেই",
     "openClassRoutine": "শ্রেণির রুটিন খুলুন",
     "loading": "রুটিন লোড হচ্ছে",
     "slots": {
       "title": "সব পিরিয়ড",
       "titleOwn": "আমার পিরিয়ড",
-      "subtitle": "প্রতিটি শাখার সাপ্তাহিক পিরিয়ড, দিন আর সময় ধরে সাজানো।",
+      "subtitle": "প্রতিটি সেকশনের সপ্তাহ, দিন ও পিরিয়ড অনুযায়ী।",
       "subtitleOwn": "আপনার সাপ্তাহিক পিরিয়ড।",
-      "caption": "রুটিনের সব পিরিয়ড",
       "sectionFilter": "$t(common:entities.class_one) ও $t(common:entities.section_one)",
       "allSections": "সব $t(common:entities.section_one)",
-      "sectionColumn": "$t(common:entities.class_one) ও $t(common:entities.section_one)",
-      "dayColumn": "দিন",
-      "periodColumn": "পিরিয়ড",
-      "timeColumn": "সময়",
-      "subjectColumn": "বিষয়",
-      "teachersColumn": "$t(common:entities.teacher_one)",
-      "timeRange": "{{start}} – {{end}}",
-      "sectionName": "{{className}} – {{sectionName}}"
-    }
+      "sectionName": "{{className}} – {{sectionName}}",
+      "teacherFilter": "শিক্ষক দিয়ে বাছাই",
+      "subjectFilter": "বিষয় দিয়ে বাছাই",
+      "noMatch": "এই বাছাইয়ে কোনো পিরিয়ড নেই।"
+    },
+    "backAction": "শ্রেণি রুটিনে ফিরে যান"
   },
   "changeRequestDialog": {
     "title": "পরিবর্তনের অনুরোধ করুন",
@@ -455,7 +447,8 @@
     "subtitle": "আজ থেকে পরের ৭ দিনে আপনার পিরিয়ড।",
     "notATeacherTitle": "আপনার জন্য কোনো রুটিন নেই",
     "noRoutineTitle": "এখনো রুটিন প্রকাশিত হয়নি",
-    "openClassRoutine": "শ্রেণির রুটিন দেখুন"
+    "openClassRoutine": "শ্রেণির রুটিন দেখুন",
+    "weekTitle": "আমার সপ্তাহ"
   },
   "substitutionDialog": {
     "title": "বদলি $t(common:entities.teacher_one) রেকর্ড করুন",

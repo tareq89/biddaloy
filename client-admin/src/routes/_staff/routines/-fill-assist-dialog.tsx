@@ -22,8 +22,8 @@ import {
   useCreateRoutineSlot,
   useGreedyFill,
   usePeriodSlotLookup,
-  useSubjects,
-  useTeachers,
+  useAllSubjects,
+  useAllTeachers,
   type ProposedSlot,
 } from '@biddaloy/ui/hooks';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
@@ -38,6 +38,8 @@ export interface FillAssistDialogProps {
   routineId: string;
   sectionId: string;
   weekdayLabels: Record<number, string>;
+  /** Empty cells the grid shows now, to say how many the proposal leaves empty. */
+  emptyCount: number;
   onDone: () => void;
 }
 
@@ -47,6 +49,7 @@ export function FillAssistDialog({
   routineId,
   sectionId,
   weekdayLabels,
+  emptyCount,
   onDone,
 }: FillAssistDialogProps) {
   const { t, i18n } = useTranslation('routines');
@@ -54,8 +57,8 @@ export function FillAssistDialog({
   const periodLookup = usePeriodSlotLookup();
   const greedyFill = useGreedyFill(routineId);
   const createSlot = useCreateRoutineSlot(routineId);
-  const subjectsQuery = useSubjects({});
-  const teachersQuery = useTeachers({});
+  const subjectsQuery = useAllSubjects();
+  const teachersQuery = useAllTeachers();
 
   const [proposals, setProposals] = React.useState<ProposedSlot[] | null>(null);
   const [applying, setApplying] = React.useState(false);
@@ -65,23 +68,18 @@ export function FillAssistDialog({
       setProposals(null);
       return;
     }
-    greedyFill.mutate(undefined, {
-      onSuccess: (result) => setProposals(result.filter((slot) => slot.section_id === sectionId)),
-    });
+    greedyFill.mutate(sectionId, { onSuccess: setProposals });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch fresh proposals every time the dialog opens
   }, [open]);
 
   const subjectLabel = (id: string) =>
     subjectName(
-      subjectsQuery.data?.data.find((subject) => subject.id === id),
+      subjectsQuery.data?.find((subject) => subject.id === id),
       i18n.language,
     );
   const teacherNames = (ids: string[]) =>
     ids
-      .map(
-        (id) =>
-          teachersQuery.data?.data.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
-      )
+      .map((id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name ?? '—')
       .join(', ');
   const whenLabel = (proposal: ProposedSlot) => {
     const sequence = periodLookup.data?.[proposal.period_slot_id]?.sequence;
@@ -157,7 +155,7 @@ export function FillAssistDialog({
           </p>
         )}
 
-        {proposals !== null && proposals.length === 0 && (
+        {proposals !== null && proposals.length === 0 && emptyCount === 0 && (
           <p className="text-text-secondary">{t('fillAssist.empty')}</p>
         )}
 
@@ -180,6 +178,15 @@ export function FillAssistDialog({
               </li>
             ))}
           </ul>
+        )}
+
+        {proposals !== null && emptyCount > proposals.length && (
+          <p className="text-text-secondary">
+            {t('fillAssist.leftEmpty', {
+              count: emptyCount - proposals.length,
+              formattedCount: formatNumber(emptyCount - proposals.length, config),
+            })}
+          </p>
         )}
 
         <DialogFooter>

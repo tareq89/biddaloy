@@ -11,6 +11,8 @@ import { Subject } from '../academics/entities/subject.entity';
 import { TeacherClassSection } from '../academics/entities/teacher-class-section.entity';
 import { CopyRoutineDto } from './dto/workflow.dto';
 import { RoutineState } from '@biddaloy/shared';
+import { SchoolsService } from '../schools/schools.service';
+import { weeklyOffDays } from './weekly-off-days';
 
 export interface UnmappedSection {
   source_section_id: string;
@@ -117,6 +119,7 @@ export class CopyRoutineService {
     @InjectRepository(TeacherClassSection)
     private readonly tcsRepo: Repository<TeacherClassSection>,
     private readonly dataSource: DataSource,
+    private readonly schoolsService: SchoolsService,
   ) {}
 
   async copyToYear(
@@ -183,6 +186,7 @@ export class CopyRoutineService {
     // committed, and the `(tenant_id, academic_year_id)` unique index
     // then blocks any retry for that year.
     let skippedSlotCount = 0;
+    const offDays = await weeklyOffDays(this.schoolsService, tenantId);
     const newRoutine = await this.dataSource.transaction(async (manager) => {
       const routineRepo = manager.getRepository(Routine);
       const slotRepo = manager.getRepository(RoutineSlot);
@@ -202,7 +206,7 @@ export class CopyRoutineService {
       for (const slot of sourceSlots) {
         const mappedSectionId = sectionMap.get(slot.section_id);
         const mappedSubjectId = subjectMap.get(slot.subject_id);
-        if (!mappedSectionId || !mappedSubjectId) {
+        if (!mappedSectionId || !mappedSubjectId || offDays.includes(slot.weekday)) {
           skippedSlotCount += 1;
           continue;
         }

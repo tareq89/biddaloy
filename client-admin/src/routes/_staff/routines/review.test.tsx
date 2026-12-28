@@ -63,7 +63,7 @@ function mockLookups() {
     ),
     http.get('/api/v1/classes', () =>
       HttpResponse.json({
-        data: [{ id: 'class-1', name: 'Class 6' }],
+        data: [{ id: 'class-1', name: 'Class 6', shift_id: 'shift-1' }],
         total: 1,
         page: 1,
         limit: 100,
@@ -147,19 +147,19 @@ function renderReview(
 }
 
 describe('/routines/review', () => {
-  it('shows a DRAFT routine as a badge plus who can see it, with one primary action', async () => {
+  it('shows a DRAFT routine as a badge, with one primary action and a way back', async () => {
     mockLookups();
     mockRoutine('DRAFT');
     mockTeachers();
     renderReview();
 
     expect(await screen.findByText('Draft')).toBeTruthy();
-    expect(screen.getByText('Who can see it')).toBeTruthy();
-    expect(screen.getByText('Only the people who build the routine')).toBeTruthy();
+    expect(screen.queryByText('Who can see it')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to class routine' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /submit for review/i })).toBeTruthy();
   });
 
-  it('a PUBLISHED routine has no primary action and a teacher sees only their own periods', async () => {
+  it('a teacher sees every period of a PUBLISHED routine and can ask to change only their own', async () => {
     mockLookups();
     mockRoutine('PUBLISHED', [
       SLOT,
@@ -171,8 +171,9 @@ describe('/routines/review', () => {
     ]);
     renderReview('TEACHER');
 
-    expect(await screen.findByText('Teachers, students and guardians')).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'My periods' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'All periods' })).toBeTruthy();
+    // The other teacher's period shows too, without a change button.
+    expect(await screen.findByText('Mr Karim')).toBeTruthy();
     const requestButtons = await screen.findAllByRole('button', { name: /request a change/i });
     expect(requestButtons).toHaveLength(1);
   });
@@ -187,8 +188,14 @@ describe('/routines/review', () => {
     expect(await screen.findByText('Class 6 – A')).toBeTruthy();
     expect(screen.getByText('গণিত')).toBeTruthy();
     expect(screen.getByText(time)).toBeTruthy();
+    // Days run down the side.
+    expect(screen.getAllByRole('rowheader').length).toBeGreaterThan(1);
     expect(screen.queryByText(/08:00:00/)).toBeNull();
-    expect(screen.getByText(`পিরিয়ড ${formatNumber(1, REGION_BD_BN)}`)).toBeTruthy();
+    expect(
+      screen.getByRole('columnheader', {
+        name: new RegExp(`পিরিয়ড ${formatNumber(1, REGION_BD_BN)}`),
+      }),
+    ).toBeTruthy();
   });
 
   it('the section filter writes ?sectionId= and narrows the rows', async () => {
@@ -212,13 +219,11 @@ describe('/routines/review', () => {
 
   it('shows an unknown subject, section and requester as a dash, never an id', async () => {
     mockLookups();
-    mockRoutine('PUBLISHED', [
-      { ...SLOT, slot: { ...SLOT.slot, section_id: 'section-gone', subject_id: 'subject-gone' } },
-    ]);
+    mockRoutine('PUBLISHED', [{ ...SLOT, slot: { ...SLOT.slot, subject_id: 'subject-gone' } }]);
     mockTeachers([]);
     renderReview();
 
-    await screen.findByRole('table', { name: 'Periods of the routine' });
+    await screen.findByRole('table', { name: 'Class 6 – A' });
     expect(screen.queryByText('section-gone')).toBeNull();
     expect(screen.queryByText('subject-gone')).toBeNull();
   });
@@ -281,13 +286,13 @@ describe('/routines/review', () => {
     await waitFor(() => expect(withdrawCalled).toBe(true));
   });
 
-  it('a teacher with no matching Teacher record sees the not-a-teacher empty state', async () => {
+  it('a teacher with no Teacher record still sees the published routine, with no change action', async () => {
     mockLookups();
     mockRoutine('PUBLISHED');
     mockTeachers([]);
     renderReview('TEACHER');
-
-    expect(await screen.findByRole('heading', { name: 'No periods for you' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Class 6 – A' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /request a change/i })).toBeNull();
   });
 
   it('an academic coordinator without a teacher record sees the whole PUBLISHED routine, read-only', async () => {
@@ -296,7 +301,7 @@ describe('/routines/review', () => {
     mockTeachers([]);
     renderReview('EXECUTIVE');
 
-    expect(await screen.findByRole('table', { name: 'Periods of the routine' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Class 6 – A' })).toBeTruthy();
     expect((await screen.findAllByText('Math')).length).toBeGreaterThan(0);
     expect(screen.getByRole('combobox', { name: 'Class and section' })).toBeTruthy();
     // No state actions and no request-change action.
@@ -313,7 +318,7 @@ describe('/routines/review', () => {
     expect(
       await screen.findByRole('heading', { name: 'The routine is still a draft' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('table', { name: 'Periods of the routine' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Class 6 – A' })).toBeNull();
   });
 
   it('a teacher sees their own change requests with status and the admin reply; an admin does not', async () => {
@@ -349,7 +354,7 @@ describe('/routines/review', () => {
     mockTeachers([]);
     renderReview();
 
-    await screen.findByRole('table', { name: 'Periods of the routine' });
+    await screen.findByRole('table', { name: 'Class 6 – A' });
     expect(screen.queryByRole('heading', { name: 'My change requests' })).toBeNull();
   });
 
@@ -422,30 +427,27 @@ describe('/routines/review', () => {
     }
   });
 
-  it('shows the loading skeleton, not the not-a-teacher state, while the own-teacher lookup is pending', async () => {
+  it('the teacher and subject filters narrow the grid from the URL', async () => {
     mockLookups();
-    mockRoutine('PUBLISHED');
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    server.use(
-      http.get('/api/v1/teachers', async () => {
-        await gate;
-        return HttpResponse.json({
-          data: [{ id: 'teacher-1', user: { id: 'current-user', full_name: 'Ms Nahar' } }],
-          total: 1,
-          page: 1,
-          limit: 100,
-          totalPages: 1,
-        });
-      }),
+    mockRoutine('PUBLISHED', [
+      SLOT,
+      {
+        ...SLOT,
+        slot: { ...SLOT.slot, id: 'slot-2', section_id: SECTION_B },
+        teacher_ids: ['teacher-2'],
+      },
+    ]);
+    mockTeachers([
+      { id: 'teacher-1', user: { id: 'user-1', full_name: 'Mr Karim' } },
+      { id: 'teacher-2', user: { id: 'user-2', full_name: 'Ms Nahar' } },
+    ]);
+    renderReview(
+      'ADMIN',
+      'en',
+      `/routines/review?teachers=${encodeURIComponent('["55555555-5555-4555-8555-555555555555"]')}`,
     );
-    const { container } = renderReview('TEACHER');
-
-    await waitFor(() => expect(container.querySelector('[aria-busy="true"]')).not.toBeNull());
-    expect(screen.queryByRole('heading', { name: 'No periods for you' })).toBeNull();
-    release();
-    expect(await screen.findByRole('heading', { name: 'My periods' })).toBeTruthy();
+    // Nothing matches an unknown teacher.
+    expect(await screen.findByText('No periods match this filter.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

@@ -38954,6 +38954,7 @@ export interface operations {
     RoutineSlotsController_greedyFill_v1: {
         parameters: {
             query?: {
+                section_id?: string;
                 weekdays?: number[];
             };
             header: {

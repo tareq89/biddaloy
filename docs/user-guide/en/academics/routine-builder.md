@@ -45,7 +45,7 @@ keywords:
   [routine, class routine, weekly routine, period, grid, teacher, subject, workload, timetable, builder]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -61,7 +61,7 @@ In each section's weekly routine, place which subject is taught in which period 
 - A routine for the current academic year. If there is none, opening a section shows **No routine yet**; press **Create routine** there, and a new **Draft** routine is made.
 - Teachers given duties for the section and subject: [**Giving teachers class and section duties**](../people/teaching-assignments.md). You can place a teacher without a duty, but a warning appears, and **Fill empty periods** picks only teachers who have the duty.
 
-On this page you work on one **routine table** per section. The table's columns are the days of the week (except the school's weekly off days) and its rows are periods. Each cell holds one subject and one or more teachers. The routines of all the school's sections together make one routine, and its state (**Draft**, **In review**, **Published**) is shown above the table.
+On this page you work on one **routine table** per section. The table's rows are the days of the week, starting on Saturday (the school's weekly off days are left out), and its columns are periods. Each cell holds one subject and one or more teachers. The routines of all the school's sections together make one routine, and its state (**Draft**, **In review**, **Published**) is shown above the table.
 
 [Fill a cell](#task-main) · [Fill empty cells in one go](#task-fill) · [Clear a cell](#task-clear) · [Clashes and warnings](#task-conflicts) · [Problems and fixes](#trouble)
 
@@ -188,7 +188,7 @@ Weeks are counted from the start date of the academic year. Whether two periods 
 
    → The **Fill remaining periods** dialog opens: "Preview only — nothing is saved until you confirm. Already-filled cells are never touched." Below it is the list of suggestions: day · period, and subject · teachers.
 
-2. Look through the list. Suggestions use only teachers who have been given this section's subject on the [teacher duties](../people/teaching-assignments.md) page; a teacher with fewer periods comes first.
+2. Look through the list. Suggestions use only teachers who have been given this section's subject on the [teacher duties](../people/teaching-assignments.md) page and are free at that time. A subject gets at most one period a day, and the subject used least in the week goes first. If a cell cannot be filled that way it stays empty, and the dialog says how many.
 
    → If there is nothing, it shows **Nothing left to fill.**
 

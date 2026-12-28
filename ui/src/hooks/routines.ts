@@ -395,9 +395,9 @@ export function useDeleteRoutineSlot(routineId: string) {
  * on demand by opening the dialog, not kept warm in the background. */
 export function useGreedyFill(routineId: string) {
   return useMutation({
-    mutationFn: async (weekdays?: number[]) => {
+    mutationFn: async (sectionId: string) => {
       const res = await apiClient.get<ProposedSlot[]>(`/routines/${routineId}/greedy-fill`, {
-        params: weekdays ? { weekdays } : undefined,
+        params: { section_id: sectionId },
       });
       return res.data;
     },

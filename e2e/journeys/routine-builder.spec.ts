@@ -113,13 +113,10 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
 
   await test.step('fill an empty period with subject + one teacher, keyboard only', async () => {
     await grid.locator('button[tabindex="0"]').focus();
-    // The grid's initial focus is period 1 Sunday — two ArrowDown presses
-    // reach period 3 (period rows skip the period-4 BREAK row), three
-    // ArrowRight presses reach Wednesday, landing on the empty period 3
-    // Wednesday cell the file docblock targets.
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowRight');
+    // The grid's initial focus is Saturday period 1; this lands on the empty
+    // Wednesday period 3 the file docblock targets (the BREAK is skipped).
+    // Days run down (Sat, Sun, Mon, Tue, Wed), periods across.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
@@ -165,9 +162,8 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
     await expect(page.getByRole('table', { name: t('routines.grid.caption') })).toBeVisible();
 
     await grid.locator('button[tabindex="0"]').focus();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowRight');
+    // Days run down (Sat, Sun, Mon, Tue, Wed), periods across.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
@@ -213,6 +209,6 @@ test('admin builds a section routine, resolves a teacher clash, fill-assists, an
     await page.keyboard.press('Enter');
     await tabUntilFocused(page, t('routines.publishDialog.confirm'), 10, { tag: 'button' });
     await page.keyboard.press('Enter');
-    await expect(page.getByText(t('routines.review.banner.published'))).toBeVisible();
+    await expect(page.getByText(t('routines.review.stateLabel.PUBLISHED'))).toBeVisible();
   });
 });

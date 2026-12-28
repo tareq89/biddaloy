@@ -142,6 +142,11 @@ export class UpsertRoutineSlotDto {
 /** `GreedyFillService.fill` request — which routine, which day(s) to fill.
  * `weekdays` omitted means every weekday `0`-`6`. */
 export class GreedyFillQueryDto {
+  /** Fill only this section. Omitted means every section that already has periods. */
+  @IsOptional()
+  @IsUUID('4')
+  section_id?: string;
+
   // A single `?weekdays=1` arrives as the bare string `'1'`, not `['1']`
   // — `@Query()` only wraps repeated keys into an array. Normalize before
   // the array/int validators below ever see it.

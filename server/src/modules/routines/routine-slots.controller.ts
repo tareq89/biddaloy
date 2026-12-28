@@ -144,8 +144,9 @@ export class RoutineSlotsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: GreedyFillQueryDto,
     @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.greedyFillService.fill(id, query, tenant.id);
+    return this.greedyFillService.fill(id, query, tenant.id, user.sub);
   }
 
   @Post(':id/submit-for-review')

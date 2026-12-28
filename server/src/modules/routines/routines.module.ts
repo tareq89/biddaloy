@@ -1,3 +1,4 @@
+import { ClassSubject } from '../academics/entities/class-subject.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Shift } from './entities/shift.entity';
@@ -66,6 +67,7 @@ import { RoutinesDashboardController } from './routines-dashboard.controller';
       ClassSection,
       Class,
       TeacherClassSection,
+      ClassSubject,
       // [21.5.1] `ResolveRoutineService`'s cross-module reads: academic
       // year boundaries and a student's active enrollment/section.
       AcademicYear,

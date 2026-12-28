@@ -3,8 +3,8 @@
  * grid per shift. Admins click a period to open that section's routine with
  * the period highlighted; everyone else only reads.
  */
-import { Permission } from '@biddaloy/shared';
-import { Card, EmptyState, ErrorState, Skeleton } from '@biddaloy/ui/components';
+import { Permission, workingWeekdays } from '@biddaloy/shared';
+import { EmptyState, ErrorState, RoutineWeekTable, Skeleton } from '@biddaloy/ui/components';
 import {
   useAcademicYears,
   useAllSubjects,
@@ -18,8 +18,8 @@ import {
   useShifts,
   type RoutineSlot,
 } from '@biddaloy/ui/hooks';
-import { useRegionConfig, useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
-import { formatNumber, formatTime, tenantTodayIso } from '@biddaloy/ui/utils';
+import { useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
+import { tenantTodayIso } from '@biddaloy/ui/utils';
 import { Link } from '@tanstack/react-router';
 import { CalendarClockIcon } from 'lucide-react';
 
@@ -109,14 +109,12 @@ function ShiftGrid({
   canManage: boolean;
 }) {
   const { t, i18n } = useTranslation('routines');
-  const config = useRegionConfig();
   const periodsQuery = usePeriodSlots(shiftId);
   const calendarQuery = useCalendarSettings();
   const sectionLookup = useSectionLookup();
   const subjectsQuery = useAllSubjects();
   const roomsQuery = useRooms();
-  const offDays = calendarQuery.data?.weeklyOffDays ?? [5, 6];
-  const weekdays = [0, 1, 2, 3, 4, 5, 6].filter((day) => !offDays.includes(day));
+  const weekdays = workingWeekdays(calendarQuery.data?.weeklyOffDays ?? [5]);
 
   function box(slot: RoutineSlot) {
     const section = sectionLookup.data?.[slot.section_id];
@@ -173,47 +171,16 @@ function ShiftGrid({
   if (periodsQuery.isPending) return <Skeleton className="h-40 w-full" />;
 
   return (
-    <Card padded={false} className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-0">
-        <caption className="px-4 py-2 text-start font-medium">{shiftName}</caption>
-        <thead className="bg-muted text-label text-text-secondary">
-          <tr>
-            <th scope="col" className="h-10 px-4 text-start font-medium">
-              {t('grid.periodColumn')}
-            </th>
-            {weekdays.map((day) => (
-              <th key={day} scope="col" className="h-10 px-2 text-start font-medium">
-                {t(`grid.weekday.${WEEKDAY_KEYS[day]!}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {periodsQuery.data
-            .filter((period) => period.kind !== 'BREAK')
-            .map((period) => (
-              <tr key={period.id}>
-                <th scope="row" className="px-4 py-2 text-start align-top font-normal">
-                  <span className="block font-medium">
-                    {t('agenda.periodLabel', { sequence: formatNumber(period.sequence, config) })}
-                  </span>
-                  <span className="block text-caption whitespace-nowrap text-text-secondary">
-                    {formatTime(period.starts_at, config)} – {formatTime(period.ends_at, config)}
-                  </span>
-                </th>
-                {weekdays.map((day) => (
-                  <td key={day} className="min-w-28 p-1 align-top">
-                    <div className="flex flex-col gap-1">
-                      {slots
-                        .filter((s) => s.weekday === day && s.period_slot_id === period.id)
-                        .map(box)}
-                    </div>
-                  </td>
-                ))}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </Card>
+    <RoutineWeekTable
+      caption={shiftName}
+      weekdays={weekdays}
+      weekdayLabels={Object.fromEntries(
+        weekdays.map((day) => [day, t(`grid.weekday.${WEEKDAY_KEYS[day]!}`)]),
+      )}
+      periods={periodsQuery.data}
+      renderCell={(day, periodId) =>
+        slots.filter((s) => s.weekday === day && s.period_slot_id === periodId).map(box)
+      }
+    />
   );
 }

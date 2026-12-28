@@ -118,6 +118,7 @@ function buildService(overrides: {
     subjectRepo,
     tcsRepo,
     dataSource,
+    { getResolvedSettings: vi.fn(async () => ({})) } as any,
   );
   return { service, routineRepo, slotRepo, slotTeacherRepo, savedSlots, savedTeachers };
 }

@@ -4,12 +4,18 @@ import { PeriodSlotKind } from '@biddaloy/shared';
 import { GreedyFillService } from './greedy-fill.service';
 
 const TENANT_ID = 'tenant-1';
+const USER_ID = 'user-1';
 const ROUTINE_ID = 'routine-1';
 const SECTION_ID = 'section-1';
 const CLASS_ID = 'class-1';
 const SHIFT_ID = 'shift-1';
 
-function buildService(opts?: { existingSlots?: any[]; tcsRows?: any[]; periodSlots?: any[] }) {
+function buildService(opts?: {
+  existingSlots?: any[];
+  tcsRows?: any[];
+  periodSlots?: any[];
+  foreign?: any[];
+}) {
   const existingSlots = opts?.existingSlots ?? [
     // One filled cell — Monday, period-0 — so section-1 is "in" this routine.
     {
@@ -58,8 +64,22 @@ function buildService(opts?: { existingSlots?: any[]; tcsRows?: any[]; periodSlo
   };
   const tcsRepo: any = { find: vi.fn(async () => tcsRows) };
   const settingsReader: any = { routineSettings: vi.fn(async () => ({})) };
+  const classSubjectRepo: any = {
+    find: vi.fn(async () =>
+      tcsRows.map((row) => ({
+        class_id: CLASS_ID,
+        subject_id: row.subject_id,
+        group_name: null,
+        subject: { id: row.subject_id },
+      })),
+    ),
+  };
+  const slotsService: any = { loadForeignTeacherSlots: vi.fn(async () => opts?.foreign ?? []) };
 
-  const schoolsService: any = { todayFor: vi.fn(async () => '2026-03-16') };
+  const schoolsService: any = {
+    todayFor: vi.fn(async () => '2026-03-16'),
+    getResolvedSettings: vi.fn(async () => ({})),
+  };
   const service = new GreedyFillService(
     routineRepo,
     slotRepo,
@@ -70,6 +90,8 @@ function buildService(opts?: { existingSlots?: any[]; tcsRows?: any[]; periodSlo
     tcsRepo,
     settingsReader,
     schoolsService,
+    classSubjectRepo,
+    slotsService,
   );
   return { service, schoolsService };
 }
@@ -78,12 +100,14 @@ describe('GreedyFillService [21.4.1]', () => {
   it('throws NotFoundException for a routine outside the tenant', async () => {
     const { service } = buildService();
     (service as any).routineRepo.findOne = vi.fn(async () => null);
-    await expect(service.fill(ROUTINE_ID, {}, TENANT_ID)).rejects.toThrow(NotFoundException);
+    await expect(service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('proposes a slot only for the empty cell, never the already-filled one', async () => {
     const { service } = buildService();
-    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID);
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
     expect(proposals.every((p) => !(p.period_slot_id === 'period-0' && p.weekday === 1))).toBe(
       true,
     );
@@ -109,7 +133,7 @@ describe('GreedyFillService [21.4.1]', () => {
     });
     // school date 03-14 <= valid_to 03-15: live (a 03-16 date would call it closed)
     schoolsService.todayFor.mockResolvedValue('2026-03-14');
-    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID);
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
     expect(schoolsService.todayFor).toHaveBeenCalledWith(TENANT_ID);
     expect(proposals.some((p) => p.period_slot_id === 'period-0' && p.weekday === 1)).toBe(false);
   });
@@ -133,7 +157,7 @@ describe('GreedyFillService [21.4.1]', () => {
       },
     ];
     const { service } = buildService({ existingSlots });
-    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID);
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
     expect(proposals.some((p) => p.period_slot_id === 'period-0' && p.weekday === 1)).toBe(true);
   });
 
@@ -170,7 +194,7 @@ describe('GreedyFillService [21.4.1]', () => {
     // resolve to teacher-existing in this mock's slotTeacherRepo, and the
     // only candidate teacher (teacher-a) is free — so it should be
     // proposed for period-1, not skipped.
-    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID);
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
     const forEmptyCell = proposals.find((p) => p.period_slot_id === 'period-1' && p.weekday === 1);
     expect(forEmptyCell?.teacher_ids).toEqual(['teacher-a']);
   });
@@ -179,15 +203,92 @@ describe('GreedyFillService [21.4.1]', () => {
     const { service: s1 } = buildService();
     const { service: s2 } = buildService();
     const [p1, p2] = await Promise.all([
-      s1.fill(ROUTINE_ID, {}, TENANT_ID),
-      s2.fill(ROUTINE_ID, {}, TENANT_ID),
+      s1.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID),
+      s2.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID),
     ]);
     expect(p1).toEqual(p2);
   });
 
   it('does not write anything — findOne/find are only ever read calls', async () => {
     const { service } = buildService();
-    await service.fill(ROUTINE_ID, {}, TENANT_ID);
+    await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
     expect((service as any).slotRepo.save).toBeUndefined();
+  });
+
+  it('never proposes a weekly off-day (Friday by default)', async () => {
+    const { service } = buildService();
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
+    expect(proposals.some((p) => p.weekday === 5)).toBe(false);
+    // Saturday comes first in the school week.
+    expect(proposals[0]!.weekday).toBe(6);
+  });
+
+  it('gives a subject at most one period a day, and spreads subjects over the week', async () => {
+    const tcs = (subject_id: string, teacher_id: string) => ({
+      teacher_id,
+      section_id: SECTION_ID,
+      subject_id,
+      tenant_id: TENANT_ID,
+    });
+    const { service } = buildService({
+      tcsRows: [tcs('subject-1', 'teacher-a'), tcs('subject-2', 'teacher-b')],
+    });
+    const proposals = await service.fill(ROUTINE_ID, {}, TENANT_ID, USER_ID);
+    const perDay = proposals.map((p) => `${p.weekday}:${p.subject_id}`);
+    expect(new Set(perDay).size).toBe(perDay.length);
+    const count = (id: string) => proposals.filter((p) => p.subject_id === id).length;
+    expect(Math.abs(count('subject-1') - count('subject-2'))).toBeLessThanOrEqual(1);
+  });
+
+  it('fills a section that has no periods yet when it is named', async () => {
+    const { service } = buildService({ existingSlots: [] });
+    const proposals = await service.fill(
+      ROUTINE_ID,
+      { section_id: SECTION_ID },
+      TENANT_ID,
+      USER_ID,
+    );
+    expect(proposals.length).toBeGreaterThan(0);
+  });
+
+  it('skips a teacher who is busy in another branch at that time', async () => {
+    const { service } = buildService({
+      periodSlots: [
+        {
+          id: 'period-1',
+          shift_id: SHIFT_ID,
+          sequence: 1,
+          kind: PeriodSlotKind.CLASS,
+          starts_at: '09:00',
+          ends_at: '09:40',
+        },
+      ],
+      foreign: [
+        {
+          id: 'elsewhere',
+          section_id: '',
+          period_slot_id: '',
+          period_sequence: 0,
+          starts_at: '09:00',
+          ends_at: '09:40',
+          weekday: 1,
+          subject_id: '',
+          room_id: null,
+          recurrence: 'WEEKLY',
+          recurrence_offset: 0,
+          valid_from: '2026-01-01',
+          valid_to: null,
+          teacher_ids: ['teacher-a'],
+          foreign: { tenantName: 'Other', periodName: null },
+        },
+      ],
+    });
+    const proposals = await service.fill(
+      ROUTINE_ID,
+      { section_id: SECTION_ID },
+      TENANT_ID,
+      USER_ID,
+    );
+    expect(proposals.some((p) => p.weekday === 1)).toBe(false);
   });
 });

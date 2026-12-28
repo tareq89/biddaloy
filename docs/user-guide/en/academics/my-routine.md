@@ -39,7 +39,7 @@ keywords:
   [my routine, routine, today's periods, report periods, taught, substitute, lesson, timetable, today, agenda]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -213,6 +213,7 @@ Students and guardians see the published routine in their own portal.
 2. The **Today, {weekday}** card — how many periods, the reporting deadline, the counts, **All of today's periods were taught**.
 3. The card for each period — section, subject, room, today's lesson, **Taught** / **Partly** / **Not taught**.
 4. **Next days**.
+5. **My week** — your periods as a grid, days down and periods across.
 
 <img src="img/my-routine-03.png" alt="the four parts of My routine" width="300">
 

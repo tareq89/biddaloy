@@ -73,10 +73,13 @@ export interface PeriodSlotMeta {
 export interface RoutineConstraintSettings {
   maxPeriodsPerTeacherPerDay?: number | null;
   maxConsecutivePeriods?: number | null;
+  /** The school's weekly off-days; no class can be placed on one. */
+  weeklyOffDays?: readonly number[];
 }
 
 export type ViolationCode =
   | 'BREAK_SLOT'
+  | 'OFF_DAY'
   | 'TEACHER_DOUBLE_BOOKED'
   | 'SECTION_DOUBLE_BOOKED'
   | 'ROOM_DOUBLE_BOOKED'
@@ -141,6 +144,10 @@ export function checkSlot(
       code: 'BREAK_SLOT',
       message: 'Cannot schedule a class into a BREAK period slot.',
     });
+  }
+
+  if (settings.weeklyOffDays?.includes(candidate.weekday)) {
+    violations.push({ code: 'OFF_DAY', message: 'This day is a weekly off-day.' });
   }
 
   // Foreign-branch slots only matter for the teacher clash below; every

@@ -1,4 +1,7 @@
 /**
+ * The routine is drawn per section: days down, periods across, with teacher and
+ * subject filters kept in the URL.
+ *
  * [21.9.1] D11: the review screen for the current academic year's
  * routine (`Routine`'s unique `(tenant_id, academic_year_id)` index means
  * there is at most one, so no PUBLISHED/REVIEW/DRAFT ranking is needed
@@ -12,7 +15,8 @@
  *   (submit for review / withdraw / publish) and the change request queue.
  * - The academic coordinator (EXECUTIVE) reads every slot of a REVIEW or
  *   PUBLISHED routine, read-only; a DRAFT stays builder-only.
- * - A teacher sees only their own slots and can request a
+ * - Everyone sees every period once published (in review a teacher sees only
+ *   their own). A teacher clicks one of their own to request a
  *   change on a published one — the server only accepts a change request
  *   against a `PUBLISHED` slot (`ChangeRequestsService.open`), so the
  *   action is hidden with an explanation otherwise, not just left to
@@ -20,7 +24,7 @@
  *
  * [31.4] The state is a `StatusBadge`; "who can see it" is a header fact.
  */
-import { Permission, UserRole } from '@biddaloy/shared';
+import { Permission, UserRole, workingWeekdays } from '@biddaloy/shared';
 import {
   Button,
   DataTable,
@@ -33,6 +37,8 @@ import {
   EmptyState,
   ErrorState,
   Label,
+  MultiCombobox,
+  RoutineWeekTable,
   Select,
   SelectContent,
   SelectItem,
@@ -57,23 +63,26 @@ import {
   useRoutines,
   useRoutineSlots,
   useSectionLookup,
-  useSubjects,
+  useAllSubjects,
+  useAllTeachers,
+  useCalendarSettings,
+  usePeriodSlots,
   useSubmitForReview,
   useTeachers,
   useWithdrawRoutine,
   type RoutineChangeRequest,
 } from '@biddaloy/ui/hooks';
-import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
+import { useRegionConfig, useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { DetailShell, PageContainer, PageHeader, type PageAction } from '@biddaloy/ui/shells';
-import { formatDate, formatNumber, formatTime } from '@biddaloy/ui/utils';
+import { formatDate, formatNumber, formatTime, tenantTodayIso } from '@biddaloy/ui/utils';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
+  ArrowLeftIcon,
   CalendarX2Icon,
   CopyIcon,
   GlobeIcon,
   SendIcon,
   Undo2Icon,
-  UserRoundXIcon,
 } from 'lucide-react';
 import * as React from 'react';
 import { z } from 'zod';
@@ -91,6 +100,8 @@ const STATE_TONE = { DRAFT: 'neutral', REVIEW: 'warning', PUBLISHED: 'success' }
 
 const searchSchema = z.object({
   sectionId: z.string().uuid().optional().catch(undefined),
+  teachers: z.array(z.string().uuid()).optional().catch(undefined),
+  subjects: z.array(z.string().uuid()).optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_staff/routines/review')({
@@ -104,14 +115,16 @@ interface SlotRow {
   sectionId: string;
   sectionLabel: string;
   weekday: number;
-  sequence: number;
+  periodSlotId: string;
   dayLabel: string;
   periodLabel: string;
-  time: string;
   start: string;
+  subjectId: string;
   subject: string;
   teachers: string;
   teacherIds: string[];
+  /** In force today: an edit closes the old row, which must not show in the grid. */
+  current: boolean;
 }
 
 function RoutineReviewPage() {
@@ -122,9 +135,6 @@ function RoutineReviewPage() {
   const canManage = useHasPermission(Permission.ROUTINE_MANAGE);
   const currentUserId = useCurrentUserId();
   const role = useActiveRole();
-  // The academic coordinator (EXECUTIVE) reads the whole routine, read-only;
-  // only managers (ADMIN) change state, resolve requests or copy.
-  const canSeeAll = canManage || role === UserRole.EXECUTIVE;
   const isTeacher = role === UserRole.TEACHER;
 
   const academicYearsQuery = useAcademicYears({});
@@ -142,8 +152,8 @@ function RoutineReviewPage() {
   const myRequestsQuery = useMyChangeRequests(
     isTeacher && routine?.state === 'PUBLISHED' ? routine.id : undefined,
   );
-  const subjectsQuery = useSubjects({});
-  const teachersQuery = useTeachers({});
+  const subjectsQuery = useAllSubjects();
+  const teachersQuery = useAllTeachers();
   const ownTeacherQuery = useTeachers(
     currentUserId ? { user_id: currentUserId, limit: 1 } : { limit: 1 },
   );
@@ -157,15 +167,19 @@ function RoutineReviewPage() {
   const [changeRequestSlotId, setChangeRequestSlotId] = React.useState<string | null>(null);
   const [copyYearOpen, setCopyYearOpen] = React.useState(false);
   const [targetAcademicYearId, setTargetAcademicYearId] = React.useState('');
-  const [page, setPage] = React.useState(1);
+  const calendarQuery = useCalendarSettings();
+  const tenantConfig = useTenantRegionConfig();
 
   const title = t('review.title');
+  const backAction: PageAction = {
+    id: 'back',
+    label: t('review.backAction'),
+    icon: <ArrowLeftIcon />,
+    priority: 'secondary',
+    onClick: () => void navigate({ to: '/routines' }),
+  };
 
-  if (
-    routinesQuery.isPending ||
-    academicYearsQuery.isPending ||
-    (!canSeeAll && ownTeacherQuery.isPending)
-  ) {
+  if (routinesQuery.isPending || academicYearsQuery.isPending) {
     return (
       <PageContainer>
         <div aria-busy="true" className="flex flex-col gap-4">
@@ -183,7 +197,7 @@ function RoutineReviewPage() {
   if (routinesQuery.isError || academicYearsQuery.isError) {
     return (
       <PageContainer>
-        <PageHeader title={title} />
+        <PageHeader title={title} actions={[backAction]} />
         <ErrorState
           message={t('review.error.message')}
           retryLabel={t('review.error.retry')}
@@ -199,7 +213,7 @@ function RoutineReviewPage() {
   if (!routine) {
     return (
       <PageContainer>
-        <PageHeader title={title} />
+        <PageHeader title={title} actions={[backAction]} />
         <EmptyState
           icon={<CalendarX2Icon aria-hidden="true" />}
           title={t('review.noRoutineTitle')}
@@ -233,11 +247,12 @@ function RoutineReviewPage() {
     (teacher) => teacher.user.id === currentUserId,
   );
 
+  const today = tenantTodayIso(tenantConfig);
   const rows: SlotRow[] = (slotsQuery.data ?? []).map((entry) => {
     const period = periodLookupQuery.data?.[entry.slot.period_slot_id];
     const section = sectionLookupQuery.data?.[entry.slot.section_id];
     const names = entry.teacher_ids
-      .map((id) => teachersQuery.data?.data.find((teacher) => teacher.id === id)?.user.full_name)
+      .map((id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name)
       .filter((name): name is string => Boolean(name));
     return {
       id: entry.slot.id,
@@ -249,41 +264,51 @@ function RoutineReviewPage() {
           })
         : '—',
       weekday: entry.slot.weekday,
-      sequence: period?.sequence ?? 0,
+      periodSlotId: entry.slot.period_slot_id,
       dayLabel: t(`grid.weekday.${WEEKDAY_KEYS[entry.slot.weekday]}`),
       periodLabel: period
         ? t('agenda.periodLabel', { sequence: formatNumber(period.sequence, config) })
         : '—',
-      time: period
-        ? t('review.slots.timeRange', {
-            start: formatTime(period.starts_at, config),
-            end: formatTime(period.ends_at, config),
-          })
-        : '—',
       start: period ? formatTime(period.starts_at, config) : '—',
+      subjectId: entry.slot.subject_id,
       subject: subjectName(
-        subjectsQuery.data?.data.find((subject) => subject.id === entry.slot.subject_id),
+        subjectsQuery.data?.find((subject) => subject.id === entry.slot.subject_id),
         i18n.language,
       ),
       teachers: names.join(', ') || '—',
       teacherIds: entry.teacher_ids,
+      current:
+        entry.slot.valid_from <= today &&
+        (entry.slot.valid_to === null || entry.slot.valid_to >= today),
     };
   });
-  rows.sort(
-    (a, b) =>
-      a.sectionLabel.localeCompare(b.sectionLabel) ||
-      a.weekday - b.weekday ||
-      a.sequence - b.sequence,
-  );
 
+  const weekdays = workingWeekdays(calendarQuery.data?.weeklyOffDays ?? [5]);
+  const currentRows = rows.filter((row) => row.current && weekdays.includes(row.weekday));
   const sectionOptions = [
-    ...new Map(rows.map((row) => [row.sectionId, row.sectionLabel] as const)),
+    ...new Map(currentRows.map((row) => [row.sectionId, row.sectionLabel] as const)),
   ].sort((a, b) => a[1].localeCompare(b[1]));
-  const visibleRows = canSeeAll
-    ? rows.filter((row) => !search.sectionId || row.sectionId === search.sectionId)
-    : rows.filter((row) => (ownTeacher ? row.teacherIds.includes(ownTeacher.id) : false));
-  const pageSize = 25;
-  const pagedRows = visibleRows.slice((page - 1) * pageSize, page * pageSize);
+  const teacherOptions = [...new Set(currentRows.flatMap((row) => row.teacherIds))].map((id) => ({
+    value: id,
+    label: teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
+  }));
+  const subjectOptions = [
+    ...new Map(currentRows.map((row) => [row.subjectId, row.subject] as const)),
+  ].map(([value, label]) => ({ value, label }));
+  const pickedTeachers = search.teachers ?? [];
+  const pickedSubjects = search.subjects ?? [];
+  // Choices within one filter add up; the filters together narrow.
+  const visibleRows = currentRows.filter(
+    (row) =>
+      (!search.sectionId || row.sectionId === search.sectionId) &&
+      (pickedTeachers.length === 0 || row.teacherIds.some((id) => pickedTeachers.includes(id))) &&
+      (pickedSubjects.length === 0 || pickedSubjects.includes(row.subjectId)),
+  );
+  const visibleSections = sectionOptions.filter(([id]) =>
+    visibleRows.some((row) => row.sectionId === id),
+  );
+  const setFilter = (patch: Partial<z.infer<typeof searchSchema>>) =>
+    void navigate({ to: '.', search: { ...search, ...patch }, replace: true });
 
   const rowById = new Map(rows.map((row) => [row.id, row]));
   const describeSlot = (slotId: string) => {
@@ -297,12 +322,6 @@ function RoutineReviewPage() {
       : { when: '—', what: '—', section: '—' };
   };
 
-  const bannerKey =
-    routine.state === 'DRAFT'
-      ? 'review.banner.draft'
-      : routine.state === 'REVIEW'
-        ? 'review.banner.review'
-        : 'review.banner.published';
   const published = routine.state === 'PUBLISHED';
   const openRequests = (changeRequestsQuery.data ?? []).filter(
     (request) => request.state === 'OPEN',
@@ -322,88 +341,52 @@ function RoutineReviewPage() {
     });
   }
 
-  const actions: PageAction[] = canManage
-    ? [
-        {
-          id: 'copy',
-          label: t('review.copyYearAction'),
-          icon: <CopyIcon />,
-          priority: published ? 'secondary' : 'tertiary',
-          onClick: () => setCopyYearOpen(true),
-        },
-        ...(routine.state === 'DRAFT'
-          ? [
-              {
-                id: 'submit',
-                helpId: 'academics.routineReview.action.submitForReview',
-                label: t('review.submitForReviewAction'),
-                icon: <SendIcon />,
-                priority: 'primary' as const,
-                busy: submitForReview.isPending,
-                onClick: handleSubmitForReview,
-              },
-            ]
-          : []),
-        ...(routine.state === 'REVIEW'
-          ? [
-              {
-                id: 'withdraw',
-                label: t('review.withdrawAction'),
-                icon: <Undo2Icon />,
-                priority: 'secondary' as const,
-                busy: withdraw.isPending,
-                onClick: handleWithdraw,
-              },
-              {
-                id: 'publish',
-                helpId: 'academics.routineReview.action.publish',
-                label: t('review.publishAction'),
-                icon: <GlobeIcon />,
-                priority: 'primary' as const,
-                onClick: () => setPublishOpen(true),
-              },
-            ]
-          : []),
-      ]
-    : [];
-
-  const columns: DataTableColumn<SlotRow>[] = [
-    {
-      id: 'section',
-      header: t('review.slots.sectionColumn'),
-      card: 'field',
-      accessorFn: (row) => <span className="font-medium">{row.sectionLabel}</span>,
-    },
-    {
-      id: 'day',
-      header: t('review.slots.dayColumn'),
-      card: 'title',
-      accessorFn: (row) => row.dayLabel,
-    },
-    {
-      id: 'period',
-      header: t('review.slots.periodColumn'),
-      card: 'subtitle',
-      accessorFn: (row) => row.periodLabel,
-    },
-    {
-      id: 'time',
-      header: t('review.slots.timeColumn'),
-      card: 'field',
-      accessorFn: (row) => <span className="whitespace-nowrap">{row.time}</span>,
-    },
-    {
-      id: 'subject',
-      header: t('review.slots.subjectColumn'),
-      card: 'field',
-      accessorFn: (row) => row.subject,
-    },
-    {
-      id: 'teachers',
-      header: t('review.slots.teachersColumn'),
-      card: 'field',
-      accessorFn: (row) => row.teachers,
-    },
+  const actions: PageAction[] = [
+    backAction,
+    ...(canManage
+      ? ([
+          {
+            id: 'copy',
+            label: t('review.copyYearAction'),
+            icon: <CopyIcon />,
+            priority: published ? 'secondary' : 'tertiary',
+            onClick: () => setCopyYearOpen(true),
+          },
+          ...(routine.state === 'DRAFT'
+            ? [
+                {
+                  id: 'submit',
+                  helpId: 'academics.routineReview.action.submitForReview',
+                  label: t('review.submitForReviewAction'),
+                  icon: <SendIcon />,
+                  priority: 'primary' as const,
+                  busy: submitForReview.isPending,
+                  onClick: handleSubmitForReview,
+                },
+              ]
+            : []),
+          ...(routine.state === 'REVIEW'
+            ? [
+                {
+                  id: 'withdraw',
+                  label: t('review.withdrawAction'),
+                  icon: <Undo2Icon />,
+                  priority: 'secondary' as const,
+                  busy: withdraw.isPending,
+                  onClick: handleWithdraw,
+                },
+                {
+                  id: 'publish',
+                  helpId: 'academics.routineReview.action.publish',
+                  label: t('review.publishAction'),
+                  icon: <GlobeIcon />,
+                  priority: 'primary' as const,
+                  onClick: () => setPublishOpen(true),
+                },
+              ]
+            : []),
+        ] satisfies PageAction[])
+      : []),
   ];
 
   const REQUEST_TONE = { OPEN: 'warning', ACCEPTED: 'success', REJECTED: 'neutral' } as const;
@@ -453,10 +436,10 @@ function RoutineReviewPage() {
     },
   ];
 
-  const slotsTitle = canSeeAll ? t('review.slots.title') : t('review.slots.titleOwn');
-  const showTable = canSeeAll || ownTeacher;
-  // The server returns nothing to a coordinator while the routine is a draft.
-  const draftHidden = !canManage && canSeeAll && routine.state === 'DRAFT';
+  // While in review the server sends a teacher only their own periods.
+  const ownOnly = !canManage && role !== UserRole.EXECUTIVE && routine.state === 'REVIEW';
+  // The server returns nothing to anyone but the builders while it is a draft.
+  const draftHidden = !canManage && routine.state === 'DRAFT';
 
   return (
     <>
@@ -486,7 +469,6 @@ function RoutineReviewPage() {
                 },
               ]
             : []),
-          { label: t('review.facts.visibleTo'), value: t(bannerKey) },
         ]}
         actions={actions}
       >
@@ -513,7 +495,7 @@ function RoutineReviewPage() {
                   routineId={routine.id}
                   describeSlot={describeSlot}
                   requesterLabel={(userId) =>
-                    teachersQuery.data?.data.find((teacher) => teacher.user.id === userId)?.user
+                    teachersQuery.data?.find((teacher) => teacher.user.id === userId)?.user
                       .full_name ?? '—'
                   }
                 />
@@ -555,44 +537,16 @@ function RoutineReviewPage() {
           )}
 
           <section className="space-y-3">
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-6">
-              <div>
-                <h2 className="text-h2">{slotsTitle}</h2>
-                <p className="mt-1 text-text-secondary">
-                  {canSeeAll ? t('review.slots.subtitle') : t('review.slots.subtitleOwn')}
-                </p>
-              </div>
-              {canSeeAll && (
-                <div className="flex flex-col gap-1 md:w-72">
-                  <Label htmlFor="review-section-filter">{t('review.slots.sectionFilter')}</Label>
-                  <Select
-                    value={search.sectionId ?? ALL_SECTIONS}
-                    onValueChange={(value) => {
-                      setPage(1);
-                      void navigate({
-                        to: '.',
-                        search: { sectionId: value === ALL_SECTIONS ? undefined : value },
-                        replace: true,
-                      });
-                    }}
-                  >
-                    <SelectTrigger id="review-section-filter" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_SECTIONS}>{t('review.slots.allSections')}</SelectItem>
-                      {sectionOptions.map(([id, label]) => (
-                        <SelectItem key={id} value={id}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+            <div>
+              <h2 className="text-h2">
+                {ownOnly ? t('review.slots.titleOwn') : t('review.slots.title')}
+              </h2>
+              <p className="mt-1 text-text-secondary">
+                {ownOnly ? t('review.slots.subtitleOwn') : t('review.slots.subtitle')}
+              </p>
             </div>
 
-            {isTeacher && ownTeacher && !published && (
+            {isTeacher && !published && (
               <p className="text-text-secondary">{t('review.requestChangeDisabledExplanation')}</p>
             )}
 
@@ -602,51 +556,96 @@ function RoutineReviewPage() {
                 title={t('review.draftHiddenTitle')}
                 explanation={t('review.draftHiddenExplanation')}
               />
-            ) : showTable ? (
-              <DataTable
-                tableId="routine-review-slots"
-                caption={t('review.slots.caption')}
-                columns={columns}
-                data={pagedRows}
-                getRowId={(row) => row.id}
-                sorting={null}
-                onSortingChange={() => {}}
-                page={page}
-                pageSize={pageSize}
-                totalCount={visibleRows.length}
-                onPageChange={setPage}
-                loading={slotsQuery.isPending}
-                {...(!isTeacher
-                  ? {}
-                  : {
-                      rowActions: (row: SlotRow) => [
-                        {
-                          intent: 'send' as const,
-                          label: t('review.requestChangeAction'),
-                          onClick: () => setChangeRequestSlotId(row.id),
-                          allowed: published,
-                        },
-                      ],
-                    })}
-                emptyState={{
-                  title: t('review.emptyTitle'),
-                  explanation: t('review.emptyExplanation'),
-                  ...(canManage
-                    ? {
-                        action: {
-                          label: t('review.openClassRoutine'),
-                          onClick: () => void navigate({ to: '/routines' }),
-                        },
-                      }
-                    : {}),
-                }}
+            ) : slotsQuery.isError ? (
+              <ErrorState
+                message={t('review.error.message')}
+                retryLabel={t('review.error.retry')}
+                onRetry={() => void slotsQuery.refetch()}
+              />
+            ) : slotsQuery.isPending ? (
+              <Skeleton className="h-40 w-full" />
+            ) : currentRows.length === 0 ? (
+              <EmptyState
+                icon={<CalendarX2Icon aria-hidden="true" />}
+                title={t('review.emptyTitle')}
+                explanation={t('review.emptyExplanation')}
+                {...(canManage
+                  ? {
+                      action: {
+                        label: t('review.openClassRoutine'),
+                        onClick: () => void navigate({ to: '/routines' }),
+                      },
+                    }
+                  : {})}
               />
             ) : (
-              <EmptyState
-                icon={<UserRoundXIcon aria-hidden="true" />}
-                title={t('review.notATeacherTitle')}
-                explanation={t('review.notATeacherExplanation')}
-              />
+              <>
+                <div className="grid gap-3 md:grid-cols-3 md:items-end">
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="review-section-filter">{t('review.slots.sectionFilter')}</Label>
+                    <Select
+                      value={search.sectionId ?? ALL_SECTIONS}
+                      onValueChange={(value) =>
+                        setFilter({ sectionId: value === ALL_SECTIONS ? undefined : value })
+                      }
+                    >
+                      <SelectTrigger id="review-section-filter" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_SECTIONS}>
+                          {t('review.slots.allSections')}
+                        </SelectItem>
+                        {sectionOptions.map(([id, label]) => (
+                          <SelectItem key={id} value={id}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="review-teacher-filter">{t('review.slots.teacherFilter')}</Label>
+                    <MultiCombobox
+                      id="review-teacher-filter"
+                      aria-label={t('review.slots.teacherFilter')}
+                      options={teacherOptions}
+                      value={pickedTeachers}
+                      onValueChange={(teachers) =>
+                        setFilter({ teachers: teachers.length ? teachers : undefined })
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="review-subject-filter">{t('review.slots.subjectFilter')}</Label>
+                    <MultiCombobox
+                      id="review-subject-filter"
+                      aria-label={t('review.slots.subjectFilter')}
+                      options={subjectOptions}
+                      value={pickedSubjects}
+                      onValueChange={(subjects) =>
+                        setFilter({ subjects: subjects.length ? subjects : undefined })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {visibleSections.length === 0 && (
+                  <p className="text-text-secondary">{t('review.slots.noMatch')}</p>
+                )}
+                {visibleSections.map(([sectionId, label]) => (
+                  <SectionWeek
+                    key={sectionId}
+                    label={label}
+                    shiftId={sectionLookupQuery.data?.[sectionId]?.shiftId ?? undefined}
+                    weekdays={weekdays}
+                    rows={visibleRows.filter((row) => row.sectionId === sectionId)}
+                    {...(isTeacher && published && ownTeacher
+                      ? { ownTeacherId: ownTeacher.id, onRequestChange: setChangeRequestSlotId }
+                      : {})}
+                  />
+                ))}
+              </>
             )}
           </section>
         </div>
@@ -725,5 +724,77 @@ function RoutineReviewPage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function SectionWeek({
+  label,
+  shiftId,
+  weekdays,
+  rows,
+  ownTeacherId,
+  onRequestChange,
+}: {
+  label: string;
+  shiftId: string | undefined;
+  weekdays: number[];
+  rows: SlotRow[];
+  ownTeacherId?: string;
+  onRequestChange?: (slotId: string) => void;
+}) {
+  const { t } = useTranslation('routines');
+  const periodsQuery = usePeriodSlots(shiftId);
+
+  // Periods belong to a shift: a class without one has nothing to draw.
+  if (!shiftId) return null;
+  if (periodsQuery.isError) {
+    return (
+      <ErrorState
+        message={t('review.error.message')}
+        retryLabel={t('review.error.retry')}
+        onRetry={() => void periodsQuery.refetch()}
+      />
+    );
+  }
+  if (!periodsQuery.data) return <Skeleton className="h-40 w-full" />;
+
+  return (
+    <RoutineWeekTable
+      caption={label}
+      weekdays={weekdays}
+      weekdayLabels={Object.fromEntries(
+        weekdays.map((day) => [day, t(`grid.weekday.${WEEKDAY_KEYS[day]!}`)]),
+      )}
+      periods={periodsQuery.data}
+      renderCell={(day, periodId) =>
+        rows
+          .filter((row) => row.weekday === day && row.periodSlotId === periodId)
+          .map((row) => {
+            const body = (
+              <>
+                <span className="font-medium">{row.subject}</span>
+                <span className="text-caption text-text-secondary">{row.teachers}</span>
+              </>
+            );
+            const box =
+              'flex w-full flex-col items-start gap-0.5 rounded-md border border-border-subtle bg-surface px-2 py-1.5 text-start';
+            return onRequestChange && ownTeacherId && row.teacherIds.includes(ownTeacherId) ? (
+              <button
+                key={row.id}
+                type="button"
+                aria-label={`${t('review.requestChangeAction')}: ${row.dayLabel} · ${row.periodLabel} · ${row.subject}`}
+                className={`${box} hover:border-primary`}
+                onClick={() => onRequestChange(row.id)}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={row.id} className={box}>
+                {body}
+              </div>
+            );
+          })
+      }
+    />
   );
 }
