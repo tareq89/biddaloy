@@ -107,6 +107,7 @@ export const routineChangeRequestsTab: TabSpec<RoutineChangeRequest, RoutineChan
         'routine_slot.section.class',
         'routine_slot.section.class.academic_year',
         'routine_slot.period_slot',
+        'routine_slot.subject',
         'routine_slot.period_slot.shift',
         'requested_by_user',
         'resolved_by_user',

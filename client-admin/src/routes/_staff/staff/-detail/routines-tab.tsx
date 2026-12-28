@@ -3,11 +3,12 @@
  * grid per shift. Admins click a period to open that section's routine with
  * the period highlighted; everyone else only reads.
  */
-import { Permission, workingWeekdays } from '@biddaloy/shared';
+import { Permission, teacherLabel, workingWeekdays } from '@biddaloy/shared';
 import { EmptyState, ErrorState, RoutineWeekTable, Skeleton } from '@biddaloy/ui/components';
 import {
   useAcademicYears,
   useAllSubjects,
+  useAllTeachers,
   useCalendarSettings,
   useHasPermission,
   usePeriodSlots,
@@ -27,7 +28,15 @@ import { subjectName } from '../../routines/-subject-name';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
-export function RoutinesTab({ teacherId }: { teacherId: string }) {
+export interface RoutinesTabProps {
+  /** Which periods to show: one of a teacher's, a subject's (a program's), or
+   * the listed rows (what one student attends). */
+  teacherId?: string | undefined;
+  subjectId?: string | undefined;
+  slotIds?: ReadonlySet<string> | undefined;
+}
+
+export function RoutinesTab({ teacherId, subjectId, slotIds }: RoutinesTabProps) {
   const { t } = useTranslation('routines');
   const canManage = useHasPermission(Permission.ROUTINE_MANAGE);
   const tenantConfig = useTenantRegionConfig();
@@ -60,11 +69,13 @@ export function RoutinesTab({ teacherId }: { teacherId: string }) {
   const slots = (slotsQuery.data ?? [])
     .filter(
       ({ slot, teacher_ids }) =>
-        teacher_ids.includes(teacherId) &&
+        (teacherId === undefined || teacher_ids.includes(teacherId)) &&
+        (subjectId === undefined || slot.subject_id === subjectId) &&
+        (slotIds === undefined || slotIds.has(slot.id)) &&
         slot.valid_from <= today &&
         (slot.valid_to === null || slot.valid_to >= today),
     )
-    .map(({ slot }) => slot);
+    .map(({ slot, teacher_ids }) => ({ ...slot, teacher_ids }));
   const shifts = (shiftsQuery.data?.data ?? []).filter((shift) =>
     slots.some((slot) => sectionLookup.data?.[slot.section_id]?.shiftId === shift.id),
   );
@@ -73,8 +84,10 @@ export function RoutinesTab({ teacherId }: { teacherId: string }) {
     return (
       <EmptyState
         icon={<CalendarClockIcon aria-hidden="true" />}
-        title={t('teacherRoutine.emptyTitle')}
-        explanation={t('teacherRoutine.emptyExplanation')}
+        title={t(teacherId ? 'teacherRoutine.emptyTitle' : 'teacherRoutine.emptyOtherTitle')}
+        explanation={t(
+          teacherId ? 'teacherRoutine.emptyExplanation' : 'teacherRoutine.emptyOtherExplanation',
+        )}
       />
     );
   }
@@ -104,18 +117,19 @@ function ShiftGrid({
 }: {
   shiftId: string;
   shiftName: string;
-  slots: RoutineSlot[];
-  teacherId: string;
+  slots: (RoutineSlot & { teacher_ids: string[] })[];
+  teacherId?: string | undefined;
   canManage: boolean;
 }) {
   const { t, i18n } = useTranslation('routines');
   const periodsQuery = usePeriodSlots(shiftId);
   const calendarQuery = useCalendarSettings();
   const sectionLookup = useSectionLookup();
-  const subjectsQuery = useAllSubjects();
+  const subjectsQuery = useAllSubjects({}, { includePrograms: true });
   const roomsQuery = useRooms();
+  const teachersQuery = useAllTeachers();
 
-  function box(slot: RoutineSlot) {
+  function box(slot: RoutineSlot & { teacher_ids: string[] }) {
     const section = sectionLookup.data?.[slot.section_id];
     const room = roomsQuery.data?.data.find((r) => r.id === slot.room_id);
     const body = (
@@ -129,6 +143,19 @@ function ShiftGrid({
             i18n.language,
           )}
         </span>
+        {teacherId === undefined &&
+          slot.teacher_ids.map((id) => {
+            const teacher = teachersQuery.data?.find((row) => row.id === id);
+            return teacher ? (
+              <span key={id} className="text-caption text-text-secondary">
+                {teacherLabel(
+                  teacher.user.full_name,
+                  teacher.short_name,
+                  calendarQuery.data?.teacherNameDisplay,
+                )}
+              </span>
+            ) : null;
+          })}
         {room && (
           <span className="text-caption text-text-secondary">
             {t('roomsPanel.roomName', { roomNo: room.room_no })}

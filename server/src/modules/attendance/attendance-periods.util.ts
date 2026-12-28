@@ -18,13 +18,15 @@ export interface ResolvedPeriod {
   subject_id: string;
   teacher_ids: string[];
   substitute_teacher_id: string | null;
+  /** Set only when parallel classes of the period have substitutes. */
+  substitute_teacher_ids?: string[];
 }
 
 /**
  * Turns one date's resolved routine slots into the list of periods attendance
  * can be taken for: cancelled slots dropped, sorted by `period_no`. If two
- * slots share a `period_no` the first wins (a period number is a single
- * register). Pure.
+ * slots share a `period_no` (parallel classes) there is still one register: the
+ * first supplies the subject, and every class's teachers may take it. Pure.
  */
 export function toPeriods(
   resolvedSlots: ResolvedSlot[],
@@ -35,7 +37,21 @@ export function toPeriods(
   for (const slot of resolvedSlots) {
     if (slot.cancelled) continue;
     const ps = byId.get(slot.period_slot_id);
-    if (!ps || byNo.has(ps.sequence)) continue;
+    if (!ps) continue;
+    const taken = byNo.get(ps.sequence);
+    if (taken) {
+      taken.teacher_ids = [...new Set([...taken.teacher_ids, ...slot.teacher_ids])];
+      const substitutes = [
+        ...(taken.substitute_teacher_ids ??
+          (taken.substitute_teacher_id ? [taken.substitute_teacher_id] : [])),
+        ...(slot.substitute_teacher_id ? [slot.substitute_teacher_id] : []),
+      ];
+      if (substitutes.length) {
+        taken.substitute_teacher_ids = [...new Set(substitutes)];
+        taken.substitute_teacher_id ??= substitutes[0]!;
+      }
+      continue;
+    }
     byNo.set(ps.sequence, {
       period_no: ps.sequence,
       name: ps.name,

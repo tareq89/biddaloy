@@ -28,6 +28,10 @@ import { School } from '../../schools/entities/school.entity';
 @Entity('subjects')
 @Index(['tenant_id'])
 @Index(['tenant_id', 'code'], { unique: true, where: '"deleted_at" IS NULL' })
+@Index('UQ_subjects_tenant_program', ['tenant_id', 'program_id'], {
+  unique: true,
+  where: '"deleted_at" IS NULL AND "program_id" IS NOT NULL',
+})
 export class Subject {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -50,6 +54,12 @@ export class Subject {
 
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
+
+  /** Set on the hidden subject that puts a program into the routine. Such a
+   * subject is never attached to a class, so exams and results never see it. */
+
+  @Column({ type: 'uuid', nullable: true })
+  program_id: string | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;

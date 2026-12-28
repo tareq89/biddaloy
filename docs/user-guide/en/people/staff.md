@@ -477,3 +477,7 @@ Someone without permission who opens the page sees **You don't have access to th
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## Split periods, programs and short names
+
+A teacher's **Short name** can be set when editing the teacher. If left empty, one is made from an English name. The routine tab also shows program periods.

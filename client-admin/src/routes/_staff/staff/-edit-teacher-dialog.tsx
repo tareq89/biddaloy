@@ -5,7 +5,7 @@
  * Kept separate from `-edit-user-dialog.tsx` deliberately: a teacher
  * profile and a user account are different resources.
  */
-import { TeacherDesignation } from '@biddaloy/shared';
+import { TeacherDesignation, initialsOf } from '@biddaloy/shared';
 import { ApiError } from '@biddaloy/ui/api';
 import {
   Button,
@@ -48,6 +48,7 @@ export function EditTeacherDialog({ open, onOpenChange, teacher }: EditTeacherDi
     ...teacher.designations,
   ] as TeacherDesignation[]);
   const [subject, setSubject] = React.useState(teacher.subject_specialization ?? '');
+  const [shortName, setShortName] = React.useState(teacher.short_name ?? '');
   const [joiningDate, setJoiningDate] = React.useState<Date | undefined>(
     teacher.joining_date !== null ? new Date(teacher.joining_date) : undefined,
   );
@@ -58,6 +59,7 @@ export function EditTeacherDialog({ open, onOpenChange, teacher }: EditTeacherDi
     setEmployeeId(teacher.employee_id);
     setDesignations([...teacher.designations] as TeacherDesignation[]);
     setSubject(teacher.subject_specialization ?? '');
+    setShortName(teacher.short_name ?? '');
     setJoiningDate(teacher.joining_date !== null ? new Date(teacher.joining_date) : undefined);
     setValidationError(null);
     updateTeacher.reset();
@@ -84,6 +86,9 @@ export function EditTeacherDialog({ open, onOpenChange, teacher }: EditTeacherDi
         // Cleared fields send null — omitting them would silently keep
         // the stored value (the server treats null as "clear").
         subject_specialization: subject.trim() !== '' ? subject.trim() : null,
+        ...(shortName.trim() !== (teacher.short_name ?? '')
+          ? { short_name: shortName.trim() || null }
+          : {}),
         joining_date: joiningDate !== undefined ? toLocalDateString(joiningDate) : null,
       },
       { onSuccess: () => onOpenChange(false) },
@@ -146,6 +151,19 @@ export function EditTeacherDialog({ open, onOpenChange, teacher }: EditTeacherDi
               id="edit-teacher-subject"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="edit-teacher-short-name" className="text-sm font-medium">
+              {t('teacherForm.shortNameLabel')}
+            </label>
+            <Input
+              id="edit-teacher-short-name"
+              maxLength={20}
+              placeholder={initialsOf(teacher.user.full_name) ?? ''}
+              value={shortName}
+              onChange={(event) => setShortName(event.target.value)}
             />
           </div>
 

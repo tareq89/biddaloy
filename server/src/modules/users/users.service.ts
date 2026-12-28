@@ -1247,6 +1247,7 @@ export class TeacherService {
     if (dto.designations !== undefined) updateData.designations = dto.designations;
     if (dto.subject_specialization !== undefined)
       updateData.subject_specialization = dto.subject_specialization;
+    if (dto.short_name !== undefined) updateData.short_name = dto.short_name?.trim() || null;
     // `null` clears the joining date — `new Date(null)` would silently
     // store the Unix epoch instead.
     if (dto.joining_date !== undefined)

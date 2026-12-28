@@ -78,4 +78,22 @@ describe('toPeriods', () => {
     expect(result).toHaveLength(1);
     expect(result[0].subject_id).toBe('a');
   });
+
+  it('lets every teacher of parallel classes take the one register', () => {
+    const [p, ...rest] = toPeriods(
+      [
+        slot('ps1', { subject_id: 'a', teacher_ids: ['t1'] }),
+        slot('ps1', {
+          subject_id: 'b',
+          teacher_ids: ['t9'],
+          substituted: true,
+          substitute_teacher_id: 't9',
+        }),
+      ],
+      periodSlots,
+    );
+    expect(rest).toEqual([]);
+    expect(p.teacher_ids).toEqual(['t1', 't9']);
+    expect(p.substitute_teacher_ids).toEqual(['t9']);
+  });
 });

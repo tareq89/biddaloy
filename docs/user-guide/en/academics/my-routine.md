@@ -265,3 +265,7 @@ Students and guardians see the published routine in their own portal.
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## Split periods, programs and short names
+
+A period may show two or more classes side by side. Teacher names may be short names, as set in the routine settings.

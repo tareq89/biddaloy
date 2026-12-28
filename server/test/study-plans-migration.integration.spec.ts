@@ -210,9 +210,11 @@ describe('StudyPlans1791500000000 (integration)', () => {
     ).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('rejects two deliveries for one (section, date, period) even for different subjects', async () => {
+  it('allows one delivery per subject in a (section, date, period)', async () => {
     await insertDelivery();
-    await expect(insertDelivery({ subject: subjectB })).rejects.toMatchObject({ code: '23505' });
+    await expect(insertDelivery()).rejects.toMatchObject({ code: '23505' });
+    // Parallel classes: another subject of the same period gets its own row.
+    await expect(insertDelivery({ subject: subjectB })).resolves.toBeDefined();
     // A different period on the same day is fine.
     await expect(insertDelivery({ slot: slotB })).resolves.toBeDefined();
   });

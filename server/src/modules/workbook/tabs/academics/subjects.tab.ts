@@ -47,7 +47,10 @@ const columns: readonly ColumnSpec[] = [
  * gate (`registry.completeness.spec.ts`) fails if a new `Subject` column
  * appears in neither `columns` nor here.
  */
-const excluded: readonly string[] = [];
+const excluded: readonly string[] = [
+  // Restored by the `programs` tab (`routine_subject`), which comes after this one.
+  'program_id',
+];
 
 const MAX_LENGTHS: Record<string, number> = {
   code: 20,

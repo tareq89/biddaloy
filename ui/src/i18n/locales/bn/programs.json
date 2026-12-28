@@ -24,7 +24,8 @@
     "tabs": {
       "milestones": "মাইলস্টোন",
       "students": "$t(common:entities.student_one)",
-      "programs": "প্রোগ্রাম"
+      "programs": "প্রোগ্রাম",
+      "routine": "রুটিন"
     },
     "factMilestones": "মাইলস্টোন",
     "factActiveStudents": "সক্রিয় $t(common:entities.student_one)",
@@ -37,7 +38,10 @@
     "reportCardHidden": "দেখানো হয় না",
     "deleteTitle": "প্রোগ্রাম মুছবেন?",
     "deleteError": "প্রোগ্রাম মোছা যায়নি। আবার চেষ্টা করুন।",
-    "archiveError": "প্রোগ্রামের অবস্থা বদলানো যায়নি। আবার চেষ্টা করুন।"
+    "archiveError": "প্রোগ্রামের অবস্থা বদলানো যায়নি। আবার চেষ্টা করুন।",
+    "notInRoutine": "এই প্রোগ্রাম এখনও রুটিনে নেই। কোনো সেকশনের রুটিন থেকে যোগ করুন।",
+    "routineError": "রুটিন লোড করা যায়নি।",
+    "routineRetry": "আবার চেষ্টা করুন"
   },
   "formDialog": {
     "createTitle": "প্রোগ্রাম যোগ করুন",

@@ -24,7 +24,7 @@
  *
  * [31.4] The state is a `StatusBadge`; "who can see it" is a header fact.
  */
-import { Permission, UserRole, workingWeekdays } from '@biddaloy/shared';
+import { Permission, UserRole, workingWeekdays, teacherLabel } from '@biddaloy/shared';
 import {
   Button,
   DataTable,
@@ -155,7 +155,7 @@ function RoutineReviewPage() {
   const myRequestsQuery = useMyChangeRequests(
     isTeacher && routine?.state === 'PUBLISHED' ? routine.id : undefined,
   );
-  const subjectsQuery = useAllSubjects();
+  const subjectsQuery = useAllSubjects({}, { includePrograms: true });
   const teachersQuery = useAllTeachers();
   const ownTeacherQuery = useTeachers(
     currentUserId ? { user_id: currentUserId, limit: 1 } : { limit: 1 },
@@ -272,7 +272,16 @@ function RoutineReviewPage() {
     const period = periodLookupQuery.data?.[entry.slot.period_slot_id];
     const section = sectionLookupQuery.data?.[entry.slot.section_id];
     const names = entry.teacher_ids
-      .map((id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name)
+      .map((id) => {
+        const teacher = teachersQuery.data?.find((row) => row.id === id);
+        return teacher
+          ? teacherLabel(
+              teacher.user.full_name,
+              teacher.short_name,
+              calendarQuery.data?.teacherNameDisplay,
+            )
+          : undefined;
+      })
       .filter((name): name is string => Boolean(name));
     return {
       id: entry.slot.id,

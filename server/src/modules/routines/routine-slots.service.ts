@@ -14,6 +14,7 @@ import { PeriodSlot } from './entities/period-slot.entity';
 import { RoutineSubstitution } from './entities/routine-substitution.entity';
 import { RoutineChangeRequest } from './entities/routine-change-request.entity';
 import { Room } from './entities/room.entity';
+import { Program } from '../programs/entities/program.entity';
 import { ClassSection } from '../academics/entities/class-section.entity';
 import { Subject } from '../academics/entities/subject.entity';
 import { Teacher } from '../academics/entities/teacher.entity';
@@ -31,10 +32,18 @@ import {
   isGuardianRole,
 } from '@biddaloy/shared';
 import { Enrollment } from '../students/entities/enrollment.entity';
+import { filterForStudent, loadStudentPicks } from './student-view';
 import { routineSlotScope } from './routine-visibility';
 import { weeklyOffDays } from './weekly-off-days';
 import { UpsertRoutineSlotDto } from './dto/routine-slots.dto';
-import { checkSlot, SlotLike, Violation, Warning } from './constraint-check';
+import {
+  checkSlot,
+  SlotLike,
+  Violation,
+  Warning,
+  dateRangesOverlap,
+  recurrenceIntersects,
+} from './constraint-check';
 import { actorIsStaffIn } from './teacher-busy.service';
 
 export interface RoutineSlotWithWarnings {
@@ -102,20 +111,66 @@ export class RoutineSlotsService {
     const ownTeacherId = scope === 'all' ? null : scope.teacherId;
     const slots = await this.slotRepo.find({
       where: { routine_id: routineId, tenant_id: tenantId },
-      order: { weekday: 'ASC' },
+      order: { weekday: 'ASC', created_at: 'ASC', id: 'ASC' },
+      // A family's view depends on whether a period's subject is a program.
+      // A deleted program's subject is soft-deleted but still marks its past slots as a program.
+      ...(familySections ? { relations: { subject: true }, withDeleted: true } : {}),
     });
     const teacherRows = await this.loadTeacherRows(
       slots.map((s) => s.id),
       tenantId,
     );
-    return slots
+    const visible = familySections
+      ? await this.forFamily(slots, tenantId, familySections, routine.academic_year_id)
+      : slots;
+    return visible
       .filter((slot) => !familySections || familySections.has(slot.section_id))
       .filter((slot) => !ownTeacherId || (teacherRows.get(slot.id) ?? []).includes(ownTeacherId))
-      .map((slot) => ({
-        slot,
+      .map(({ subject: _subject, ...slot }) => ({
+        slot: slot as RoutineSlot,
         teacher_ids: teacherRows.get(slot.id) ?? [],
         warnings: [],
       }));
+  }
+
+  private async forFamily(
+    slots: RoutineSlot[],
+    tenantId: string,
+    familySections: Map<string, string[]>,
+    academicYearId: string,
+  ): Promise<RoutineSlot[]> {
+    if (slots.length === 0) return slots;
+    const periodKey = (s: RoutineSlot) => `${s.section_id}|${s.weekday}|${s.period_slot_id}`;
+    const programOf = new Map(
+      slots.flatMap((s) =>
+        s.subject?.program_id ? [[s.subject_id, s.subject.program_id] as const] : [],
+      ),
+    );
+    if (programOf.size === 0 && new Set(slots.map(periodKey)).size === slots.length) return slots;
+    // Section by section, so one child's choices never change a sibling's timetable.
+    const shown = new Set<RoutineSlot>();
+    for (const [sectionId, studentIds] of familySections) {
+      const mine = slots.filter((s) => s.section_id === sectionId);
+      // Child by child: one sibling's choice must not hide what another attends.
+      for (const studentId of studentIds) {
+        const picks = await loadStudentPicks(
+          this.dataSource.manager,
+          tenantId,
+          [studentId],
+          academicYearId,
+        );
+        for (const slot of filterForStudent(
+          mine,
+          periodKey,
+          programOf,
+          picks,
+          (a, b) => dateRangesOverlap(a, b) && recurrenceIntersects(a, b),
+        )) {
+          shown.add(slot);
+        }
+      }
+    }
+    return slots.filter((s) => shown.has(s));
   }
 
   // By the routine's year (not latest enrollment, unlike resolve): a routine belongs to one year.
@@ -123,8 +178,9 @@ export class RoutineSlotsService {
     routine: Routine,
     studentIds: string[],
     tenantId: string,
-  ): Promise<Set<string>> {
-    if (studentIds.length === 0) return new Set();
+  ): Promise<Map<string, string[]>> {
+    const bySection = new Map<string, string[]>();
+    if (studentIds.length === 0) return bySection;
     const rows = await this.enrollmentRepo.find({
       where: {
         student_id: In(studentIds),
@@ -132,9 +188,13 @@ export class RoutineSlotsService {
         academic_year_id: routine.academic_year_id,
         enrollment_status: EnrollmentStatus.ACTIVE,
       },
-      select: { section_id: true },
+      select: { section_id: true, student_id: true },
     });
-    return new Set(rows.flatMap((r) => (r.section_id ? [r.section_id] : [])));
+    for (const r of rows) {
+      if (!r.section_id) continue;
+      bySection.set(r.section_id, [...(bySection.get(r.section_id) ?? []), r.student_id]);
+    }
+    return bySection;
   }
 
   async create(
@@ -148,10 +208,11 @@ export class RoutineSlotsService {
 
     return this.dataSource.transaction(async (manager) => {
       await assertYearOpen(manager, tenantId, routine.academic_year_id); // [69.3.05] D4
-      await this.validateTenantReferences(manager, dto, tenantId);
+      dto = await this.withProgramSubject(manager, dto, tenantId);
+      const subject = await this.validateTenantReferences(manager, dto, tenantId);
       const periodSlot = await this.getPeriodSlot(dto.period_slot_id, tenantId, manager);
       const existing = await this.loadExisting(routineId, tenantId, manager, dto, actorUserId);
-      const candidate = this.toSlotLike(dto, periodSlot);
+      const candidate = this.toSlotLike(dto, periodSlot, !!subject.program_id);
 
       const { violations, warnings } = await this.check(candidate, existing, periodSlot, tenantId);
       if (violations.length > 0) {
@@ -221,14 +282,15 @@ export class RoutineSlotsService {
         throw new ConflictException(`Routine slot was already superseded on ${oldSlot.valid_to}`);
       }
 
-      await this.validateTenantReferences(manager, dto, tenantId);
+      dto = await this.withProgramSubject(manager, dto, tenantId);
+      const subject = await this.validateTenantReferences(manager, dto, tenantId);
       const periodSlot = await this.getPeriodSlot(dto.period_slot_id, tenantId, manager);
 
       // The row has not been in effect before the new date: no past to keep,
       // so replace it in place (same reasoning as `remove()` for slots that
       // never became active).
       if (dto.valid_from <= oldSlot.valid_from) {
-        return this.updateInPlace(manager, oldSlot, dto, periodSlot, tenantId, userId);
+        return this.updateInPlace(manager, oldSlot, dto, subject, periodSlot, tenantId, userId);
       }
       // #3022: substitutions from the new date on would stay on the closed row and stop applying.
       await this.assertNoSlotRefs(manager, oldSlot.id, tenantId, dto.valid_from);
@@ -239,7 +301,7 @@ export class RoutineSlotsService {
       await manager.update(RoutineSlot, { id, tenant_id: tenantId }, { valid_to: closeDate });
 
       const existing = await this.loadExisting(oldSlot.routine_id, tenantId, manager, dto, userId);
-      const candidate = this.toSlotLike(dto, periodSlot);
+      const candidate = this.toSlotLike(dto, periodSlot, !!subject.program_id);
 
       const { violations, warnings } = await this.check(candidate, existing, periodSlot, tenantId);
       if (violations.length > 0) {
@@ -308,6 +370,7 @@ export class RoutineSlotsService {
     manager: EntityManager,
     oldSlot: RoutineSlot,
     dto: UpsertRoutineSlotDto,
+    subject: Subject,
     periodSlot: PeriodSlot,
     tenantId: string,
     userId: string | null,
@@ -321,7 +384,7 @@ export class RoutineSlotsService {
       await this.loadExisting(oldSlot.routine_id, tenantId, manager, dto, userId)
     ).filter((s) => s.id !== id);
     const { violations, warnings } = await this.check(
-      this.toSlotLike(dto, periodSlot),
+      this.toSlotLike(dto, periodSlot, !!subject.program_id),
       existing,
       periodSlot,
       tenantId,
@@ -378,13 +441,56 @@ export class RoutineSlotsService {
     return { slot, teacher_ids: dto.teacher_ids, warnings };
   }
 
+  /** A `program_id` pick is stored as that program's hidden subject, made on
+   * first use. */
+  private async withProgramSubject(
+    manager: EntityManager,
+    dto: UpsertRoutineSlotDto,
+    tenantId: string,
+  ): Promise<UpsertRoutineSlotDto> {
+    if (!dto.program_id) {
+      // An edit sends the hidden subject itself: hold its program against a concurrent delete.
+      await manager.query(
+        `SELECT 1 FROM programs p JOIN subjects s ON s.program_id = p.id AND s.tenant_id = p.tenant_id
+          WHERE s.id = $1 AND s.tenant_id = $2 FOR SHARE OF p`,
+        [dto.subject_id, tenantId],
+      );
+      return dto;
+    }
+    if (dto.subject_id) {
+      throw new UnprocessableEntityException('Send a subject or a program, not both');
+    }
+    const program = await manager.findOne(Program, {
+      where: { id: dto.program_id, tenant_id: tenantId },
+      lock: { mode: 'pessimistic_read' },
+    });
+    if (!program) throw new NotFoundException('Program not found');
+    // orIgnore: two first-time saves race on UQ_subjects_tenant_program.
+    await manager
+      .createQueryBuilder()
+      .insert()
+      .into(Subject)
+      .values({
+        tenant_id: tenantId,
+        program_id: program.id,
+        name_en: program.name.slice(0, 100),
+        code: `PRG-${program.id.replace(/-/g, '').slice(0, 16)}`,
+      })
+      .orIgnore()
+      .execute();
+    const subject = await manager.findOneOrFail(Subject, {
+      where: { program_id: program.id, tenant_id: tenantId, deleted_at: IsNull() },
+    });
+    return { ...dto, subject_id: subject.id };
+  }
+
   /** IDOR guard: every foreign id in the payload must resolve to a row
    * in this tenant, not just exist somewhere in the database. */
   private async validateTenantReferences(
     manager: EntityManager,
     dto: UpsertRoutineSlotDto,
     tenantId: string,
-  ): Promise<void> {
+  ): Promise<Subject> {
     const [section, subject, room, teachers] = await Promise.all([
       manager.findOne(ClassSection, { where: { id: dto.section_id, tenant_id: tenantId } }),
       manager.findOne(Subject, { where: { id: dto.subject_id, tenant_id: tenantId } }),
@@ -404,6 +510,7 @@ export class RoutineSlotsService {
     if (dto.teacher_ids.some((teacherId) => !teacherIds.has(teacherId))) {
       throw new NotFoundException('One or more teacher IDs were not found');
     }
+    return subject;
   }
 
   /**
@@ -685,15 +792,21 @@ export class RoutineSlotsService {
     }));
   }
 
-  private toSlotLike(dto: UpsertRoutineSlotDto, periodSlot: PeriodSlot): SlotLike {
+  private toSlotLike(
+    dto: UpsertRoutineSlotDto,
+    periodSlot: PeriodSlot,
+    isProgram: boolean,
+  ): SlotLike {
     return {
+      parallel: dto.parallel,
+      is_program: isProgram,
       section_id: dto.section_id,
       period_slot_id: dto.period_slot_id,
       period_sequence: periodSlot.sequence,
       starts_at: periodSlot.starts_at,
       ends_at: periodSlot.ends_at,
       weekday: dto.weekday,
-      subject_id: dto.subject_id,
+      subject_id: dto.subject_id!,
       room_id: dto.room_id ?? null,
       recurrence: dto.recurrence,
       recurrence_offset: dto.recurrence_offset ?? 0,
@@ -720,11 +833,14 @@ export class RoutineSlotsService {
         },
       }),
     ]);
-    const assignedSections = new Set(
-      tcsRows
-        .filter((r) => r.subject_id === null || r.subject_id === candidate.subject_id)
-        .map((r) => r.teacher_id),
-    );
+    // A program is not a subject anyone is assigned to teach.
+    const assignedSections = candidate.is_program
+      ? new Set(candidate.teacher_ids)
+      : new Set(
+          tcsRows
+            .filter((r) => r.subject_id === null || r.subject_id === candidate.subject_id)
+            .map((r) => r.teacher_id),
+        );
     return checkSlot(
       candidate,
       existing,
@@ -748,7 +864,7 @@ export class RoutineSlotsService {
       section_id: dto.section_id,
       period_slot_id: dto.period_slot_id,
       weekday: dto.weekday,
-      subject_id: dto.subject_id,
+      subject_id: dto.subject_id!,
       room_id: dto.room_id ?? null,
       recurrence: dto.recurrence,
       recurrence_offset: dto.recurrence_offset ?? 0,

@@ -8,6 +8,7 @@ import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys, fetchAllPages } from './query-keys';
 import { shouldRetryQuery } from './retry';
 import { studentKeys } from './students';
+import { subjectKeys } from './subjects';
 
 /**
  * [21.7.1] Shift / period-slot / room CRUD hooks — setup screens only.
@@ -272,7 +273,11 @@ export interface UpsertRoutineSlotInput {
   section_id: string;
   period_slot_id: string;
   weekday: number;
-  subject_id: string;
+  /** Exactly one of `subject_id` / `program_id`. */
+  subject_id?: string;
+  program_id?: string;
+  /** One more class of an already filled period. */
+  parallel?: boolean;
   room_id?: string | null;
   recurrence: SlotRecurrenceValue;
   recurrence_offset?: number;
@@ -360,7 +365,12 @@ export function useCreateRoutineSlot(routineId: string) {
       );
       return res.data;
     },
-    onSuccess: () => invalidateRoutineSlots(queryClient, routineId),
+    onSuccess: (_saved, variables) => {
+      if ('program_id' in variables && variables.program_id) {
+        void queryClient.invalidateQueries({ queryKey: subjectKeys.lists() });
+      }
+      return invalidateRoutineSlots(queryClient, routineId);
+    },
   });
 }
 
@@ -374,7 +384,12 @@ export function useUpdateRoutineSlot(routineId: string) {
       );
       return res.data;
     },
-    onSuccess: () => invalidateRoutineSlots(queryClient, routineId),
+    onSuccess: (_saved, variables) => {
+      if ('program_id' in variables.input && variables.input.program_id) {
+        void queryClient.invalidateQueries({ queryKey: subjectKeys.lists() });
+      }
+      return invalidateRoutineSlots(queryClient, routineId);
+    },
   });
 }
 

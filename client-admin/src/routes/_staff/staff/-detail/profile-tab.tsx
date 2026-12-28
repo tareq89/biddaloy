@@ -1,4 +1,4 @@
-import { Permission } from '@biddaloy/shared';
+import { Permission, initialsOf } from '@biddaloy/shared';
 import { Button, StatusBadge } from '@biddaloy/ui/components';
 import { useHasPermission, useTeachers, useUser } from '@biddaloy/ui/hooks';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
@@ -113,6 +113,14 @@ export function ProfileTab({ userId, onEditTeacher }: ProfileTabProps) {
                 <div>
                   <dt className={DT}>{t('detail.profile.subject')}</dt>
                   <dd>{teacher.subject_specialization || t('detail.profile.emptyValue')}</dd>
+                </div>
+                <div>
+                  <dt className="text-text-secondary">{t('teacherForm.shortNameLabel')}</dt>
+                  <dd>
+                    {teacher.short_name ||
+                      initialsOf(teacher.user.full_name) ||
+                      t('detail.profile.emptyValue')}
+                  </dd>
                 </div>
                 <div>
                   <dt className={DT}>{t('detail.profile.joiningDate')}</dt>

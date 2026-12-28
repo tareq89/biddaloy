@@ -31,6 +31,7 @@ export interface TeacherRow {
   employee_id: string;
   designations: TeacherDesignation[];
   subject_specialization: string | null;
+  short_name: string | null;
   joining_date: string | null; // 'YYYY-MM-DD', as fromCell('date') yields
   // The users tab's own natural key (email, falling back to phone), kept
   // alongside the resolved `user_id` so `keyOf` could build the same string
@@ -74,6 +75,7 @@ const columns: readonly ColumnSpec[] = [
     type: 'string',
     label: { en: 'Subject specialization', bn: 'বিষয় বিশেষজ্ঞতা' },
   },
+  { key: 'short_name', type: 'string', label: { en: 'Short name', bn: 'সংক্ষিপ্ত নাম' } },
   {
     key: 'joining_date',
     type: 'date',
@@ -94,6 +96,7 @@ const excluded: readonly string[] = [
 const MAX_LENGTHS: Record<string, number> = {
   employee_id: 50,
   subject_specialization: 100,
+  short_name: 20,
 };
 
 export const teachersTab: TabSpec<Teacher, TeacherRow> = {
@@ -123,6 +126,7 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
       designations: (entity.designations ?? []).join(';'),
       subject_specialization: entity.subject_specialization,
       joining_date: entity.joining_date,
+      short_name: entity.short_name,
     };
   },
 
@@ -143,7 +147,11 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
       }
 
       const limit = MAX_LENGTHS[column.key];
-      if (limit !== undefined && typeof result.value === 'string' && result.value.length > limit) {
+      if (
+        limit !== undefined &&
+        typeof result.value === 'string' &&
+        (result.value.length > limit * 2 || [...result.value].length > limit)
+      ) {
         errors.push({
           tab: 'teachers',
           row: rowNo,
@@ -212,6 +220,7 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
         designations,
         subject_specialization: (values.subject_specialization as string | null) ?? null,
         joining_date: (values.joining_date as string | null) ?? null,
+        short_name: (values.short_name as string | null) ?? null,
         user_key: userKey,
       },
     };
@@ -230,6 +239,7 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
     if (row.subject_specialization !== existing.subject_specialization) {
       changed.push('subject_specialization');
     }
+    if ((row.short_name ?? null) !== (existing.short_name ?? null)) changed.push('short_name');
     const rowJoiningDate = row.joining_date;
     const existingJoiningDate = existing.joining_date
       ? formatDateOnly(existing.joining_date)
@@ -296,6 +306,7 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
     teacher.employee_id = row.employee_id;
     teacher.designations = row.designations;
     teacher.subject_specialization = row.subject_specialization;
+    teacher.short_name = row.short_name;
     teacher.joining_date = row.joining_date ? new Date(row.joining_date) : null;
 
     // `teachers.staff_profile_id` (NOT NULL since [36.1.1]) is filled in by

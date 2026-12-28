@@ -71,6 +71,13 @@ export class SubjectService {
     return group;
   }
 
+  /** A program's hidden subject lives and dies with the program. */
+  private assertNotProgramSubject(subject: Subject): void {
+    if (subject.program_id) {
+      throw new ConflictException('This entry belongs to a program. Manage it there.');
+    }
+  }
+
   async create(dto: CreateSubjectDto, tenantId: string): Promise<Subject> {
     const existing = await this.repo.findOne({
       where: { tenant_id: tenantId, code: dto.code, deleted_at: IsNull() },
@@ -120,7 +127,7 @@ export class SubjectService {
   }
 
   async update(id: string, dto: UpdateSubjectDto, tenantId: string): Promise<Subject> {
-    await this.findOne(id, tenantId);
+    this.assertNotProgramSubject(await this.findOne(id, tenantId));
 
     if (dto.code) {
       const existing = await this.repo.findOne({
@@ -141,7 +148,7 @@ export class SubjectService {
     userId: string | null = null,
     context: RequestContext = { ip: null, userAgent: null },
   ): Promise<void> {
-    await this.findOne(id, tenantId);
+    this.assertNotProgramSubject(await this.findOne(id, tenantId));
     await this.repo.manager.transaction(async (manager) => {
       // Lock the subject row first — without this, a concurrent
       // attachToClass() could read the subject as active between this
@@ -335,6 +342,7 @@ export class SubjectService {
       if (!subject) {
         throw new NotFoundException('Subject not found');
       }
+      this.assertNotProgramSubject(subject);
 
       const existing = await manager.findOne(ClassSubject, {
         where: {

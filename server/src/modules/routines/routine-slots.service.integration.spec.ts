@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { UserRole } from '@biddaloy/shared';
@@ -25,6 +25,11 @@ import { RoutineSlot } from './entities/routine-slot.entity';
 import { RoutineSlotTeacher } from './entities/routine-slot-teacher.entity';
 import { RoutineSubstitution } from './entities/routine-substitution.entity';
 import { localToday } from '../attendance/attendance-policy.util';
+import { Program } from '../programs/entities/program.entity';
+import { ProgramMilestone } from '../programs/entities/program-milestone.entity';
+import { ProgramEnrollment } from '../programs/entities/program-enrollment.entity';
+import { MilestoneAchievement } from '../programs/entities/milestone-achievement.entity';
+import { ProgramsService } from '../programs/programs.service';
 import { PeriodSlotKind, RoutineState, SlotRecurrence } from '@biddaloy/shared';
 
 /**
@@ -453,5 +458,69 @@ describe('RoutineSlotsService — tenant isolation (D16)', () => {
       .find({ where: { routine_id: p.routine.id } });
     expect(slots).toHaveLength(1);
     expect(slots[0]).toMatchObject({ id: p.slot.id, weekday: 1, valid_to: null });
+  });
+
+  it('a program cannot be deleted while a slot for it is being saved', async () => {
+    const tid = await freshTenant();
+    const t = await seedTenant(tid, 'race');
+    const program = await dataSource.getRepository(Program).save({ tenant_id: tid, name: 'Hifz' });
+    const programs = new ProgramsService(
+      dataSource.getRepository(Program),
+      dataSource.getRepository(ProgramMilestone),
+      dataSource.getRepository(ProgramEnrollment),
+      dataSource.getRepository(MilestoneAchievement),
+      dataSource,
+      { record: async () => undefined } as any,
+      { getResolvedSettings: async () => ({}) } as any,
+    );
+    // Hold the save after it has taken the program lock.
+    let release!: () => void;
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const original = (service as any).getPeriodSlot.bind(service);
+    const spy = vi
+      .spyOn(service as any, 'getPeriodSlot')
+      .mockImplementationOnce(async (...args) => {
+        held();
+        await gate;
+        return original(...args);
+      });
+
+    const saving = service.create(
+      t.routine.id,
+      {
+        section_id: t.section.id,
+        period_slot_id: t.periodSlot.id,
+        weekday: 1,
+        program_id: program.id,
+        room_id: null,
+        recurrence: SlotRecurrence.WEEKLY,
+        recurrence_offset: 0,
+        valid_from: '2026-01-01',
+        valid_to: null,
+        teacher_ids: [t.teacher.id],
+      } as any,
+      tid,
+    );
+    await holding;
+    let settled = false;
+    const removing = programs
+      .remove(program.id, tid, null, { ip: null, userAgent: null })
+      .finally(() => (settled = true));
+    const refused = expect(removing).rejects.toBeInstanceOf(ConflictException);
+    // Wait until the delete is queued on the row lock.
+    await vi.waitFor(async () => {
+      const waiting = await dataSource.query(
+        `SELECT 1 FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      expect(waiting.length).toBeGreaterThan(0);
+    });
+    expect(settled).toBe(false);
+    release();
+    await saving;
+    await refused;
+    spy.mockRestore();
   });
 });

@@ -24,6 +24,9 @@ export class TeacherResponseDto {
   designations: TeacherDesignation[];
 
   @ApiProperty({ nullable: true, type: String })
+  short_name: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
   subject_specialization: string | null;
 
   @ApiProperty({ nullable: true, type: Date })
@@ -47,6 +50,7 @@ export class TeacherResponseDto {
     dto.user = UserResponseDto.fromEntity(teacher.user);
     dto.employee_id = teacher.employee_id;
     dto.designations = teacher.designations;
+    dto.short_name = teacher.short_name;
     dto.subject_specialization = teacher.subject_specialization;
     dto.joining_date = teacher.joining_date;
     dto.tenant_id = teacher.tenant_id;

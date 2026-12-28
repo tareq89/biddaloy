@@ -1,4 +1,5 @@
-import type { EntityManager } from 'typeorm';
+import { IsNull, Not, type EntityManager } from 'typeorm';
+import { Subject } from '../../../academics/entities/subject.entity';
 import { Program } from '../../../programs/entities/program.entity';
 import { fromCell } from '../../codec/cell-format';
 import type {
@@ -21,6 +22,9 @@ export interface ProgramRow {
   description: string | null;
   is_active: boolean;
   show_on_report_card: boolean;
+  /** The hidden subject that puts this program into the routine. */
+  /** `undefined`: the file has no such column, so the link is left alone. */
+  routine_subject_id: string | null | undefined;
 }
 
 const columns: readonly ColumnSpec[] = [
@@ -39,35 +43,54 @@ const columns: readonly ColumnSpec[] = [
     required: true,
     label: { en: 'Show on report card', bn: 'রিপোর্ট কার্ডে দেখান' },
   },
+  {
+    key: 'routine_subject',
+    type: 'ref',
+    ref: 'subjects',
+    label: { en: 'Routine subject', bn: 'রুটিন বিষয়' },
+  },
 ];
+
+/** A loaded program with its routine subject attached. */
+type LoadedProgram = Program & { routine_subject_id?: string | null };
 
 export const programsTab: TabSpec<Program, ProgramRow> = {
   name: 'programs',
   entity: Program,
   excluded: [],
-  dependsOn: [],
+  dependsOn: ['subjects'],
   columns,
   naturalKey: ['name'],
   deleteByAbsence: true,
 
-  load(tenantId: string, m: EntityManager): Promise<Program[]> {
-    return m.find(Program, { where: { tenant_id: tenantId } });
+  async load(tenantId: string, m: EntityManager): Promise<LoadedProgram[]> {
+    const [programs, subjects] = await Promise.all([
+      m.find(Program, { where: { tenant_id: tenantId } }),
+      m.find(Subject, { where: { tenant_id: tenantId, program_id: Not(IsNull()) } }),
+    ]);
+    const subjectOf = new Map(subjects.map((s) => [s.program_id, s.id]));
+    return programs.map((p) =>
+      Object.assign(p, { routine_subject_id: subjectOf.get(p.id) ?? null }),
+    );
   },
 
-  toRow(entity: Program, _ctx: ExportContext): Record<string, unknown> {
+  toRow(entity: LoadedProgram, ctx: ExportContext): Record<string, unknown> {
     return {
       id: entity.id,
       name: entity.name,
       description: entity.description,
       is_active: entity.is_active,
       show_on_report_card: entity.show_on_report_card,
+      routine_subject: entity.routine_subject_id
+        ? ctx.keyOf('subjects', entity.routine_subject_id)
+        : null,
     };
   },
 
   fromRow(
     cells: Record<string, string>,
     rowNo: number,
-    _ctx: ImportContext,
+    ctx: ImportContext,
   ): { row: ProgramRow } | { errors: RowError[] } {
     const errors: RowError[] = [];
     const values: Record<string, unknown> = {};
@@ -82,6 +105,17 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
       values[column.key] = result.value;
     }
 
+    const subjectKey = (values.routine_subject as string | null | undefined) ?? null;
+    if (subjectKey && !ctx.ref('subjects', subjectKey)) {
+      errors.push({
+        tab: 'programs',
+        row: rowNo,
+        column: 'routine_subject',
+        message: 'Column "routine_subject": no subject was found.',
+        severity: 'error',
+        value: subjectKey,
+      });
+    }
     if (errors.length > 0) return { errors };
 
     return {
@@ -91,6 +125,11 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
         description: (values.description as string | null) ?? null,
         is_active: values.is_active as boolean,
         show_on_report_card: values.show_on_report_card as boolean,
+        routine_subject_id: !('routine_subject' in cells)
+          ? undefined
+          : subjectKey
+            ? (ctx.ref('subjects', subjectKey) ?? null)
+            : null,
       },
     };
   },
@@ -99,12 +138,23 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
     return x.name;
   },
 
-  diffFields(row: ProgramRow, existing: Program): string[] {
+  /** Two programs cannot claim one routine subject: refused before anything is written. */
+  secondaryKeyOf(x: ProgramRow | LoadedProgram): string | null {
+    return x.routine_subject_id ?? null;
+  },
+
+  diffFields(row: ProgramRow, existing: LoadedProgram): string[] {
     const changed: string[] = [];
     if (row.description !== existing.description) changed.push('description');
     if (row.is_active !== existing.is_active) changed.push('is_active');
     if (row.show_on_report_card !== existing.show_on_report_card) {
       changed.push('show_on_report_card');
+    }
+    if (
+      row.routine_subject_id !== undefined &&
+      row.routine_subject_id !== (existing.routine_subject_id ?? null)
+    ) {
+      changed.push('routine_subject');
     }
     return changed;
   },
@@ -121,10 +171,29 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
     program.description = row.description;
     program.is_active = row.is_active;
     program.show_on_report_card = row.show_on_report_card;
-    return m.save(Program, program);
+    const saved = await m.save(Program, program);
+    if (row.routine_subject_id === null) {
+      await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
+    }
+    if (row.routine_subject_id) {
+      // One subject per program (unique index): unlink whatever holds it now.
+      await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
+      await m.update(
+        Subject,
+        { id: row.routine_subject_id, tenant_id: tenantId },
+        { program_id: saved.id },
+      );
+    }
+    return saved;
   },
 
   async remove(entity: Program, m: EntityManager): Promise<void> {
+    // No foreign key: unlink here.
+    await m.update(
+      Subject,
+      { tenant_id: entity.tenant_id, program_id: entity.id },
+      { program_id: null },
+    );
     await m.remove(Program, entity);
   },
 };

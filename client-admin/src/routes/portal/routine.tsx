@@ -141,6 +141,7 @@ function useStudentMeta(): (student: Student) => string {
 interface RoutineItem {
   slotId: string;
   periodSlotId: string;
+  subjectId: string;
   title: string;
   meta: string;
   startsAt: string;
@@ -315,6 +316,7 @@ function PortalRoutine() {
       return {
         slotId: slot.routine_slot_id,
         periodSlotId: slot.period_slot_id,
+        subjectId: slot.subject_id,
         title: subject || periodText || t('routine.periodFallback'),
         meta: [subject ? periodText : null, roomLabel(slot.room_id)].filter(Boolean).join(' · '),
         startsAt: slot.starts_at ?? period?.starts_at ?? '',
@@ -360,7 +362,9 @@ function PortalRoutineDays({
   const lessonsQuery = useStudentLessons(studentId, selectedDate);
   const lessonByPeriod = new Map(
     (lessonsQuery.data ?? []).flatMap((period) =>
-      period.lesson ? [[period.period_slot_id, period.lesson] as const] : [],
+      period.lesson
+        ? [[`${period.period_slot_id}|${period.subject.id}`, period.lesson] as const]
+        : [],
     ),
   );
 
@@ -415,12 +419,13 @@ function PortalRoutineDays({
                         {item.title}
                       </p>
                       {item.meta && <p className="text-caption text-text-secondary">{item.meta}</p>}
-                      {day.date === selectedDate && lessonByPeriod.has(item.periodSlotId) && (
-                        <LessonLine
-                          lesson={lessonByPeriod.get(item.periodSlotId)!}
-                          config={config}
-                        />
-                      )}
+                      {day.date === selectedDate &&
+                        lessonByPeriod.has(`${item.periodSlotId}|${item.subjectId}`) && (
+                          <LessonLine
+                            lesson={lessonByPeriod.get(`${item.periodSlotId}|${item.subjectId}`)!}
+                            config={config}
+                          />
+                        )}
                     </div>
                     {item.cancelled ? (
                       <StatusBadge tone="danger" label={tRoutines('agenda.cancelledLabel')} />

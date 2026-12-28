@@ -418,3 +418,43 @@ describe('checkSlot weekly off-day', () => {
     expect(violations.map((v) => v.code)).toEqual(['OFF_DAY']);
   });
 });
+
+describe('parallel classes in one period', () => {
+  const existing = [slot({ section_id: 'section-shared' })];
+  const codes = (c: SlotLike) =>
+    checkSlot(c, existing, CLASS_PERIOD, new Set(), {}).violations.map((v) => v.code);
+
+  it('allows another subject in the same section and period when marked parallel', () => {
+    expect(codes(candidate({ section_id: 'section-shared', parallel: true }))).toEqual([]);
+  });
+
+  it('still refuses the same subject twice', () => {
+    const c = candidate({ section_id: 'section-shared', parallel: true, subject_id: 'subject-1' });
+    expect(codes(c)).toContain('SECTION_DOUBLE_BOOKED');
+  });
+
+  it('still refuses a shared teacher or room between the parallel classes', () => {
+    const c = candidate({
+      section_id: 'section-shared',
+      parallel: true,
+      teacher_ids: ['teacher-1'],
+      room_id: 'room-1',
+    });
+    expect(codes(c)).toEqual(['ROOM_DOUBLE_BOOKED', 'TEACHER_DOUBLE_BOOKED']);
+  });
+
+  it('lets two sections attend one program with the same teacher and room', () => {
+    const c = candidate({
+      subject_id: 'subject-1',
+      teacher_ids: ['teacher-1'],
+      room_id: 'room-1',
+      is_program: true,
+    });
+    expect(codes(c)).toEqual([]);
+  });
+
+  it('does not extend that to an ordinary subject', () => {
+    const c = candidate({ subject_id: 'subject-1', teacher_ids: ['teacher-1'], room_id: 'room-1' });
+    expect(codes(c)).toEqual(['ROOM_DOUBLE_BOOKED', 'TEACHER_DOUBLE_BOOKED']);
+  });
+});

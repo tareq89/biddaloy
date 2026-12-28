@@ -11,6 +11,7 @@ import type {
 } from '../../codec/tab-spec';
 import { routinesTab } from './routines.tab';
 import { sectionsTab } from '../academics/sections.tab';
+import { subjectsTab } from '../academics/subjects.tab';
 import { periodSlotsTab } from './period-slots.tab';
 
 /**
@@ -114,7 +115,7 @@ export const routineSlotsTab: TabSpec<RoutineSlot, RoutineSlotRow> = {
   excluded,
   dependsOn: ['routines', 'sections', 'period_slots', 'subjects', 'rooms'],
   columns,
-  naturalKey: ['routine', 'section', 'period_slot', 'weekday', 'valid_from'],
+  naturalKey: ['routine', 'section', 'period_slot', 'weekday', 'valid_from', 'subject'],
   deleteByAbsence: true,
 
   load(tenantId: string, m: EntityManager): Promise<RoutineSlot[]> {
@@ -273,9 +274,10 @@ export const routineSlotsTab: TabSpec<RoutineSlot, RoutineSlotRow> = {
       const routineKey = x.routine ? routinesTab.keyOf(x.routine) : '';
       const sectionKey = x.section ? sectionsTab.keyOf(x.section) : '';
       const periodSlotKey = x.period_slot ? periodSlotsTab.keyOf(x.period_slot) : '';
-      return `${routineKey}|${sectionKey}|${periodSlotKey}|${x.weekday}|${x.valid_from}`;
+      const subjectKey = x.subject ? subjectsTab.keyOf(x.subject) : '';
+      return `${routineKey}|${sectionKey}|${periodSlotKey}|${x.weekday}|${x.valid_from}|${subjectKey}`;
     }
-    return `${x.routine_key}|${x.section_key}|${x.period_slot_key}|${x.weekday}|${x.valid_from}`;
+    return `${x.routine_key}|${x.section_key}|${x.period_slot_key}|${x.weekday}|${x.valid_from}|${x.subject_key}`;
   },
 
   diffFields(row: RoutineSlotRow, existing: RoutineSlot): string[] {

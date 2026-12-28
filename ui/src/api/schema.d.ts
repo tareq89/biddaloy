@@ -16730,6 +16730,8 @@ export interface components {
             subjectPeriodsPerWeek?: {
                 [key: string]: number;
             };
+            /** @enum {string} */
+            teacherNameDisplay?: "FULL" | "SHORT";
         };
         OrganisationSettingsDto: {
             shifts: string[];
@@ -17486,6 +17488,7 @@ export interface components {
             name_bn: string | null;
             code: string;
             is_active: boolean;
+            program_id: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -18764,6 +18767,8 @@ export interface components {
             firstDayOfWeek: number;
             weeklyOffDays: number[];
             timezone: string;
+            /** @enum {string} */
+            teacherNameDisplay?: "FULL" | "SHORT";
             currentAcademicYear?: components["schemas"]["CurrentAcademicYearDto"] | null;
         };
         BulkAddHolidaysDto: {
@@ -18992,6 +18997,7 @@ export interface components {
             user_id: string;
             employee_id: string;
             designations: ("CLASS_TEACHER" | "SUBJECT_TEACHER" | "HEAD_TEACHER" | "ASSISTANT_TEACHER" | "PRINCIPAL" | "VICE_PRINCIPAL" | "COORDINATOR")[];
+            short_name: string | null;
             subject_specialization: string | null;
             /** Format: date-time */
             joining_date: string | null;
@@ -19064,7 +19070,10 @@ export interface components {
             period_slot_id: string;
             weekday: number;
             /** Format: uuid */
-            subject_id: string;
+            subject_id?: string;
+            /** Format: uuid */
+            program_id?: string;
+            parallel?: boolean;
             /** Format: uuid */
             room_id?: string | null;
             /** @enum {string} */
@@ -19302,6 +19311,7 @@ export interface components {
             user: components["schemas"]["UserResponseDto"];
             employee_id: string;
             designations: ("CLASS_TEACHER" | "SUBJECT_TEACHER" | "HEAD_TEACHER" | "ASSISTANT_TEACHER" | "PRINCIPAL" | "VICE_PRINCIPAL" | "COORDINATOR")[];
+            short_name: string | null;
             subject_specialization: string | null;
             /** Format: date-time */
             joining_date: string | null;
@@ -19321,6 +19331,7 @@ export interface components {
             totalPages: number;
         };
         UpdateTeacherDto: {
+            short_name?: string | null;
             employee_id?: string;
             designations?: ("CLASS_TEACHER" | "SUBJECT_TEACHER" | "HEAD_TEACHER" | "ASSISTANT_TEACHER" | "PRINCIPAL" | "VICE_PRINCIPAL" | "COORDINATOR")[];
             subject_specialization?: string | null;
@@ -28159,7 +28170,7 @@ export interface operations {
                 source?: "MANUAL" | "SCHEDULE" | "FINE_RULE";
                 generated_by_user_id?: string;
                 recurring_schedule_id?: string;
-                collection_status?: "NONE" | "PARTIAL" | "FULL";
+                collection_status?: "FULL" | "NONE" | "PARTIAL";
                 page?: number;
                 limit?: number;
             };

@@ -161,6 +161,8 @@ export interface RoutineSettings {
    * many slots to place per subject; omitted subject = builder doesn't
    * enforce a target for it. */
   subjectPeriodsPerWeek?: Record<string, number>;
+  /** How routine screens name teachers. Unset = full name. */
+  teacherNameDisplay?: 'FULL' | 'SHORT';
 }
 
 /**

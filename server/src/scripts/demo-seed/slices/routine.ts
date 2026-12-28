@@ -24,8 +24,8 @@ export const CODE_OF: Record<string, string> = {
   Mathematics: 'MATH',
   Science: 'SCI',
   'Bangladesh and Global Studies': 'BGS',
-  // One religion period per cell: the Islam subject stands for the religion block (ceiling: no
-  // parallel Hindu / Buddhist / Christian slots, a section holds one slot per period).
+  // One religion period per cell: the Islam subject stands for the religion block. The app now
+  // holds parallel Hindu / Buddhist / Christian slots; the demo grid does not use them yet.
   'Islam and Moral Education': 'REL',
   'Information and Communication Technology': 'ICT',
   'Arts and Crafts': 'ART',
@@ -409,6 +409,11 @@ export const slice: DemoSlice = {
         high.id,
         card.userId,
       );
+    // An admin-typed routine abbreviation (most teachers keep the generated initials).
+    await ctx.ds.query(
+      `UPDATE teachers SET short_name = 'CT8A' WHERE tenant_id = $1 AND user_id = $2`,
+      [high.id, card.userId],
+    );
     rows += 2;
     // 58.3.01 marks the covered teacher on leave for this date.
     ctx.ids.set('routineToday', {

@@ -337,3 +337,7 @@ People without permission do not have **Routine setup** in their left menu.
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## Teacher names in the routine
+
+Under **Routine rules**, **Show teacher as** picks the full name or a short name. A short name is made from the first letters of a name written in English letters. An admin can type a different one on the teacher's profile.

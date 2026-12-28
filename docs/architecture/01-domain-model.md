@@ -208,6 +208,7 @@ for full field lists.)_
   **Branches are a separate concern**: a school with multiple physical
   branches models each branch as its own tenant (`School` row) with its own
   EIIN, not as a shift/version value (Epic 33 decision D1).
+
 - **`ClassSection`** — a division within a class (e.g. "Section A"), with an
   optional `group` (e.g. "Science" vs "Commerce") drawn from the same
   tenant vocabulary (`organisation.groups`). Unlike shift/version, `group`
@@ -896,3 +897,19 @@ flowchart LR
 - `POST academic-years/:id/next` and `PATCH promotions/:id/groups` are idempotency-key routes: a double click must not write twice.
 
 **Learning (2026-11-11, Epic 69 close).** Every year-scoped write is now guarded: `YEAR_SCOPED_WRITES` has 21 entries, none can be unwired, and the registry test also checks the listed service really calls `assertYearOpen`. `Program` was listed by mistake (no `academic_year_id`, D2) and was removed. Report card notes have no year column, so their guard reads the year from the target exam or final result. A student whose latest ACTIVE enrollment is in a just-closed year, with no next-year enrollment, cannot be recorded as leaving until the year is reopened: promote before you close.
+
+## Parallel classes and programs in the routine
+
+```mermaid
+flowchart LR
+    Cell["section + weekday + period"] --> A[routine_slot: Islam]
+    Cell --> B[routine_slot: Hinduism]
+    Cell --> C[routine_slot: hidden program subject]
+    C --> S["subjects.program_id"] --> P[programs]
+```
+
+- A second slot in a filled period is accepted only when the request says `parallel: true` and the subject differs. Teachers and rooms still clash.
+- A program is scheduled through a hidden subject (`subjects.program_id`, no foreign key: deleting a program unlinks it in the service). It is never attached to a class, so exams and results do not see it. Several sections may attend it together (same teacher, room and period).
+- Lesson records are unique per section, date, period **and subject**.
+- Attendance keeps one register per period; any teacher of that period may take it.
+- A student with a recorded choice sees only that subject of a split period (no choice: all of them), and only programs they are enrolled in (`routines/student-view.ts`).

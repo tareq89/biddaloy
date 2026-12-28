@@ -18,6 +18,7 @@ import {
   programQueryOptions,
   useDeleteProgram,
   useHasPermission,
+  useAllSubjects,
   useProgram,
   useUpdateProgram,
 } from '@biddaloy/ui/hooks';
@@ -36,7 +37,9 @@ import {
 import * as React from 'react';
 import { z } from 'zod';
 
+import { useModuleGate } from '../../../module-gate';
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../../route-loaders';
+import { RoutinesTab } from '../staff/-detail/routines-tab';
 
 import { EnrolDialog } from './-enrol-dialog';
 import { MilestoneEditor } from './-milestone-editor';
@@ -44,7 +47,7 @@ import { ProgramFormDialog } from './-program-form-dialog';
 import { RecordDialog } from './-record-dialog';
 import { StudentsTab } from './-students-tab';
 
-const TAB_IDS = ['milestones', 'students'] as const;
+const TAB_IDS = ['milestones', 'students', 'routine'] as const;
 
 const programDetailSearchSchema = z.object({
   enrol: z.coerce.string().optional().catch(undefined),
@@ -61,7 +64,7 @@ export const Route = createFileRoute('/_staff/programs/$programId')({
       queryClient
         .ensureQueryData(programQueryOptions(params.programId))
         .catch(swallowUnlessOffline),
-      loadRouteNamespaces('programs', 'common'),
+      loadRouteNamespaces('programs', 'common', 'routines'),
     ]),
   pendingComponent: ProgramDetailPending,
   component: ProgramDetailPage,
@@ -131,7 +134,7 @@ function ProgramDetailPage() {
           {t('detail.archiveError')}
         </p>
       )}
-      <DetailShell
+      <ModuleAwareShell
         name={program.name}
         statusBadge={
           <StatusBadge
@@ -233,6 +236,11 @@ function ProgramDetailPage() {
               />
             ),
           },
+          {
+            id: 'routine',
+            label: t('detail.tabs.routine'),
+            content: <ProgramRoutine programId={program.id} />,
+          },
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -294,4 +302,37 @@ function ProgramDetailPage() {
 function ProgramDetailPending() {
   const { t } = useTranslation('nav');
   return <RoutePending variant="detail" label={t('routePending.label', { ns: 'nav' })} />;
+}
+
+/** Drops the Routine tab when the routines module is off. Mounted only once the program has
+ * loaded: asking for the school profile from the page's own error states never settles. */
+function ModuleAwareShell(props: React.ComponentProps<typeof DetailShell>) {
+  const moduleOn = useModuleGate();
+  if (moduleOn('routines')) return <DetailShell {...props} />;
+  const tabs = props.tabs?.filter((tab) => tab.id !== 'routine') ?? [];
+  const activeTab =
+    props.activeTab === 'routine' ? 'milestones' : (props.activeTab ?? 'milestones');
+  return <DetailShell {...props} tabs={tabs} activeTab={activeTab} />;
+}
+
+/** Every period of the current routine that holds this program. */
+function ProgramRoutine({ programId }: { programId: string }) {
+  const { t } = useTranslation('programs');
+  const subjects = useAllSubjects({}, { includePrograms: true });
+  if (subjects.isPending) return <Skeleton className="h-40 w-full" />;
+  if (subjects.isError) {
+    return (
+      <ErrorState
+        message={t('detail.routineError')}
+        retryLabel={t('detail.routineRetry')}
+        onRetry={() => void subjects.refetch()}
+      />
+    );
+  }
+  const subject = subjects.data?.find((row) => row.program_id === programId);
+  return subject ? (
+    <RoutinesTab subjectId={subject.id} />
+  ) : (
+    <p className="text-text-secondary">{t('detail.notInRoutine')}</p>
+  );
 }

@@ -25,8 +25,9 @@
  * `overridden_by`, `committed_by`, `approved_by`, `created_by`) hold the
  * user's email, not a raw uuid. A version-1 file would fail on every such
  * row, so it is refused up front. Pre-launch, no migration path is kept.
+ * 3: routine-slot and lesson-delivery keys include the subject.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface WorkbookMeta {
   schema_version: number;

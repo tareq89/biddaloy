@@ -58,7 +58,7 @@ export function FillAssistDialog({
   const periodLookup = usePeriodSlotLookup();
   const greedyFill = useGreedyFill(routineId);
   const createSlot = useCreateRoutineSlot(routineId);
-  const subjectsQuery = useAllSubjects();
+  const subjectsQuery = useAllSubjects({}, { includePrograms: true });
   const teachersQuery = useAllTeachers();
 
   const [proposals, setProposals] = React.useState<ProposedSlot[] | null>(null);

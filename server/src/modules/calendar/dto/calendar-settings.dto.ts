@@ -20,6 +20,9 @@ export class CalendarSettingsResponseDto {
   @ApiProperty({ minimum: 0, maximum: 6 }) firstDayOfWeek: number;
   @ApiProperty({ type: Number, isArray: true }) weeklyOffDays: number[];
   @ApiProperty() timezone: string;
+  /** `routine.teacherNameDisplay`: here because teachers cannot read school settings. */
+  @ApiPropertyOptional({ enum: ['FULL', 'SHORT'] })
+  teacherNameDisplay?: 'FULL' | 'SHORT';
   @ApiPropertyOptional({ type: CurrentAcademicYearDto, nullable: true })
   currentAcademicYear: CurrentAcademicYearDto | null;
 }

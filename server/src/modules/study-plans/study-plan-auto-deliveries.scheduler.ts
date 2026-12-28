@@ -1,3 +1,4 @@
+import { withoutExtraClassPeriods } from './lesson-period-lock';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -127,13 +128,13 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
   }
 
   async writeAutoRows(tenantId: string, from: string, to: string): Promise<number> {
-    // key = section|period|date; CANCELLED is added first so it wins over ON_LEAVE.
+    // key = section|period|subject|date; CANCELLED is added first so it wins over ON_LEAVE.
     const rows = new Map<string, AutoRow>();
     const add = (
       r: { section_id: string; subject_id: string; period_slot_id: string; date: string },
       reason: LessonDeliveryReason,
     ) => {
-      const k = `${r.section_id}|${r.period_slot_id}|${r.date}`;
+      const k = `${r.section_id}|${r.period_slot_id}|${r.subject_id}|${r.date}`;
       if (!rows.has(k)) {
         rows.set(k, {
           section_id: r.section_id,
@@ -218,25 +219,29 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
     }
     if (planned.length === 0) return 0;
 
-    await this.deliveryRepo
-      .createQueryBuilder()
-      .insert()
-      .into(LessonDelivery)
-      .values(
-        planned.map((r) => ({
-          tenant_id: tenantId,
-          section_id: r.section_id,
-          subject_id: r.subject_id,
-          period_slot_id: r.period_slot_id,
-          date: r.date,
-          status: LessonDeliveryStatus.NOT_TAUGHT,
-          reason: r.reason,
-          auto: true,
-          recorded_by_user_id: null,
-        })),
-      )
-      .orIgnore()
-      .execute();
-    return planned.length;
+    return this.deliveryRepo.manager.transaction(async (m) => {
+      const free = await withoutExtraClassPeriods(m, tenantId, planned);
+      if (free.length === 0) return 0;
+      await m
+        .createQueryBuilder()
+        .insert()
+        .into(LessonDelivery)
+        .values(
+          free.map((r) => ({
+            tenant_id: tenantId,
+            section_id: r.section_id,
+            subject_id: r.subject_id,
+            period_slot_id: r.period_slot_id,
+            date: r.date,
+            status: LessonDeliveryStatus.NOT_TAUGHT,
+            reason: r.reason,
+            auto: true,
+            recorded_by_user_id: null,
+          })),
+        )
+        .orIgnore()
+        .execute();
+      return free.length;
+    });
   }
 }

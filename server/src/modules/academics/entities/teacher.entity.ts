@@ -58,6 +58,10 @@ export class Teacher {
    * is `teacher_class_sections.subject_id`. Kept because the existing
    * values cannot be mapped reliably; do not add new reads of this field.
    */
+  /** Admin override of the initials shown in the routine; null = generated. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  short_name: string | null;
+
   @Column({ type: 'varchar', length: 100, nullable: true })
   subject_specialization: string | null;
 

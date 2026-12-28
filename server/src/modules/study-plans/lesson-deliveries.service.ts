@@ -1,3 +1,4 @@
+import { lockLessonPeriods, withoutExtraClassPeriods } from './lesson-period-lock';
 import {
   BadRequestException,
   ConflictException,
@@ -108,13 +109,15 @@ export class LessonDeliveriesService {
     });
   }
 
-  private async existing(tenantId: string, k: Key, m?: EntityManager) {
+  /** `subject_id` omitted = any subject's record in that period. */
+  private async existing(tenantId: string, k: Key, m?: EntityManager, subjectId?: string) {
     return (m ? m.getRepository(LessonDelivery) : this.repo).findOne({
       where: {
         tenant_id: tenantId,
         section_id: k.section_id,
         date: k.date,
         period_slot_id: k.period_slot_id,
+        ...(subjectId ? { subject_id: subjectId } : {}),
       },
     });
   }
@@ -245,11 +248,15 @@ export class LessonDeliveriesService {
     if (dto.date > today)
       throw bad('LESSON_DELIVERY_FUTURE_DATE', 'You cannot record a future date.');
 
-    const occ = (await this.resolveSection(tenantId, dto.section_id, dto.date)).find(
+    const periods = await this.resolveSection(tenantId, dto.section_id, dto.date);
+    const scheduled = new Set(
+      periods.filter((o) => o.period_slot_id === dto.period_slot_id).map((o) => o.subject_id),
+    );
+    const occ = periods.find(
       (o) =>
         o.period_slot_id === dto.period_slot_id && o.subject_id === dto.subject_id && !o.cancelled,
     );
-    const prior = await this.existing(tenantId, dto);
+    const prior = await this.existing(tenantId, dto, undefined, dto.subject_id);
     if (!occ && !(prior?.is_extra && prior.subject_id === dto.subject_id)) throw notScheduled();
 
     await this.assertSubject(tenantId, dto.subject_id);
@@ -257,9 +264,23 @@ export class LessonDeliveriesService {
     this.assertWindow(caller, dto.date, today);
 
     return this.repo.manager.transaction(async (m) => {
-      const before = await this.existing(tenantId, dto, m);
-      // The conflict key has no subject: never let a PUT retarget another subject's row.
-      if (before && before.subject_id !== dto.subject_id) {
+      await lockLessonPeriods(m, tenantId, [dto]);
+      const rows = await m.getRepository(LessonDelivery).find({
+        where: {
+          tenant_id: tenantId,
+          section_id: dto.section_id,
+          date: dto.date,
+          period_slot_id: dto.period_slot_id,
+        },
+      });
+      const before = rows.find((r) => r.subject_id === dto.subject_id) ?? null;
+      // Another subject's row is fine only as a parallel class of this period.
+      if (
+        !before &&
+        rows.some(
+          (r) => r.subject_id !== dto.subject_id && (r.is_extra || !scheduled.has(r.subject_id)),
+        )
+      ) {
         throw new ConflictException(
           code(
             'That period already has a record for another subject.',
@@ -290,7 +311,7 @@ export class LessonDeliveriesService {
         })
         .orUpdate(
           ['status', 'reason', 'note', 'auto', 'recorded_by_user_id', 'updated_at'],
-          ['tenant_id', 'section_id', 'date', 'period_slot_id'],
+          ['tenant_id', 'section_id', 'date', 'period_slot_id', 'subject_id'],
           // A row another subject wrote after the check above (an extra, D40) is never overwritten.
           { overwriteCondition: { where: 'lesson_deliveries.subject_id = EXCLUDED.subject_id' } },
         )
@@ -305,7 +326,7 @@ export class LessonDeliveriesService {
         );
       }
       const row = m.getRepository(LessonDelivery).create(res.raw[0] as Partial<LessonDelivery>);
-      const fresh = (await this.existing(tenantId, dto, m)) ?? row;
+      const fresh = (await this.existing(tenantId, dto, m, dto.subject_id)) ?? row;
       await this.auditRow(
         caller,
         fresh.id,
@@ -364,6 +385,12 @@ export class LessonDeliveriesService {
     }
 
     return this.repo.manager.transaction(async (m) => {
+      await lockLessonPeriods(m, tenantId, [dto]);
+      if (await this.existing(tenantId, dto, m)) {
+        throw new ConflictException(
+          code('That period already has a record.', 'LESSON_DELIVERY_SLOT_TAKEN'),
+        );
+      }
       let row: LessonDelivery;
       try {
         row = await m.getRepository(LessonDelivery).save(
@@ -428,21 +455,26 @@ export class LessonDeliveriesService {
       [...new Set(periods.map((p) => p.section_id))],
       today,
     );
-    const taken = new Set(rows.map((r) => `${r.section_id}|${r.period_slot_id}`));
+    const taken = new Set(rows.map((r) => `${r.section_id}|${r.period_slot_id}|${r.subject_id}`));
     const todo: ResolvedSlot[] = [];
     for (const p of periods) {
-      if (p.cancelled || taken.has(`${p.section_id}|${p.period_slot_id}`)) continue;
+      if (p.cancelled || taken.has(`${p.section_id}|${p.period_slot_id}|${p.subject_id}`)) continue;
       if (await this.plans.currentPlanFor(tenantId, p.section_id, p.subject_id, today))
         todo.push(p);
     }
     const created = await this.repo.manager.transaction(async (m) => {
-      if (!todo.length) return [] as LessonDelivery[];
+      const free = await withoutExtraClassPeriods(
+        m,
+        tenantId,
+        todo.map((p) => ({ ...p, date: today })),
+      );
+      if (!free.length) return [] as LessonDelivery[];
       const res = await m
         .createQueryBuilder()
         .insert()
         .into(LessonDelivery)
         .values(
-          todo.map((p) => ({
+          free.map((p) => ({
             tenant_id: tenantId,
             section_id: p.section_id,
             subject_id: p.subject_id,
@@ -492,7 +524,9 @@ export class LessonDeliveriesService {
         : [],
       this.slotRepo.find({ where: { tenant_id: tenantId } }),
     ]);
-    const rowAt = new Map(rows.map((r) => [`${r.section_id}|${r.period_slot_id}`, r]));
+    const rowAt = new Map(
+      rows.map((r) => [`${r.section_id}|${r.period_slot_id}|${r.subject_id}`, r]),
+    );
     const sectionName = new Map(
       sections.map((s) => [s.id, `${s.class?.name ?? ''} ${s.section_name}`.trim()]),
     );
@@ -536,7 +570,7 @@ export class LessonDeliveriesService {
             lesson = { id: l.id, number: idx + 1, title: l.title, part, of: l.periods };
           }
         }
-        const row = rowAt.get(`${p.section_id}|${p.period_slot_id}`);
+        const row = rowAt.get(`${p.section_id}|${p.period_slot_id}|${p.subject_id}`);
         const slot = slotAt.get(p.period_slot_id);
         return {
           section: { id: p.section_id, name: sectionName.get(p.section_id) ?? '' },

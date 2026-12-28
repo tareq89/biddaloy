@@ -57,6 +57,7 @@ import { ReadmitDialog } from './-detail/readmit-dialog';
 import { RecordsTab } from './-detail/records-tab';
 import { RecurringFeesTab } from './-detail/recurring-fees-tab';
 import { ResultsPanel } from './-detail/results-panel';
+import { RoutineTab } from './-detail/routine-tab';
 import { SubjectChoicesPanel } from './-detail/subject-choices-panel';
 import { SendReminderDialog } from './-send-reminder-dialog';
 
@@ -123,6 +124,7 @@ export const Route = createFileRoute('/_staff/students/$studentId')({
       // 'programs' — [34.5.1]'s Programs tab (`-detail/programs-panel.tsx`)
       // reads its copy from that namespace.
       loadRouteNamespaces(
+        'routines',
         'students',
         'common',
         'states',
@@ -182,6 +184,7 @@ const TAB_IDS = [
   'homework',
   'subject-choices',
   'programs',
+  'routine',
   'performance',
   'fees',
   'fines',
@@ -339,6 +342,12 @@ function StudentDetailPage() {
           // feature even though it's mounted on student detail.
           label: t('detail.tabs.fourthSubject', { ns: 'exams' }),
           content: <SubjectChoicesPanel studentId={studentId} />,
+        },
+        {
+          id: 'routine',
+          module: 'routines',
+          label: t('detail.tabs.routine', { ns: 'routines' }),
+          content: <RoutineTab studentId={studentId} />,
         },
         {
           id: 'programs',

@@ -301,3 +301,7 @@ People without permission do not have **Routine review** in their left menu.
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## Split periods, programs and short names
+
+A period with several classes lists each one separately. Teacher names follow the routine setting (full or short).

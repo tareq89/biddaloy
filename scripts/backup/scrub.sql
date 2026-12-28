@@ -79,6 +79,8 @@ UPDATE students SET
   card_no = NULL;
 
 UPDATE staff_profiles SET card_no = NULL;
+-- Initials of the real name.
+UPDATE teachers SET short_name = NULL;
 
 UPDATE admission_applicants a SET guardian_phone = '+88017' || lpad(n.rn::text, 8, '0')
 FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM admission_applicants) n

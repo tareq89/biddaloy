@@ -42,6 +42,15 @@ export interface RoutineGridCell {
   hasWarning: boolean;
   /** Another screen asked for this period to be changed. */
   flagged?: boolean;
+  /** Every class of the period when it holds more than one (the fields above
+   * repeat the first). */
+  parts?: RoutineGridPart[] | undefined;
+}
+
+export interface RoutineGridPart {
+  subjectLabel: string;
+  teacherLabels: string[];
+  recurrence?: RoutineGridCell['recurrence'] | undefined;
 }
 
 export interface RoutineGridProps {
@@ -244,6 +253,10 @@ export function RoutineGrid({
                                 subject: cell.subjectLabel,
                                 teachers: cell.teacherLabels.join(', '),
                               }) +
+                              (cell.parts ?? [])
+                                .slice(1)
+                                .map((p) => `; ${p.subjectLabel}, ${p.teacherLabels.join(', ')}`)
+                                .join('') +
                               (cell.recurrence === 'WEEKLY'
                                 ? ''
                                 : ` — ${t(`grid.recurrence.${cell.recurrence}`)}`)
@@ -273,7 +286,27 @@ export function RoutineGrid({
                           cell?.flagged && 'ring-2 ring-primary ring-offset-2',
                         )}
                       >
-                        {cell ? (
+                        {cell?.parts ? (
+                          <span className="flex w-full divide-x divide-border-functional">
+                            {cell.parts.map((part, index) => (
+                              <span
+                                key={index}
+                                className="flex min-w-24 flex-1 flex-col gap-0.5 px-2 first:ps-0 last:pe-0"
+                                title={`${part.subjectLabel} — ${part.teacherLabels.join(', ')}`}
+                              >
+                                <span className="font-medium">{part.subjectLabel}</span>
+                                <span className="text-caption text-text-secondary">
+                                  {part.teacherLabels.join(', ')}
+                                </span>
+                                {part.recurrence && part.recurrence !== 'WEEKLY' && (
+                                  <span className="text-caption">
+                                    {t(`grid.recurrence.${part.recurrence}`)}
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </span>
+                        ) : cell ? (
                           <>
                             <span className="flex items-center gap-1 font-medium">
                               {cell.hasWarning && !cell.hasViolation && (

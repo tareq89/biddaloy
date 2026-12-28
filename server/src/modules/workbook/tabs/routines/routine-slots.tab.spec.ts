@@ -123,6 +123,7 @@ describe('routineSlotsTab shape', () => {
       'period_slot',
       'weekday',
       'valid_from',
+      'subject',
     ]);
   });
 });

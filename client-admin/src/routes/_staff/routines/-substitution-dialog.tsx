@@ -42,7 +42,7 @@ import {
   useRoutines,
   useRoutineSlots,
   useSectionLookup,
-  useSubjects,
+  useAllSubjects,
   useTeachers,
   type RoutineSlotWithWarnings,
 } from '@biddaloy/ui/hooks';
@@ -116,7 +116,7 @@ export function SubstitutionDialog({ open, onOpenChange, onDone }: SubstitutionD
   const { routine, slots, slotsById } = useCurrentRoutineSlots();
   const sectionLookup = useSectionLookup();
   const periodLookup = usePeriodSlotLookup();
-  const subjectsQuery = useSubjects({});
+  const subjectsQuery = useAllSubjects({}, { includePrograms: true });
   const teachersQuery = useTeachers({});
 
   const sectionLabel = (id: string) => {
@@ -282,7 +282,7 @@ export function SubstitutionDialog({ open, onOpenChange, onDone }: SubstitutionD
                           : '—',
                         time: period ? formatTime(period.starts_at, config) : '—',
                         subject: subjectName(
-                          subjectsQuery.data?.data.find(
+                          subjectsQuery.data?.find(
                             (subject) => subject.id === entry.slot.subject_id,
                           ),
                           i18n.language,

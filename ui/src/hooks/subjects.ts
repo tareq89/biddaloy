@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import * as React from 'react';
 
 import { apiClient } from '../api/client';
 import type { components } from '../api/schema';
@@ -55,7 +56,14 @@ export function subjectsQueryOptions(filters: SubjectListFilters = {}) {
 }
 
 export function useSubjects(filters: SubjectListFilters = {}) {
-  return useQuery(subjectsQueryOptions(filters));
+  return useQuery({
+    ...subjectsQueryOptions(filters),
+    // A program's hidden routine subject is not a subject anyone can pick.
+    select: React.useCallback(
+      (page: PaginatedSubjects) => ({ ...page, data: page.data.filter((s) => !s.program_id) }),
+      [],
+    ),
+  });
 }
 
 /** [pr-fix #1035] `SUBJECT_FILTER_LIMIT`'s "whole list fits one page"
@@ -80,8 +88,19 @@ export function allSubjectsQueryOptions(filters: SubjectListFilters = {}) {
   });
 }
 
-export function useAllSubjects(filters: SubjectListFilters = {}) {
-  return useQuery(allSubjectsQueryOptions(filters));
+/** A program's hidden routine subject is left out unless a routine screen asks. */
+export function useAllSubjects(
+  filters: SubjectListFilters = {},
+  options: { includePrograms?: boolean } = {},
+) {
+  const includePrograms = options.includePrograms ?? false;
+  return useQuery({
+    ...allSubjectsQueryOptions(filters),
+    select: React.useCallback(
+      (rows: Subject[]) => (includePrograms ? rows : rows.filter((row) => !row.program_id)),
+      [includePrograms],
+    ),
+  });
 }
 
 /** `classId`/`academicYearId`-scoped: which subjects a class offers in a

@@ -1,6 +1,8 @@
+import { Subject } from '../academics/entities/subject.entity';
+import { RoutineSlot } from '../routines/entities/routine-slot.entity';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, Repository, IsNull, MoreThanOrEqual } from 'typeorm';
 import { AuditAction, ProgramEnrollmentStatus } from '@biddaloy/shared';
 import { Program } from './entities/program.entity';
 import { ProgramMilestone } from './entities/program-milestone.entity';
@@ -23,7 +25,9 @@ const NO_CONTEXT: RequestContext = { ip: null, userAgent: null };
  * service only reads `ProgramEnrollment`/`MilestoneAchievement` counts to
  * gate/report deletes. Tenant-scoping and `AuditService.record` call
  * shape cloned from `grading.service.ts`.
- */
+ */ import { localToday } from '../../common/time';
+import { SchoolsService } from '../schools/schools.service';
+
 @Injectable()
 export class ProgramsService {
   constructor(
@@ -38,6 +42,7 @@ export class ProgramsService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly auditService: AuditService,
+    private readonly schoolsService: SchoolsService,
   ) {}
 
   async list(
@@ -178,6 +183,12 @@ export class ProgramsService {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Program);
       await repo.update({ id, tenant_id: tenantId }, changes);
+      // The routine shows the program through its hidden subject.
+      if (changes.name !== undefined) {
+        await manager
+          .getRepository(Subject)
+          .update({ tenant_id: tenantId, program_id: id }, { name_en: changes.name.slice(0, 100) });
+      }
       await this.auditService.record(
         {
           action: AuditAction.UPDATE,
@@ -231,6 +242,33 @@ export class ProgramsService {
     }
 
     await this.dataSource.transaction(async (manager) => {
+      // Waits for, and blocks, a routine save that is putting this program into a period.
+      await manager
+        .getRepository(Program)
+        .findOne({ where: { id, tenant_id: tenantId }, lock: { mode: 'pessimistic_write' } });
+      const subjects = manager.getRepository(Subject);
+      const subject = await subjects.findOne({ where: { tenant_id: tenantId, program_id: id } });
+      // The program's hidden routine subject, if it was ever scheduled.
+      if (subject?.program_id === id) {
+        // Ended periods are history; only current or future ones block the delete.
+        const settings = await this.schoolsService.getResolvedSettings(tenantId);
+        const today = localToday(settings.region?.timezone ?? 'UTC');
+        // A slot with no end date is over once its academic year is.
+        const routine = { academic_year: { end_date: MoreThanOrEqual(today as never) } };
+        const where = { tenant_id: tenantId, subject_id: subject.id };
+        const scheduled = await manager.getRepository(RoutineSlot).count({
+          where: [
+            { ...where, valid_to: IsNull(), routine },
+            { ...where, valid_to: MoreThanOrEqual(today), routine },
+          ],
+        });
+        if (scheduled > 0) {
+          throw new ConflictException('This program is in the routine; remove it from there first');
+        }
+        // Past lesson records and routine slots still name it, so the row is kept, and it keeps
+        // its program link: history stays a program, shown only to who was enrolled.
+        await subjects.softDelete({ id: subject.id, tenant_id: tenantId });
+      }
       await manager.getRepository(Program).delete({ id, tenant_id: tenantId });
       await this.auditService.record(
         {

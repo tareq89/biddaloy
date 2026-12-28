@@ -73,7 +73,11 @@ export function BuilderDayList({
                     period: periodLabel,
                     subject: cell.subjectLabel,
                     teachers: cell.teacherLabels.join(', '),
-                  })
+                  }) +
+                  (cell.parts ?? [])
+                    .slice(1)
+                    .map((p) => `; ${p.subjectLabel}, ${p.teacherLabels.join(', ')}`)
+                    .join('')
                 : tCommon('routine.cellLabelEmpty', {
                     weekday: weekdayLabels[selected],
                     period: periodLabel,
@@ -110,6 +114,17 @@ export function BuilderDayList({
                           <span className="block text-caption">
                             {cell.teacherLabels.join(', ')}
                           </span>
+                          {(cell.parts ?? []).slice(1).map((part, index) => (
+                            <span
+                              key={index}
+                              className="mt-1 block border-t border-border-subtle pt-1"
+                            >
+                              <span className="block font-medium">{part.subjectLabel}</span>
+                              <span className="block text-caption">
+                                {part.teacherLabels.join(', ')}
+                              </span>
+                            </span>
+                          ))}
                         </>
                       ) : (
                         <span className="flex items-center gap-1">

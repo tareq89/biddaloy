@@ -146,6 +146,9 @@ function overlayRoutineSettings(stored: unknown): RoutineSettings {
   if (isPositiveInteger(stored.maxConsecutivePeriods)) {
     result.maxConsecutivePeriods = stored.maxConsecutivePeriods;
   }
+  if (stored.teacherNameDisplay === 'FULL' || stored.teacherNameDisplay === 'SHORT') {
+    result.teacherNameDisplay = stored.teacherNameDisplay;
+  }
   if (isPlainObject(stored.subjectPeriodsPerWeek)) {
     const entries = Object.entries(stored.subjectPeriodsPerWeek).filter(([, value]) =>
       isPositiveInteger(value),

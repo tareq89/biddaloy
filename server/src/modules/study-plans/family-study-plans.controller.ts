@@ -241,11 +241,19 @@ export class FamilyStudyPlansController {
     }
 
     // Section id comes from the tenant-scoped student row (same source as /study-plans); the resolver applies PUBLISHED-only for family callers.
-    const slots = await this.resolver.resolveRoutine(
+    const inSection = await this.resolver.resolveRoutine(
       { section_id: section.id, from: date, to: date },
       tenant.id,
       { role: tenant.role, userId: user.sub },
     );
+    const slots = inSection.length
+      ? await this.resolver.forStudent(
+          inSection,
+          tenant.id,
+          studentId,
+          section.class.academic_year_id,
+        )
+      : [];
     if (!slots.length) return [];
 
     const [periodSlots, deliveries] = await Promise.all([
