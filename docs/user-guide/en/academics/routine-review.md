@@ -42,7 +42,7 @@ keywords:
   [routine, review, publish, draft, change request, copy, academic year, copy year]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -55,7 +55,7 @@ Send the arranged routine for review so teachers can look at it, then publish it
 
 This page works on the current academic year's **routine**. A routine has three states:
 
-| State         | Who can see it (as the page says)     | Can it go back?            |
+| State         | Who can see it                        | Can it go back?            |
 | ------------- | ------------------------------------- | -------------------------- |
 | **Draft**     | Only the people who build the routine | —                          |
 | **In review** | Teachers, each their own periods      | Yes, **Withdraw to draft** |
@@ -94,15 +94,15 @@ This page works on the current academic year's **routine**. A routine has three 
 
 1. Press **Academics → Routine review** in the left menu.
 
-   → **Routine review** at the top, with the state next to it (for example **Draft**). The facts: **Academic year**, **Periods**, **Who can see it**. Below is the **All periods** list.
+   → **Routine review** at the top, with the state next to it (for example **Draft**). The facts: **Academic year**, **Periods**. Below are the **All periods** grids.
 
 ![Routine review page, Published state, the facts and the Copy to another year button](img/routine-review-01.png)
 
-2. Look through the **All periods** list to check that every section is filled ([See the list of all periods](#task-list)).
+2. Look through the **All periods** grids and check every section is filled ([See all periods](#task-list)).
 
 3. At the top, press **Submit for review**.
 
-   → The **Updated** message appears. The state becomes **In review**, and **Who can see it** says "Teachers, each their own periods". Teachers now see their own periods on the [My routine](my-routine.md) page. Students and guardians still do not.
+   → The **Updated** message appears. The state becomes **In review**. Teachers now see their own periods on the [My routine](my-routine.md) page. Students and guardians still do not.
 
 4. Ask the teachers to look. If it is right, press **Publish** at the top.
 
@@ -110,7 +110,7 @@ This page works on the current academic year's **routine**. A routine has three 
 
 5. In the dialog, press **Publish**.
 
-   → The **Published** message appears. The state becomes **Published**, and **Who can see it** says "Teachers, students and guardians". The **Change requests** section appears on the page.
+   → The **Published** message appears. The state becomes **Published**. The **Change requests** section appears on the page.
 
 | You press   | What happens                                                                                                             | Saved? |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------ |
@@ -144,25 +144,25 @@ While the routine is **In review**, press **Withdraw to draft** at the top.
 
 → The **Updated** message appears and the state becomes **Draft**. Teachers no longer see periods in My routine. The periods are not deleted. A published routine does not have this button.
 
-### See the list of all periods <a href="#task-list" id="task-list"></a>
+### See all periods <a href="#task-list" id="task-list"></a>
 
-The Admin sees the **All periods** list (the Academic coordinator sees it too, read-only): **Class and section**, **Day**, **Period**, **Time**, **Subject**, **Teacher**. The list is sorted by class and section, then day, then period; it shows 25 on a page.
+**All periods** shows one grid for each section: days down the side (starting on Saturday), periods across the top, and in each cell the subject and teacher. A published routine shows every period to everyone who can open this page.
 
-1. On the right, pick one section from the **Class and section** field.
+1. Narrow the grids with **Class and section**, **Filter by teacher** or **Filter by subject**. Several teachers or subjects can be picked; a teacher and a subject together show only periods that match both.
 
-   → Only that section's periods. To see everything again, pick **All sections**.
+   → Only that section's periods. To see everything again, pick **All sections** and clear any picked teachers and subjects. A period that has not started yet shows **From {date}**.
 
 If there is nothing, it shows **No periods yet** and an **Open class routine** button.
 
 ### Teacher: ask for a change <a href="#task-request" id="task-request"></a>
 
-On this page a teacher sees only **My periods** ("Your weekly periods."). Once the routine is published, they can object to one of their own periods.
+Once the routine is published, a teacher sees every period and can object to one of their own. While it is in review, a teacher sees only **My periods**.
 
 1. Press **Academics → Routine review** in the left menu. (On a phone, open the menu and go to the same place.)
 
-   → The **My periods** list. If the routine is not published yet, a note at the top says: **Change requests can only be raised once the routine is published.**
+   → The routine grids. If the routine is not published yet, a note at the top says: **Change requests can only be raised once the routine is published.**
 
-2. At the end of the row of the period you want to talk about, press **Request a change**.
+2. Press your own period in the grid.
 
    → The **Request a change** dialog opens, with day · period · subject at the top.
 
@@ -217,7 +217,7 @@ Instead of arranging the new academic year's routine from nothing, copy this yea
 
 1. At the top, press **Copy to another year**.
 
-   → A dialog of the same name opens: "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted."
+   → A dialog of the same name opens: "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted. Periods on a weekly off-day are left out too."
 
 2. From **Copy to**, pick the year. (The current year is not in the list.)
 
@@ -236,31 +236,31 @@ A year that already has a routine cannot be copied into; **Could not copy — tr
 
 ## Problems and fixes <a href="#trouble" id="trouble"></a>
 
-| What you see                                                             | What to do                                                                                                                                                                | Who can help   |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| **No routine yet**                                                       | The current academic year's routine has not been created. The Admin presses **Create routine**; a new **Draft** routine is made. | Admin          |
-| **No periods for you**                                                   | Your account has no teacher profile. If you are a teacher, ask the Admin to give you a [teacher profile](../people/staff.md#task-teacher).                                | Admin          |
-| **My periods** is empty                                                  | You have not been given any period yet, or the routine is a draft. Ask the Admin.                                                                                         | Admin          |
-| **Change requests can only be raised once the routine is published.**    | Come back after the routine is published.                                                                                                                                 | Admin          |
-| **Could not load the routine. Check your connection and try again.**     | Check your internet and press **Try again**.                                                                                                                              | —              |
-| **Could not update — try again.**                                        | Reload the page; someone else may have changed the state in the meantime. Then try again.                                                                                 | Admin          |
-| **Could not publish — try again.**                                       | Reload and check whether the state is **In review**. If it is, press **Publish** again.                                                                                   | Admin          |
-| **Could not send — try again.**                                          | Check your internet and press **Send** again. What you wrote stays in the field.                                                                                          | Admin          |
-| **Could not load change requests. Check your connection and try again.** | Reload the page.                                                                                                                                                          | Admin          |
-| **Could not resolve — try again.**                                       | Reload; someone else may have resolved it already.                                                                                                                        | Admin          |
-| **Could not copy — try again.**                                          | Check whether the year you picked already has a routine. If it does, the copy will not work.                                                                              | Admin, support |
+| What you see                                                             | What to do                                                                                                                                 | Who can help   |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| **No routine yet**                                                       | The current academic year's routine has not been created. The Admin presses **Create routine**; a new **Draft** routine is made.           | Admin          |
+| **No periods for you**                                                   | Your account has no teacher profile. If you are a teacher, ask the Admin to give you a [teacher profile](../people/staff.md#task-teacher). | Admin          |
+| **My periods** is empty                                                  | You have not been given any period yet, or the routine is a draft. Ask the Admin.                                                          | Admin          |
+| **Change requests can only be raised once the routine is published.**    | Come back after the routine is published.                                                                                                  | Admin          |
+| **Could not load the routine. Check your connection and try again.**     | Check your internet and press **Try again**.                                                                                               | —              |
+| **Could not update — try again.**                                        | Reload the page; someone else may have changed the state in the meantime. Then try again.                                                  | Admin          |
+| **Could not publish — try again.**                                       | Reload and check whether the state is **In review**. If it is, press **Publish** again.                                                    | Admin          |
+| **Could not send — try again.**                                          | Check your internet and press **Send** again. What you wrote stays in the field.                                                           | Admin          |
+| **Could not load change requests. Check your connection and try again.** | Reload the page.                                                                                                                           | Admin          |
+| **Could not resolve — try again.**                                       | Reload; someone else may have resolved it already.                                                                                         | Admin          |
+| **Could not copy — try again.**                                          | Check whether the year you picked already has a routine. If it does, the copy will not work.                                               | Admin, support |
 
 ---
 
 ## Who can do what <a href="#roles" id="roles"></a>
 
-| Role                                                | What they see on this page                                                                          | Send for review, publish, copy, handle requests | Send a change request                            |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| Admin                                               | All periods of all sections                                                                         | Yes                                             | No (they can change it themselves)               |
-| Teacher                                             | Only their own periods                                                                              | No                                              | Yes, once the routine is published               |
-| Academic coordinator                                | All periods of all sections, read-only, once the routine is in review or published; while it is a draft, **The routine is still a draft** | No                                              | No                                               |
-| Office staff, Exam controller                       | Their own periods if they have a teacher profile; otherwise **No periods for you**                  | No                                              | No                                               |
-| Accountant, Committee member                        | Do not see the page                                                                                 | No                                              | No                                               |
+| Role                          | What they see on this page                                                                                                                | Send for review, publish, copy, handle requests | Send a change request              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| Admin                         | All periods of all sections                                                                                                               | Yes                                             | No (they can change it themselves) |
+| Teacher                       | All periods once published; only their own while in review                                                                                | No                                              | Yes, once the routine is published |
+| Academic coordinator          | All periods of all sections, read-only, once the routine is in review or published; while it is a draft, **The routine is still a draft** | No                                              | No                                 |
+| Office staff, Exam controller | All periods once published; their own while in review, if they have a teacher profile                                                     | No                                              | No                                 |
+| Accountant, Committee member  | Do not see the page                                                                                                                       | No                                              | No                                 |
 
 People without permission do not have **Routine review** in their left menu.
 
@@ -271,10 +271,10 @@ People without permission do not have **Routine review** in their left menu.
 <details>
 <summary><strong>Parts of the page</strong> — as the Admin sees it</summary>
 
-1. **Routine review** — the title, the state, and **Academic year**, **Periods**, **Open requests**, **Who can see it**.
+1. **Routine review** — the title, the state, and **Academic year**, **Periods**, **Open requests**.
 2. The buttons at the top — **Copy to another year**, and, depending on the state, **Submit for review**, or **Withdraw to draft** and **Publish**.
 3. **Change requests** — only on a published routine.
-4. **All periods** — the list, with the **Class and section** filter.
+4. **All periods** — one grid per section, with section, teacher and subject filters. A back button at the top takes the Admin to **Class routine** and everyone else to **My routine**.
 
 ![the Admin's page on a published routine, the four parts](img/routine-review-03.png)
 

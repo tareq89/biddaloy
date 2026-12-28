@@ -51,7 +51,9 @@ describe('RoutineGrid', () => {
     expect(screen.getByText('Tue')).toBeTruthy();
     expect(screen.queryByText('Wed')).toBeNull();
     // Break row: name plus the formatted time range.
-    expect(screen.getByText('Tiffin · 8:40 AM – 9:00 AM')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /Tiffin\s*8:40 AM – 9:00 AM/ })).toBeTruthy();
+    // Days run down the side, periods across the top.
+    expect(screen.getByRole('rowheader', { name: 'Sun' })).toBeTruthy();
   });
 
   it('renders a filled cell with subject, teachers and non-weekly recurrence badge', async () => {
@@ -137,7 +139,7 @@ describe('RoutineGrid', () => {
     expect(onActivateCell).toHaveBeenCalledWith(0, 'p1');
   });
 
-  it('ArrowRight then Enter moves focus onto the next weekday', async () => {
+  it('ArrowDown then Enter moves focus onto the next weekday', async () => {
     const onActivateCell = vi.fn();
     await renderInEnglish(
       <RoutineGrid
@@ -150,7 +152,7 @@ describe('RoutineGrid', () => {
       />,
     );
     const table = screen.getByRole('table');
-    fireEvent.keyDown(table, { key: 'ArrowRight' });
+    fireEvent.keyDown(table, { key: 'ArrowDown' });
     fireEvent.keyDown(table, { key: 'Enter' });
     expect(onActivateCell).toHaveBeenCalledWith(1, 'p1');
   });

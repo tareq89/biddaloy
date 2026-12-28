@@ -118,6 +118,7 @@ function buildService(overrides: {
     subjectRepo,
     tcsRepo,
     dataSource,
+    { getResolvedSettings: vi.fn(async () => ({})) } as any,
   );
   return { service, routineRepo, slotRepo, slotTeacherRepo, savedSlots, savedTeachers };
 }
@@ -311,5 +312,48 @@ describe('CopyRoutineService [21.6.1] D19', () => {
       new Set(['section-tgt-morning', 'section-tgt-day']),
     );
     expect(bySlotSection.size).toBe(2);
+  });
+});
+
+describe('CopyRoutineService weekly off-days', () => {
+  const copy = async (weekday: number) => {
+    const ctx = buildService({
+      sourceSlots: [
+        {
+          id: 'slot',
+          section_id: 'section-old',
+          period_slot_id: 'period-1',
+          subject_id: 'subject-1',
+          weekday,
+          valid_from: '2025-02-01',
+          valid_to: null,
+        },
+      ],
+      sourceSections: [{ id: 'section-old', class_id: 'class-old', section_name: 'A' }],
+      sourceClasses: [{ id: 'class-old', name: 'Six' }],
+      targetClasses: [{ id: 'class-new', name: 'Six' }],
+      targetSections: [{ id: 'section-new', class_id: 'class-new', section_name: 'A' }],
+      subjects: [{ id: 'subject-1', code: 'MATH', deleted_at: null }],
+    });
+    const result = await ctx.service.copyToYear(
+      'routine-1',
+      { target_academic_year_id: 'year-2' },
+      TENANT_ID,
+    );
+    expect(result.unmapped_sections).toEqual([]);
+    expect(result.unmapped_subjects).toEqual([]);
+    return { result, saved: ctx.savedSlots };
+  };
+
+  it('leaves a Friday period out and counts it', async () => {
+    const { result, saved } = await copy(5);
+    expect(result.skipped_slot_count).toBe(1);
+    expect(saved).toHaveLength(0);
+  });
+
+  it('copies the same period on a working day', async () => {
+    const { result, saved } = await copy(1);
+    expect(result.skipped_slot_count).toBe(0);
+    expect(saved).toHaveLength(1);
   });
 });

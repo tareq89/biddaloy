@@ -132,7 +132,8 @@
       "thu": "Thu",
       "fri": "Fri",
       "sat": "Sat"
-    }
+    },
+    "dayColumn": "Day"
   },
   "builderList": {
     "title": "$t(common:entities.class_one) routine",
@@ -234,7 +235,8 @@
       "TEACHER_OVER_DAILY_LIMIT": "This would put a teacher over their daily period limit.",
       "TEACHER_NOT_ASSIGNED": "This teacher isn't assigned to this subject for this section.",
       "TEACHER_OVER_CONSECUTIVE_LIMIT": "A teacher would teach more periods in a row than the limit.",
-      "unknown": "This breaks one of the routine rules."
+      "unknown": "This breaks one of the routine rules.",
+      "OFF_DAY": "This day is a weekly off-day."
     }
   },
   "workloadPanel": {
@@ -259,7 +261,9 @@
     "confirm_other": "Fill {{formattedCount}} periods",
     "rowWhen": "{{day}} · {{period}}",
     "rowWhat": "{{subject}} · {{teachers}}",
-    "loadError": "Couldn't work out the periods to fill. Close this and try again."
+    "loadError": "Couldn't work out the periods to fill. Close this and try again.",
+    "leftEmpty": "{{formattedCount}} period stays empty: no subject and free $t(common:entities.teacher_one) fit.",
+    "leftEmpty_other": "{{formattedCount}} periods stay empty: no subject and free $t(common:entities.teacher_one) fit."
   },
   "myChangeRequests": {
     "title": "My change requests",
@@ -280,7 +284,6 @@
     "title": "Routine review",
     "noRoutineExplanation": "No routine exists yet for this academic year.",
     "createRoutineAction": "Create routine",
-    "notATeacherExplanation": "Your account isn't linked to a teacher, so there are no periods of yours to show.",
     "emptyExplanation": "No periods have been placed in this routine yet.",
     "error": {
       "message": "Could not load the routine. Check your connection and try again.",
@@ -291,11 +294,6 @@
       "REVIEW": "In review",
       "PUBLISHED": "Published"
     },
-    "banner": {
-      "draft": "Only the people who build the routine",
-      "review": "$t(common:entities.teacher_other), each their own periods",
-      "published": "$t(common:entities.teacher_other), students and guardians"
-    },
     "submitForReviewAction": "Submit for review",
     "withdrawAction": "Withdraw to draft",
     "publishAction": "Publish",
@@ -305,7 +303,7 @@
     "requestChangeAction": "Request a change",
     "requestChangeDisabledExplanation": "Change requests can only be raised once the routine is published.",
     "copyYearDialogTitle": "Copy to another year",
-    "copyYearDialogExplanation": "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted.",
+    "copyYearDialogExplanation": "Every period of this routine is copied into a new draft for the year you pick. Periods whose section or subject doesn't exist in that year are left out and counted. Periods on a weekly off-day are left out too.",
     "copyYearTargetLabel": "Copy to",
     "copyYearCancel": "Cancel",
     "copyYearConfirm": "Copy",
@@ -317,31 +315,27 @@
       "periods": "Periods",
       "periodsValue": "{{count}}",
       "openRequests": "Open requests",
-      "openRequestsValue": "{{count}}",
-      "visibleTo": "Who can see it"
+      "openRequestsValue": "{{count}}"
     },
     "noRoutineTitle": "No routine yet",
-    "notATeacherTitle": "No periods for you",
     "emptyTitle": "No periods yet",
     "openClassRoutine": "Open class routine",
     "loading": "Loading the routine",
     "slots": {
       "title": "All periods",
       "titleOwn": "My periods",
-      "subtitle": "Every section's weekly periods, by day and time.",
+      "subtitle": "Every section's week, by day and period.",
       "subtitleOwn": "Your weekly periods.",
-      "caption": "Periods of the routine",
       "sectionFilter": "$t(common:entities.class_one) and section",
       "allSections": "All sections",
-      "sectionColumn": "$t(common:entities.class_one) and section",
-      "dayColumn": "Day",
-      "periodColumn": "Period",
-      "timeColumn": "Time",
-      "subjectColumn": "Subject",
-      "teachersColumn": "$t(common:entities.teacher_one)",
-      "timeRange": "{{start}} – {{end}}",
-      "sectionName": "{{className}} – {{sectionName}}"
-    }
+      "sectionName": "{{className}} – {{sectionName}}",
+      "teacherFilter": "Filter by $t(common:entities.teacher_one)",
+      "subjectFilter": "Filter by subject",
+      "noMatch": "No periods match this filter.",
+      "startsOn": "From {{date}}"
+    },
+    "backAction": "Back to class routine",
+    "backToMineAction": "Back to my routine"
   },
   "changeRequestDialog": {
     "title": "Request a change",
@@ -455,7 +449,8 @@
     "subtitle": "Your periods today and over the next 6 days.",
     "notATeacherTitle": "No routine for you",
     "noRoutineTitle": "No routine published yet",
-    "openClassRoutine": "See class routines"
+    "openClassRoutine": "See class routines",
+    "weekTitle": "My week"
   },
   "substitutionDialog": {
     "title": "Record a substitute teacher",

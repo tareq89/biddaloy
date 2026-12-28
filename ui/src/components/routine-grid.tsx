@@ -1,8 +1,8 @@
 /**
- * [21.8.1] The section-week grid: columns are the tenant's working
+ * [21.8.1] The section-week grid: rows are the tenant's working
  * weekdays (`TenantSettings.attendance.weeklyOffDays` filtered out —
- * never a hard-coded Mon-Fri, D18), rows are that section's shift's
- * period slots (`BREAK` rows span every column). No Epic 19.0 marks grid
+ * never a hard-coded Mon-Fri, D18), columns are that section's shift's
+ * period slots (a `BREAK` is one narrow column). No Epic 19.0 marks grid
  * exists yet in this codebase to clone (Epic 19 shipped spine-only) — the
  * keyboard model here is `attendance/-roster-marker.tsx`'s roving-tabIndex
  * pattern extended from one axis to two.
@@ -46,7 +46,7 @@ export interface RoutineGridCell {
 
 export interface RoutineGridProps {
   /** 0 (Sunday) .. 6 (Saturday), already filtered to working days and in
-   * ascending order — this component never re-derives the off-day set. */
+   * the order the school week runs — this component never re-derives the off-day set. */
   weekdays: number[];
   weekdayLabels: Record<number, string>;
   periods: RoutineGridPeriodRow[];
@@ -83,18 +83,19 @@ export function RoutineGrid({
   const config = useRegionConfig();
   const timeRange = (p: RoutineGridPeriodRow) =>
     `${formatTime(p.starts_at, config)} – ${formatTime(p.ends_at, config)}`;
-  const classRows = periods.filter((p) => p.kind === 'CLASS');
-  // [row, col] into classRows/weekdays — a BREAK row is never a focus
+  const classPeriods = periods.filter((p) => p.kind === 'CLASS');
+  // [row, col] into classPeriods/weekdays — a BREAK row is never a focus
   // target, it has no cells of its own.
   const [focused, setFocused] = React.useState<[number, number]>([0, 0]);
   const cellRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
 
+  // [row, col] = [weekday, class period]: days run down, periods across.
   function moveFocus(row: number, col: number) {
-    const clampedRow = Math.max(0, Math.min(classRows.length - 1, row));
-    const clampedCol = Math.max(0, Math.min(weekdays.length - 1, col));
+    const clampedRow = Math.max(0, Math.min(weekdays.length - 1, row));
+    const clampedCol = Math.max(0, Math.min(classPeriods.length - 1, col));
     setFocused([clampedRow, clampedCol]);
-    const period = classRows[clampedRow];
-    const weekday = weekdays[clampedCol];
+    const weekday = weekdays[clampedRow];
+    const period = classPeriods[clampedCol];
     if (period && weekday !== undefined) {
       cellRefs.current.get(routineCellKey(weekday, period.id))?.focus();
     }
@@ -103,8 +104,8 @@ export function RoutineGrid({
   function handleKeyDown(event: React.KeyboardEvent<HTMLTableElement>) {
     if (isTypingTarget(event.target) || disabled) return;
     const [row, col] = focused;
-    const period = classRows[row];
-    const weekday = weekdays[col];
+    const weekday = weekdays[row];
+    const period = classPeriods[col];
     if (!period || weekday === undefined) return;
 
     switch (event.key) {
@@ -130,7 +131,7 @@ export function RoutineGrid({
         return;
       case 'End':
         event.preventDefault();
-        moveFocus(row, weekdays.length - 1);
+        moveFocus(row, classPeriods.length - 1);
         return;
       case 'Enter':
         event.preventDefault();
@@ -168,132 +169,139 @@ export function RoutineGrid({
             <tr>
               <th
                 scope="col"
-                className="h-10 w-52 border-b border-border-subtle px-4 text-start font-medium"
+                className="h-10 border-b border-border-subtle px-4 text-start font-medium"
               >
-                {t('grid.periodColumn')}
+                {t('grid.dayColumn')}
               </th>
-              {weekdays.map((weekday) => (
+              {periods.map((period) => (
                 <th
-                  key={weekday}
+                  key={period.id}
                   scope="col"
-                  className="h-10 border-b border-border-subtle px-2 text-start font-medium"
+                  className={cn(
+                    'border-b border-border-subtle px-2 py-1 text-start font-medium',
+                    period.kind === 'BREAK' && 'w-8 px-1',
+                  )}
                 >
-                  {weekdayLabels[weekday]}
+                  <span className="block">
+                    {period.kind === 'BREAK'
+                      ? (period.name ?? t('grid.breakUnnamed'))
+                      : t('agenda.periodLabel', { sequence: period.sequence })}
+                  </span>
+                  <span
+                    className={cn(
+                      'block text-caption font-normal',
+                      period.kind !== 'BREAK' && 'whitespace-nowrap',
+                    )}
+                  >
+                    {timeRange(period)}
+                  </span>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {periods.map((period) => {
-              if (period.kind === 'BREAK') {
-                return (
-                  <tr key={period.id}>
-                    <td
-                      colSpan={weekdays.length + 1}
-                      className="h-8 border-b border-border-subtle bg-muted px-4 text-caption text-text-secondary"
-                    >
-                      {period.name ?? t('grid.breakUnnamed')} · {timeRange(period)}
-                    </td>
-                  </tr>
-                );
-              }
-              const rowIndex = classRows.findIndex((p) => p.id === period.id);
-              return (
-                <tr key={period.id}>
-                  <th
-                    scope="row"
-                    className="w-52 border-b border-border-subtle px-4 py-2 text-start align-top font-normal"
-                  >
-                    <span className="block font-medium">
-                      {t('agenda.periodLabel', { sequence: period.sequence })}
-                    </span>
-                    <span className="block text-caption whitespace-nowrap text-text-secondary">
-                      {timeRange(period)}
-                    </span>
-                  </th>
-                  {weekdays.map((weekday, colIndex) => {
-                    const key = routineCellKey(weekday, period.id);
-                    const cell = cells[key];
-                    const periodLabel = t('agenda.periodLabel', { sequence: period.sequence });
-                    const weekdayLabel = weekdayLabels[weekday] ?? '';
-                    const isFocusTarget = rowIndex === focused[0] && colIndex === focused[1];
-                    return (
-                      <td key={key} className="border-b border-border-subtle p-1 align-top">
-                        <button
-                          type="button"
-                          ref={(node) => {
-                            if (node) cellRefs.current.set(key, node);
-                            else cellRefs.current.delete(key);
-                          }}
-                          disabled={disabled}
-                          aria-label={
-                            cell
-                              ? t('routine.cellLabel', {
-                                  ns: 'common',
-                                  weekday: weekdayLabel,
-                                  period: periodLabel,
-                                  subject: cell.subjectLabel,
-                                  teachers: cell.teacherLabels.join(', '),
-                                }) +
-                                (cell.recurrence === 'WEEKLY'
-                                  ? ''
-                                  : ` — ${t(`grid.recurrence.${cell.recurrence}`)}`)
-                              : t('routine.cellLabelEmpty', {
-                                  ns: 'common',
-                                  weekday: weekdayLabel,
-                                  period: periodLabel,
-                                })
-                          }
-                          data-flagged={cell?.flagged || undefined}
-                          tabIndex={isFocusTarget ? 0 : -1}
-                          onFocus={() => setFocused([rowIndex, colIndex])}
-                          onClick={() => onActivateCell(weekday, period.id)}
-                          data-state={
-                            cell?.hasViolation ? 'violation' : cell?.hasWarning ? 'warning' : 'ok'
-                          }
-                          className={cn(
-                            'flex min-h-14 w-full flex-col items-start gap-0.5 rounded-md border px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                            cell
-                              ? 'border-border-subtle bg-surface'
-                              : 'border-dashed border-border-subtle bg-transparent text-text-secondary',
-                            cell?.hasViolation &&
-                              'border-status-overdue-fg bg-status-overdue-bg text-status-overdue-fg',
-                            !cell?.hasViolation &&
-                              cell?.hasWarning &&
-                              'border-status-due-fg bg-status-due-bg text-status-due-fg',
-                            cell?.flagged && 'ring-2 ring-primary ring-offset-2',
-                          )}
-                        >
-                          {cell ? (
-                            <>
-                              <span className="flex items-center gap-1 font-medium">
-                                {cell.hasWarning && !cell.hasViolation && (
-                                  <TriangleAlertIcon className="size-3.5" aria-hidden="true" />
-                                )}
-                                {cell.subjectLabel}
-                              </span>
-                              <span className="text-caption text-text-secondary">
-                                {cell.teacherLabels.join(', ')}
-                              </span>
-                              {cell.recurrence !== 'WEEKLY' && (
-                                <span className="text-caption">
-                                  {t(`grid.recurrence.${cell.recurrence}`)}
-                                </span>
+            {weekdays.map((weekday, rowIndex) => (
+              <tr key={weekday}>
+                <th
+                  scope="row"
+                  className="border-b border-border-subtle px-4 py-2 text-start align-top font-medium"
+                >
+                  {weekdayLabels[weekday]}
+                </th>
+                {periods.map((period) => {
+                  if (period.kind === 'BREAK') {
+                    // One narrow band down the whole week.
+                    return rowIndex === 0 ? (
+                      <td
+                        key={period.id}
+                        rowSpan={weekdays.length}
+                        aria-label={period.name ?? t('grid.breakUnnamed')}
+                        className="w-8 border-b border-border-subtle bg-muted"
+                      />
+                    ) : null;
+                  }
+                  const colIndex = classPeriods.findIndex((p) => p.id === period.id);
+                  const key = routineCellKey(weekday, period.id);
+                  const cell = cells[key];
+                  const periodLabel = t('agenda.periodLabel', { sequence: period.sequence });
+                  const weekdayLabel = weekdayLabels[weekday] ?? '';
+                  const isFocusTarget = rowIndex === focused[0] && colIndex === focused[1];
+                  return (
+                    <td key={key} className="h-px border-b border-border-subtle p-1 align-top">
+                      <button
+                        type="button"
+                        ref={(node) => {
+                          if (node) cellRefs.current.set(key, node);
+                          else cellRefs.current.delete(key);
+                        }}
+                        disabled={disabled}
+                        aria-label={
+                          cell
+                            ? t('routine.cellLabel', {
+                                ns: 'common',
+                                weekday: weekdayLabel,
+                                period: periodLabel,
+                                subject: cell.subjectLabel,
+                                teachers: cell.teacherLabels.join(', '),
+                              }) +
+                              (cell.recurrence === 'WEEKLY'
+                                ? ''
+                                : ` — ${t(`grid.recurrence.${cell.recurrence}`)}`)
+                            : t('routine.cellLabelEmpty', {
+                                ns: 'common',
+                                weekday: weekdayLabel,
+                                period: periodLabel,
+                              })
+                        }
+                        data-flagged={cell?.flagged || undefined}
+                        tabIndex={isFocusTarget ? 0 : -1}
+                        onFocus={() => setFocused([rowIndex, colIndex])}
+                        onClick={() => onActivateCell(weekday, period.id)}
+                        data-state={
+                          cell?.hasViolation ? 'violation' : cell?.hasWarning ? 'warning' : 'ok'
+                        }
+                        className={cn(
+                          'flex h-full min-h-14 w-full min-w-28 flex-col items-start gap-0.5 rounded-md border px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                          cell
+                            ? 'border-border-subtle bg-surface'
+                            : 'border-dashed border-border-subtle bg-transparent text-text-secondary',
+                          cell?.hasViolation &&
+                            'border-status-overdue-fg bg-status-overdue-bg text-status-overdue-fg',
+                          !cell?.hasViolation &&
+                            cell?.hasWarning &&
+                            'border-status-due-fg bg-status-due-bg text-status-due-fg',
+                          cell?.flagged && 'ring-2 ring-primary ring-offset-2',
+                        )}
+                      >
+                        {cell ? (
+                          <>
+                            <span className="flex items-center gap-1 font-medium">
+                              {cell.hasWarning && !cell.hasViolation && (
+                                <TriangleAlertIcon className="size-3.5" aria-hidden="true" />
                               )}
-                            </>
-                          ) : (
-                            <span className="flex items-center gap-1">
-                              <PlusIcon className="size-3.5" aria-hidden="true" />
-                              {t('grid.emptyCell')}
+                              {cell.subjectLabel}
                             </span>
-                          )}
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
+                            <span className="text-caption text-text-secondary">
+                              {cell.teacherLabels.join(', ')}
+                            </span>
+                            {cell.recurrence !== 'WEEKLY' && (
+                              <span className="text-caption">
+                                {t(`grid.recurrence.${cell.recurrence}`)}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="flex items-center gap-1">
+                            <PlusIcon className="size-3.5" aria-hidden="true" />
+                            {t('grid.emptyCell')}
+                          </span>
+                        )}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

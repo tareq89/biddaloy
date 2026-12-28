@@ -561,3 +561,4 @@ export {
   type ConnectionBannerViewProps,
 } from './connection-banner';
 export { PullToRefresh, type PullToRefreshProps } from './pull-to-refresh';
+export { RoutineWeekTable, type RoutineWeekTableProps } from './routine-week-table';

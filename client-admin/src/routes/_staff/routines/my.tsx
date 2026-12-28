@@ -39,6 +39,7 @@ import * as React from 'react';
 import { z } from 'zod';
 
 import { loadRouteNamespaces } from '../../../route-loaders';
+import { RoutinesTab } from '../staff/-detail/routines-tab';
 
 import { clampMarkingDate, addDays } from './-marking/dates';
 import { DaySummaryCard } from './-marking/day-summary-card';
@@ -246,6 +247,13 @@ function MyRoutinePage() {
       };
     });
 
+  const weekSection = (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-h2">{t('myRoutine.weekTitle')}</h2>
+      <RoutinesTab teacherId={ownTeacher.id} />
+    </section>
+  );
+
   // Without SYLLABUS_READ there is no lesson data (query disabled): show the upcoming days only.
   if (!day) {
     return frame(
@@ -254,6 +262,7 @@ function MyRoutinePage() {
           {t('myRoutine.noLessonAccess')}
         </p>
         <NextDays days={nextDays} subjectLabel={subjectLabel} />
+        {weekSection}
       </div>,
     );
   }
@@ -307,6 +316,7 @@ function MyRoutinePage() {
         })
       )}
       <NextDays days={nextDays} subjectLabel={subjectLabel} />
+      {weekSection}
     </div>,
   );
 }

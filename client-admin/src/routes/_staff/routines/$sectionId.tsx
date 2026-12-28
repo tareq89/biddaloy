@@ -15,6 +15,7 @@
  * otherwise its most-recently-created `DRAFT`. With neither, the empty state
  * offers to create the year's draft routine.
  */
+import { workingWeekdays } from '@biddaloy/shared';
 import { ApiError, getActiveTenant } from '@biddaloy/ui/api';
 import {
   Card,
@@ -238,9 +239,7 @@ function RoutineBuilderPage() {
     );
   }
 
-  const weekdays = [0, 1, 2, 3, 4, 5, 6].filter(
-    (weekday) => !(calendarSettingsQuery.data?.weeklyOffDays ?? [5, 6]).includes(weekday),
-  );
+  const weekdays = workingWeekdays(calendarSettingsQuery.data?.weeklyOffDays ?? [5]);
   const weekdayLabels = Object.fromEntries(
     weekdays.map((weekday) => [weekday, t(`grid.weekday.${WEEKDAY_KEYS[weekday]}`)]),
   );
@@ -401,9 +400,15 @@ function RoutineBuilderPage() {
   const activePeriod = activeCell
     ? periods.find((period) => period.id === activeCell.periodSlotId)
     : undefined;
-  const filled = Object.keys(cells).length;
+  const filled = weekdays.flatMap((weekday) =>
+    periods.filter((p) => cells[routineCellKey(weekday, p.id)]),
+  ).length;
   const total = weekdays.length * periods.filter((period) => period.kind !== 'BREAK').length;
   const stateTone = { DRAFT: 'neutral', REVIEW: 'warning', PUBLISHED: 'success' } as const;
+
+  const emptyCount = weekdays.flatMap((weekday) =>
+    periods.filter((p) => p.kind === 'CLASS' && !cells[routineCellKey(weekday, p.id)]),
+  ).length;
 
   return (
     <DetailShell
@@ -558,6 +563,7 @@ function RoutineBuilderPage() {
           routineId={routine.id}
           sectionId={sectionId}
           weekdayLabels={weekdayLabels}
+          emptyCount={periodSlotsQuery.isSuccess && slotsQuery.isSuccess ? emptyCount : null}
           onDone={() => setViolations([])}
         />
       </div>

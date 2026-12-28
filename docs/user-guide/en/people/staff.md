@@ -62,7 +62,7 @@ keywords:
   [কর্মী, শিক্ষক, স্টাফ, কর্মী যোগ, আমন্ত্রণ, ভূমিকা, শিক্ষক প্রোফাইল, প্রাক্তন, staff, add staff, invite, remove, restore]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-10-24
+lastVerified: 2026-12-28
 knownIssues: []
 -->
 
@@ -330,7 +330,7 @@ You cannot remove yourself: it shows **You cannot remove your own account from t
 
 ### See a teacher's periods <a href="#task-routines" id="task-routines"></a>
 
-Open a teacher's page and choose the **Routines** tab. It shows their periods in this year's routine, one weekly table per shift, with class and section, subject and room. An admin can press a period to open that section's routine with the period highlighted.
+Open a teacher's page and choose the **Routines** tab. It shows their periods in this year's routine, one weekly grid per shift, with days down the side (starting on Saturday) and periods across the top, with class and section, subject and room. An admin can press a period to open that section's routine with the period highlighted.
 
 ### Give a staff member a card number <a href="#task-card" id="task-card"></a>
 

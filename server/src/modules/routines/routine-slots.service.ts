@@ -32,6 +32,7 @@ import {
 } from '@biddaloy/shared';
 import { Enrollment } from '../students/entities/enrollment.entity';
 import { routineSlotScope } from './routine-visibility';
+import { weeklyOffDays } from './weekly-off-days';
 import { UpsertRoutineSlotDto } from './dto/routine-slots.dto';
 import { checkSlot, SlotLike, Violation, Warning } from './constraint-check';
 import { actorIsStaffIn } from './teacher-busy.service';
@@ -568,11 +569,11 @@ export class RoutineSlotsService {
    * (what the UI sends) does not clash with this year's slots, and editing
    * this year's open-ended slot does not clash with the other branch's
    * next-year draft. */
-  private async loadForeignTeacherSlots(
+  async loadForeignTeacherSlots(
     manager: EntityManager,
     tenantId: string,
     actorUserId: string,
-    candidate: UpsertRoutineSlotDto,
+    candidate: Pick<UpsertRoutineSlotDto, 'teacher_ids' | 'valid_from' | 'valid_to'>,
     routineId: string,
   ): Promise<SlotLike[]> {
     const teacherIds = candidate.teacher_ids;
@@ -708,8 +709,9 @@ export class RoutineSlotsService {
     periodSlot: PeriodSlot,
     tenantId: string,
   ): Promise<{ violations: Violation[]; warnings: Warning[] }> {
-    const [settings, tcsRows] = await Promise.all([
+    const [settings, offDays, tcsRows] = await Promise.all([
       this.settingsReader.routineSettings(tenantId),
+      weeklyOffDays(this.schoolsService, tenantId),
       this.tcsRepo.find({
         where: {
           tenant_id: tenantId,
@@ -728,7 +730,7 @@ export class RoutineSlotsService {
       existing,
       { id: periodSlot.id, kind: periodSlot.kind },
       assignedSections,
-      settings,
+      { ...settings, weeklyOffDays: offDays },
     );
   }
 

@@ -48,6 +48,14 @@ describe('Routines routing (routes/:id must not shadow literal routes)', () => {
       .send({ email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD })
       .expect(200);
     adminToken = res.body.access_token;
+
+    // Slots here use whatever weekday today's offsets land on, so no day is off.
+    await app
+      .get(DataSource)
+      .query(`UPDATE schools SET settings = $1 WHERE id = $2`, [
+        JSON.stringify({ version: 1, attendance: { weeklyOffDays: [] } }),
+        SEED_TENANT_ID,
+      ]);
   }, 60000);
 
   afterAll(async () => {
@@ -66,10 +74,11 @@ describe('Routines routing (routes/:id must not shadow literal routes)', () => {
     // Use the seeded year, moved to the 361 days around today (the resolver picks the year covering
     // `from`, and a second overlapping year would be ambiguous; under the 400-day range cap). The
     // baseline year is a literal 2026 one and is reset per spec file, so the move stays here.
-    await q(
-      `UPDATE academic_years SET start_date = $2, end_date = $3 WHERE id = $1`,
-      [SEED_ACADEMIC_YEAR_ID, daysFromNow(-180), daysFromNow(180)],
-    );
+    await q(`UPDATE academic_years SET start_date = $2, end_date = $3 WHERE id = $1`, [
+      SEED_ACADEMIC_YEAR_ID,
+      daysFromNow(-180),
+      daysFromNow(180),
+    ]);
     const year = { id: SEED_ACADEMIC_YEAR_ID };
     await q(`DELETE FROM routines WHERE tenant_id = $1 AND academic_year_id = $2`, [
       SEED_TENANT_ID,

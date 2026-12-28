@@ -12,7 +12,10 @@ import { TeacherClassSection } from '../academics/entities/teacher-class-section
 import { SchoolSettingsReader } from '../schools/settings/school-settings-reader.service';
 import { GreedyFillQueryDto } from './dto/routine-slots.dto';
 import { checkSlot, SlotLike } from './constraint-check';
-import { PeriodSlotKind, SlotRecurrence } from '@biddaloy/shared';
+import { PeriodSlotKind, SlotRecurrence, workingWeekdays } from '@biddaloy/shared';
+import { ClassSubject } from '../academics/entities/class-subject.entity';
+import { RoutineSlotsService } from './routine-slots.service';
+import { weeklyOffDays } from './weekly-off-days';
 
 export interface ProposedSlot {
   section_id: string;
@@ -55,12 +58,16 @@ export class GreedyFillService {
     private readonly tcsRepo: Repository<TeacherClassSection>,
     private readonly settingsReader: SchoolSettingsReader,
     private readonly schoolsService: SchoolsService,
+    @InjectRepository(ClassSubject)
+    private readonly classSubjectRepo: Repository<ClassSubject>,
+    private readonly slotsService: RoutineSlotsService,
   ) {}
 
   async fill(
     routineId: string,
     dto: GreedyFillQueryDto,
     tenantId: string,
+    actorUserId: string,
   ): Promise<ProposedSlot[]> {
     const routine = await this.routineRepo.findOne({
       where: { id: routineId, tenant_id: tenantId, deleted_at: IsNull() },
@@ -68,37 +75,55 @@ export class GreedyFillService {
     if (!routine) {
       throw new NotFoundException('Routine not found');
     }
-    const weekdays = (
-      dto.weekdays && dto.weekdays.length > 0 ? dto.weekdays : [0, 1, 2, 3, 4, 5, 6]
-    )
-      .slice()
-      .sort((a, b) => a - b);
+    const offDays = await weeklyOffDays(this.schoolsService, tenantId);
+    const weekdays = workingWeekdays(offDays).filter(
+      (day) => !dto.weekdays?.length || dto.weekdays.includes(day),
+    );
 
     const existingSlots = await this.slotRepo.find({
       where: { routine_id: routineId, tenant_id: tenantId },
     });
-    if (existingSlots.length === 0) return [];
+    const targetIds = dto.section_id
+      ? [dto.section_id]
+      : Array.from(new Set(existingSlots.map((s) => s.section_id))).sort();
+    if (targetIds.length === 0) return [];
 
-    const sectionIds = Array.from(new Set(existingSlots.map((s) => s.section_id))).sort();
+    // Other sections' periods still count for clashes, so their shifts are loaded too.
+    const sectionIds = Array.from(
+      new Set([...targetIds, ...existingSlots.map((s) => s.section_id)]),
+    );
     const sections = await this.sectionRepo.find({
       where: { id: In(sectionIds), tenant_id: tenantId },
     });
+    if (dto.section_id && !sections.some((s) => s.id === dto.section_id)) {
+      throw new NotFoundException('Section not found');
+    }
     const classIds = Array.from(new Set(sections.map((s) => s.class_id)));
     const classes = await this.classRepo.find({ where: { id: In(classIds), tenant_id: tenantId } });
+    const classBySection = new Map(
+      sections.map((s) => [s.id, classes.find((c) => c.id === s.class_id)]),
+    );
+    if (
+      dto.section_id &&
+      classBySection.get(dto.section_id)?.academic_year_id !== routine.academic_year_id
+    ) {
+      throw new NotFoundException('Section not found');
+    }
     const shiftIdBySection = new Map(
-      sections.map((s) => [s.id, classes.find((c) => c.id === s.class_id)?.shift_id ?? null]),
+      sections.map((s) => [s.id, classBySection.get(s.id)?.shift_id ?? null]),
     );
     const shiftIds = Array.from(
       new Set(Array.from(shiftIdBySection.values()).filter((id): id is string => !!id)),
     );
     const periodSlots = shiftIds.length
       ? await this.periodSlotRepo.find({
-          where: { shift_id: In(shiftIds), tenant_id: tenantId, kind: PeriodSlotKind.CLASS },
+          where: { shift_id: In(shiftIds), tenant_id: tenantId },
           order: { sequence: 'ASC' },
         })
       : [];
     const periodSlotsByShift = new Map<string, PeriodSlot[]>();
     for (const ps of periodSlots) {
+      if (ps.kind !== PeriodSlotKind.CLASS) continue;
       const list = periodSlotsByShift.get(ps.shift_id) ?? [];
       list.push(ps);
       periodSlotsByShift.set(ps.shift_id, list);
@@ -136,14 +161,33 @@ export class GreedyFillService {
     }));
 
     const tcsRows = await this.tcsRepo.find({
-      where: { tenant_id: tenantId, section_id: In(sectionIds) },
+      where: { tenant_id: tenantId, section_id: In(targetIds) },
     });
-    // section_id -> subject_id -> ordered candidate teacher ids (assigned
-    // subject teachers only; class-teacher rows with subject_id null
-    // don't propose a subject to teach).
+    // The subjects the period picker offers: the class's subjects for that year,
+    // and a group's subject only to that group's sections.
+    const offered = await this.classSubjectRepo.find({
+      where: { tenant_id: tenantId, class_id: In(classIds) },
+      relations: { subject: true },
+    });
+    const isOffered = (sectionId: string, subjectId: string) => {
+      const section = sections.find((s) => s.id === sectionId);
+      const klass = classBySection.get(sectionId);
+      return offered.some(
+        (row) =>
+          row.class_id === section?.class_id &&
+          row.academic_year_id === klass?.academic_year_id &&
+          row.subject_id === subjectId &&
+          !!row.subject &&
+          row.subject.is_active !== false &&
+          (!row.group_name || !section.group_name || row.group_name === section.group_name),
+      );
+    };
+    // section_id -> subject_id -> candidate teacher ids (assigned subject
+    // teachers only; class-teacher rows with subject_id null don't propose a
+    // subject to teach).
     const candidatesBySection = new Map<string, Map<string, string[]>>();
     for (const row of tcsRows) {
-      if (!row.subject_id) continue;
+      if (!row.subject_id || !isOffered(row.section_id, row.subject_id)) continue;
       const bySubject = candidatesBySection.get(row.section_id) ?? new Map<string, string[]>();
       const list = bySubject.get(row.subject_id) ?? [];
       list.push(row.teacher_id);
@@ -171,16 +215,44 @@ export class GreedyFillService {
       }
     }
 
+    // The same people's periods in other branches: they take part in the teacher clash only.
+    existing = [
+      ...existing,
+      ...(await this.slotsService.loadForeignTeacherSlots(
+        this.slotRepo.manager,
+        tenantId,
+        actorUserId,
+        {
+          teacher_ids: Array.from(new Set(tcsRows.map((r) => r.teacher_id))),
+          valid_from: today,
+          valid_to: null,
+        },
+        routineId,
+      )),
+    ];
+
     const proposals: ProposedSlot[] = [];
 
-    for (const sectionId of sectionIds) {
+    for (const sectionId of targetIds) {
       const shiftId = shiftIdBySection.get(sectionId);
       const slots = shiftId ? (periodSlotsByShift.get(shiftId) ?? []) : [];
       const bySubject = candidatesBySection.get(sectionId);
       if (!bySubject) continue;
       const subjectIds = Array.from(bySubject.keys()).sort();
+      // At most one period of a subject per day; across the week the least-used goes first.
+      const inSection = existing.filter(
+        // Not ended, including periods that start later: the proposals run with no end date.
+        (s) => !s.foreign && s.section_id === sectionId && (s.valid_to ?? today) >= today,
+      );
+      const weekCount = new Map<string, number>();
+      for (const s of inSection) {
+        weekCount.set(s.subject_id, (weekCount.get(s.subject_id) ?? 0) + 1);
+      }
 
       for (const weekday of weekdays) {
+        const usedToday = new Set(
+          inSection.filter((s) => s.weekday === weekday).map((s) => s.subject_id),
+        );
         for (const periodSlot of slots) {
           const cellFilled = existing.some(
             (s) =>
@@ -192,7 +264,10 @@ export class GreedyFillService {
           if (cellFilled) continue;
 
           let placed = false;
-          for (const subjectId of subjectIds) {
+          const bySpread = subjectIds
+            .filter((id) => !usedToday.has(id))
+            .sort((a, b) => (weekCount.get(a) ?? 0) - (weekCount.get(b) ?? 0));
+          for (const subjectId of bySpread) {
             const teacherIds = [...(bySubject.get(subjectId) ?? [])].sort(
               (a, b) =>
                 (teacherPeriodCount.get(a) ?? 0) - (teacherPeriodCount.get(b) ?? 0) ||
@@ -219,7 +294,7 @@ export class GreedyFillService {
                 existing,
                 { id: periodSlot.id, kind: periodSlot.kind },
                 assignedSections,
-                settings,
+                { ...settings, weeklyOffDays: offDays },
               );
               if (violations.length === 0) {
                 proposals.push({
@@ -234,6 +309,8 @@ export class GreedyFillService {
                   valid_to: null,
                 });
                 existing = [...existing, candidate];
+                usedToday.add(subjectId);
+                weekCount.set(subjectId, (weekCount.get(subjectId) ?? 0) + 1);
                 teacherPeriodCount.set(teacherId, (teacherPeriodCount.get(teacherId) ?? 0) + 1);
                 placed = true;
                 break;

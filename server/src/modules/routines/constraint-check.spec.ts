@@ -391,3 +391,30 @@ describe('checkSlot — foreign-branch slots (D12)', () => {
     expect(result.violations).toEqual([]);
   });
 });
+
+describe('checkSlot weekly off-day', () => {
+  it('rejects a candidate on an off-day', () => {
+    const { violations } = checkSlot(
+      {
+        section_id: 's',
+        period_slot_id: 'p',
+        period_sequence: 1,
+        starts_at: '09:00',
+        ends_at: '09:40',
+        weekday: 5,
+        subject_id: 'sub',
+        room_id: null,
+        recurrence: SlotRecurrence.WEEKLY,
+        recurrence_offset: 0,
+        valid_from: '2026-01-01',
+        valid_to: null,
+        teacher_ids: [],
+      },
+      [],
+      { id: 'p', kind: PeriodSlotKind.CLASS },
+      new Set(),
+      { weeklyOffDays: [5] },
+    );
+    expect(violations.map((v) => v.code)).toEqual(['OFF_DAY']);
+  });
+});

@@ -92,6 +92,7 @@ describe('FillAssistDialog', () => {
         routineId="routine-1"
         sectionId="section-1"
         weekdayLabels={{ 1: 'Mon' }}
+        emptyCount={0}
         onDone={onDone}
       />,
       { tenantId: 'tenant-1', locale: 'en' },
@@ -173,6 +174,7 @@ describe('FillAssistDialog', () => {
         routineId="routine-1"
         sectionId="section-1"
         weekdayLabels={{ 1: 'Mon' }}
+        emptyCount={0}
         onDone={onDone}
       />,
       { tenantId: 'tenant-1', locale: 'en' },
@@ -205,6 +207,7 @@ describe('FillAssistDialog', () => {
         routineId="routine-1"
         sectionId="section-1"
         weekdayLabels={{}}
+        emptyCount={0}
         onDone={vi.fn()}
       />,
       { tenantId: 'tenant-1', locale: 'en' },
@@ -232,6 +235,7 @@ describe('FillAssistDialog', () => {
         routineId="routine-1"
         sectionId="section-1"
         weekdayLabels={{ 1: 'Mon' }}
+        emptyCount={0}
         onDone={vi.fn()}
       />,
       { tenantId: 'tenant-1', locale: 'en' },
@@ -269,6 +273,7 @@ describe('FillAssistDialog', () => {
           routineId="routine-1"
           sectionId="section-1"
           weekdayLabels={{ 1: 'Mon' }}
+          emptyCount={0}
           onDone={vi.fn()}
         />
       </>,
@@ -297,6 +302,7 @@ describe('FillAssistDialog', () => {
         routineId="routine-1"
         sectionId="section-1"
         weekdayLabels={{}}
+        emptyCount={0}
         onDone={vi.fn()}
       />,
       { tenantId: 'tenant-1', locale: 'en' },
