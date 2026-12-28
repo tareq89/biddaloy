@@ -156,7 +156,8 @@
       "hrRecord": "HR record",
       "loginHistory": "Login history",
       "documents": "Documents",
-      "applications": "Applications"
+      "applications": "Applications",
+      "routines": "Routines"
     },
     "teachingAssignments": {
       "caption": "$t(common:entities.class_other) and sections this teacher is assigned to",

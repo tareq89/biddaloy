@@ -28,6 +28,7 @@ import {
 } from '@biddaloy/ui/components';
 import {
   useAcademicYears,
+  useAssignTeacher,
   useClassSections,
   useCalendarSettings,
   useCreateRoutine,
@@ -66,6 +67,9 @@ const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const searchSchema = z.object({
   classId: z.string().uuid().optional().catch(undefined),
+  // A period another screen asks the admin to change, and whose teacher it is about.
+  highlight: z.string().uuid().optional().catch(undefined),
+  teacher: z.string().uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_staff/routines/$sectionId')({
@@ -86,7 +90,7 @@ function RoutineBuilderPage() {
   const tenantConfig = useTenantRegionConfig();
   const navigate = useNavigate();
   const { sectionId } = Route.useParams();
-  const { classId } = Route.useSearch();
+  const { classId, highlight, teacher: flaggedTeacher } = Route.useSearch();
   const schoolId = getActiveTenant() ?? '';
 
   const sectionsQuery = useClassSections(classId);
@@ -113,6 +117,7 @@ function RoutineBuilderPage() {
 
   const academicYearsQuery = useAcademicYears({});
   const createRoutine = useCreateRoutine();
+  const assignTeacher = useAssignTeacher(classId ?? '', sectionId);
   const createSlot = useCreateRoutineSlot(routine?.id ?? '');
   const updateSlot = useUpdateRoutineSlot(routine?.id ?? '');
   const deleteSlot = useDeleteRoutineSlot(routine?.id ?? '');
@@ -273,6 +278,7 @@ function RoutineBuilderPage() {
       recurrence: entry.slot.recurrence,
       hasViolation: false,
       hasWarning: entry.warnings.length > 0,
+      flagged: entry.slot.id === highlight,
     };
   }
 
@@ -285,7 +291,7 @@ function RoutineBuilderPage() {
     );
   }
 
-  function handleSave(value: CellPickerValue) {
+  function handleSave(value: CellPickerValue, newSubjectTeacherIds: string[]) {
     if (!activeCell || !routine) return;
     const savingCell = activeCell;
     const existing = activeCellSlot();
@@ -308,8 +314,29 @@ function RoutineBuilderPage() {
       : createSlot.mutateAsync(input);
 
     mutation
-      .then((result) => {
-        setWarnings(result.warnings);
+      .then(async (result) => {
+        // The period is saved first; a failed assignment never undoes it.
+        const assigned = await Promise.allSettled(
+          newSubjectTeacherIds.map((teacherId) =>
+            assignTeacher.mutateAsync({
+              teacher_id: teacherId,
+              assignment_type: 'SUBJECT_TEACHER',
+              subject_id: value.subjectId,
+            }),
+          ),
+        );
+        // 409 = already assigned, which is what we wanted.
+        const failed = assigned.some(
+          (r) =>
+            r.status === 'rejected' &&
+            !(r.reason instanceof ApiError && r.reason.statusCode === 409),
+        );
+        if (failed) toast.error(t('builder.assignErrorToast'));
+        setWarnings(
+          newSubjectTeacherIds.length > 0 && !failed
+            ? result.warnings.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED')
+            : result.warnings,
+        );
         // The save landed either way — only the picker-bound state is
         // conditional on that picker still being the open one.
         if (activeCellRef.current === savingCell) {
@@ -414,6 +441,17 @@ function RoutineBuilderPage() {
           after the dialog has already closed. */}
         <ConflictList violations={[]} warnings={warnings} />
 
+        {highlight && sectionSlots.some((entry) => entry.slot.id === highlight) && (
+          <p role="status" className="rounded-md bg-status-due-bg p-3 text-status-due-fg">
+            {t('builder.changeNeeded', {
+              name:
+                teachersQuery.data?.data.find((tch) => tch.id === flaggedTeacher)?.user.full_name ??
+                '',
+              context: flaggedTeacher ? 'teacher' : '',
+            })}
+          </p>
+        )}
+
         <section className="space-y-3">
           <p className="hidden text-text-secondary md:block">{t('builder.keyboardHint')}</p>
           <div className="hidden md:block">
@@ -451,6 +489,19 @@ function RoutineBuilderPage() {
           <CellPicker
             open
             sectionLabel={sectionTitle}
+            sectionId={sectionId}
+            timing={
+              activePeriod && {
+                routineId: routine.id,
+                slotId: activeCellSlot()?.slot.id,
+                weekday: activeCell.weekday,
+                startsAt: activePeriod.starts_at,
+                endsAt: activePeriod.ends_at,
+                sequence: activePeriod.sequence,
+                validFrom: today,
+                validTo: activeCellSlot()?.slot.valid_to ?? null,
+              }
+            }
             classId={classId}
             academicYearId={section.class.academic_year_id}
             groupName={section.group_name}

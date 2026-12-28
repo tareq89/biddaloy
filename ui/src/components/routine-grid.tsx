@@ -40,6 +40,8 @@ export interface RoutineGridCell {
   recurrence: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
   hasViolation: boolean;
   hasWarning: boolean;
+  /** Another screen asked for this period to be changed. */
+  flagged?: boolean;
 }
 
 export interface RoutineGridProps {
@@ -242,6 +244,7 @@ export function RoutineGrid({
                                   period: periodLabel,
                                 })
                           }
+                          data-flagged={cell?.flagged || undefined}
                           tabIndex={isFocusTarget ? 0 : -1}
                           onFocus={() => setFocused([rowIndex, colIndex])}
                           onClick={() => onActivateCell(weekday, period.id)}
@@ -258,6 +261,7 @@ export function RoutineGrid({
                             !cell?.hasViolation &&
                               cell?.hasWarning &&
                               'border-status-due-fg bg-status-due-bg text-status-due-fg',
+                            cell?.flagged && 'ring-2 ring-primary ring-offset-2',
                           )}
                         >
                           {cell ? (

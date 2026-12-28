@@ -97,6 +97,8 @@ Every section has a **list of duties**. Each row of the list is one teacher and 
 
    → The list has only active subjects, with the code beside each name. If you open the page in Bangla, the names are in Bangla.
 
+   → The list shows only the subjects added to the chosen section's class. Pick the class and section first.
+
 ![the Assign teacher dialog with Subject teacher chosen, four parts](img/teaching-assignments-02.png)
 
 7. Press **Assign** at the bottom of the dialog.

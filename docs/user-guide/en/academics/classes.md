@@ -234,7 +234,7 @@ To pick a teacher, the person must already have a teacher profile ([give a teach
 
    → The **Assign teacher** dialog opens.
 
-3. Pick the **Teacher**. From **Assignment type** pick **Class teacher**, **Assistant class teacher** or **Subject teacher**. If you pick **Subject teacher**, you must also give the **Subject**.
+3. Pick the **Teacher**. From **Assignment type** pick **Class teacher**, **Assistant class teacher** or **Subject teacher**. If you pick **Subject teacher**, you must also give the **Subject**. The list shows only the subjects added to that class for that section.
 
    → If the section already has a class teacher and you pick someone new as **Class teacher**, a warning shows: **{name} will be replaced as class teacher**.
 
@@ -321,7 +321,7 @@ Press the class name in the list, or **View**, to open its page. At the top are 
 | **Failed to assign teacher**                                                                                    | Check the internet and press **Assign** again.                                                                                                                                                                                               | Admin        |
 | The teacher you want is not in the **Teacher** list                                                             | First [give them a teacher profile](../people/staff.md#task-teacher).                                                                                                                                                                        | Admin        |
 | The class is not in the list                                                                                    | In the **Academic year** filter at the top, pick the right year or **All academic years**.                                                                                                                                                   | Admin        |
-| The **Shift** or **Group** field is not showing                                                                 | The field does not show unless the settings have at least two names. Add shifts in **Routines > Setup**, and versions or groups in **Settings**: [Version or group](../admin/how-it-works.md#task-rename-labels).                                                                                      | Admin        |
+| The **Shift** or **Group** field is not showing                                                                 | The field does not show unless the settings have at least two names. Add shifts in **Routines > Setup**, and versions or groups in **Settings**: [Version or group](../admin/how-it-works.md#task-rename-labels).                            | Admin        |
 
 ---
 

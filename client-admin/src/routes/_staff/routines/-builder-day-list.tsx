@@ -85,7 +85,8 @@ export function BuilderDayList({
                     type="button"
                     aria-label={label}
                     onClick={() => onActivateCell(selected, period.id)}
-                    className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-start ${tone}`}
+                    data-flagged={cell?.flagged || undefined}
+                    className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-start ${tone} ${cell?.flagged ? 'ring-2 ring-primary' : ''}`}
                   >
                     <span className="w-24 shrink-0">
                       <span className="block text-label font-medium">{periodLabel}</span>

@@ -164,12 +164,12 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // The picker dialog closes on a successful save, with no violation
     // banner left behind.
-    await waitFor(() => expect(screen.queryByLabelText('Subject')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Subject' })).toBeNull());
     expect(screen.queryByText(/can't be saved/i)).toBeNull();
   });
 
@@ -210,7 +210,7 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(screen.getByText(TEACHER_CLASH_TEXT)).toBeTruthy());
@@ -249,7 +249,7 @@ describe('/routines/$sectionId', () => {
       const user = userEvent.setup();
       await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
       await user.click(screen.getByText('Math'));
-      await user.click(screen.getByLabelText('Ms Nahar'));
+      await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() =>
         expect(errorSpy).toHaveBeenCalledWith(
@@ -314,7 +314,7 @@ describe('/routines/$sectionId', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText('Math')).toBeTruthy());
     await user.click(screen.getByText('Math'));
-    await user.click(screen.getByLabelText('Ms Nahar'));
+    await user.click(screen.getByRole('button', { name: 'Ms Nahar' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // Close the first cell's picker with its save still in flight.
@@ -391,7 +391,7 @@ describe('/routines/$sectionId', () => {
     fireEvent.keyDown(table, { key: 'Enter' });
 
     // Prefilled from the existing slot: the subject picker already shows Math selected.
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
 
     // The slot's room is shown again, and the save keeps it.
     expect(await screen.findByText('Room 101')).toBeTruthy();
@@ -400,7 +400,7 @@ describe('/routines/$sectionId', () => {
     await waitFor(() => expect(patchBody).toMatchObject({ room_id: 'room-1' }));
 
     // A non-conflict failure leaves the picker open (no violations to show, no close).
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
   });
 
   it('picks the effective row (not a superseded one) when a cell has two rows for the same weekday/period', async () => {
@@ -476,7 +476,7 @@ describe('/routines/$sectionId', () => {
     // resolved to the effective row, not just that some row rendered.
     const table = await screen.findByRole('table', { name: GRID_NAME });
     fireEvent.keyDown(table, { key: 'Enter' });
-    await waitFor(() => expect(screen.getByLabelText('Subject')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Subject' })).toBeTruthy());
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Save' }));

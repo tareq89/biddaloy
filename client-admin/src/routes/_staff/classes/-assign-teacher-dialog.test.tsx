@@ -25,6 +25,11 @@ const TEACHER = teacherFactory({ id: 'teacher-1', employee_id: 'EMP-00001' });
 const SUBJECT = subjectFactory({ id: 'subject-1', name_en: 'Mathematics', code: 'MATH' });
 const CLASS = classFactory({ id: 'class-1', name: 'Class One' });
 const SECTION = classSectionFactory({ id: 'section-1', section_name: 'Section A' });
+const classSubject = (subject: unknown, group: string | null = null) => ({
+  id: `cs-${(subject as { id: string }).id}`,
+  group_name: group,
+  subject,
+});
 
 function paginated<T>(rows: T[]) {
   return { data: rows, total: rows.length, page: 1, limit: 100, totalPages: 1 };
@@ -33,7 +38,7 @@ function paginated<T>(rows: T[]) {
 function referenceHandlers() {
   return [
     http.get('/api/v1/teachers', () => HttpResponse.json(paginated([TEACHER]))),
-    http.get('/api/v1/subjects', () => HttpResponse.json(paginated([SUBJECT]))),
+    http.get('/api/v1/classes/:classId/subjects', () => HttpResponse.json([classSubject(SUBJECT)])),
     http.get('/api/v1/classes', () => HttpResponse.json(paginated([CLASS]))),
     http.get('/api/v1/classes/:classId/sections', () => HttpResponse.json([SECTION])),
   ];
@@ -121,6 +126,27 @@ describe('AssignTeacherDialog', () => {
       assignment_type: 'SUBJECT_TEACHER',
       subject_id: 'subject-1',
     });
+  });
+
+  it("offers only the section's own subjects, not another group's", async () => {
+    const other = subjectFactory({ id: 'subject-2', name_en: 'Physics', code: 'PHY' });
+    server.use(
+      ...referenceHandlers(),
+      http.get('/api/v1/classes/:classId/sections', () =>
+        HttpResponse.json([{ ...SECTION, group_name: 'Arts' }]),
+      ),
+      http.get('/api/v1/classes/:classId/subjects', () =>
+        HttpResponse.json([classSubject(SUBJECT), classSubject(other, 'Science')]),
+      ),
+    );
+    await renderDialog();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('radio', { name: 'Subject teacher' }));
+    const combo = await screen.findByRole('combobox', { name: 'Subject' });
+    combo.focus();
+    expect(await screen.findByRole('option', { name: /MATH/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /PHY/ })).toBeNull();
   });
 
   it('shows the 409 duplicate-assignment error inline, not as a toast', async () => {

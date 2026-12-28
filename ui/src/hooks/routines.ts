@@ -805,6 +805,8 @@ export function usePeriodSlotLookup() {
 export interface SectionLookupEntry {
   className: string;
   sectionName: string;
+  classId: string;
+  shiftId: string | null;
 }
 
 export function useSectionLookup() {
@@ -819,13 +821,18 @@ export function useSectionLookup() {
         classes.map((klass) =>
           apiClient
             .get<ClassSectionWithCount[]>(`/classes/${klass.id}/sections`, { signal })
-            .then((res) => res.data.map((section) => ({ section, className: klass.name }))),
+            .then((res) => res.data.map((section) => ({ section, klass }))),
         ),
       );
       const map: Record<string, SectionLookupEntry> = {};
       for (const list of lists) {
-        for (const { section, className } of list) {
-          map[section.id] = { className, sectionName: section.section_name };
+        for (const { section, klass } of list) {
+          map[section.id] = {
+            className: klass.name,
+            sectionName: section.section_name,
+            classId: klass.id,
+            shiftId: klass.shift_id ?? null,
+          };
         }
       }
       return map;
