@@ -159,7 +159,7 @@ The wizard has three steps at the top: **Set up**, **Add people**, **Done**.
 
    → The message **Your school has been set up.** appears.
 
-4. On the **Add your people** page, add the students and the teachers and staff: **Add one by one** or **Upload Excel file**. If you do not want to do it now, just press **Next**. You can do it later from **People › Students** and **People › Staff**.
+4. On the **Add your people** page, add the students and the teachers and staff: **Add one by one** or **Upload Excel file**. If you do not want to do it now, just press **Next**. You can do it later from **People › Students** and **People › Staff**. The staff sample file has one example row for every role and teacher designation you can use.
 5. On the **Your school is ready** page, see how many classes, sections, students and staff were created. In the **What to do next** part there are **Set up fees**, **Invite guardians** and **Set up messages**. Press **Go to dashboard**.
 
    → The dashboard opens. Whatever is left from the wizard shows on the **Finish setting up your school** card.
