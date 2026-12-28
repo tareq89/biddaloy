@@ -68,7 +68,9 @@
   "template": {
     "title": "Sample file",
     "explanation": "Download the sample, fill in one person per row, then upload it below.",
-    "download": "Download sample file"
+    "download": "Download sample file",
+    "downloadHint": "The file has one example row for every role and designation you can use. A role that is not in it is not accepted, and a designation that is not in it is left empty. Delete the example rows before you upload.",
+    "exampleName": "Example person {{number}}"
   },
   "guide": {
     "toggle": "What goes in each column",

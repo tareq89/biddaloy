@@ -146,15 +146,24 @@ export function StaffImportView() {
                 </h2>
                 <p className="mt-1 text-text-secondary">{t('template.explanation')}</p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full md:w-auto"
-                onClick={() => void downloadStaffTemplate()}
-              >
-                <DownloadIcon className="size-4" aria-hidden />
-                {t('template.download')}
-              </Button>
+              <div className="flex flex-col gap-2 md:max-w-sm md:items-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full md:w-auto"
+                  aria-describedby="staff-import-template-hint"
+                  onClick={() => void downloadStaffTemplate()}
+                >
+                  <DownloadIcon className="size-4" aria-hidden />
+                  {t('template.download')}
+                </Button>
+                <p
+                  id="staff-import-template-hint"
+                  className="text-sm text-text-secondary md:text-end"
+                >
+                  {t('template.downloadHint')}
+                </p>
+              </div>
             </div>
             <details className="mt-4 border-t border-border-subtle pt-2" open>
               <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">
