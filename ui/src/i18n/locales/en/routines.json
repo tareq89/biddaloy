@@ -111,7 +111,11 @@
     "noCapHelp": "Leave empty for no limit.",
     "saveError": "Couldn't save the rules. Check the numbers and try again.",
     "capInvalid": "Enter a whole number of at least 1, or leave it empty for no limit.",
-    "changeoverInvalid": "Enter a whole number from 0 to 120."
+    "changeoverInvalid": "Enter a whole number from 0 to 120.",
+    "teacherName": "Show teacher as",
+    "teacherNameFull": "Full name",
+    "teacherNameShort": "Short name",
+    "teacherNameHelp": "Short names are initials of names written in English letters, or what an admin typed on the teacher's profile."
   },
   "grid": {
     "tooNarrow": "This routine table needs a wider screen — try landscape or a bigger window.",
@@ -190,6 +194,12 @@
     "changeNeeded_teacher": "Change needed in the highlighted period: {{name}}."
   },
   "cellPicker": {
+    "programOption": "{{name}} (Program)",
+    "subjectInOtherTab": "Already in another tab of this period.",
+    "tabsLabel": "This period's tabs",
+    "addTab": "Add a parallel class",
+    "removeTab": "Remove {{name}}",
+    "newTab": "Tab {{n}}",
     "noClassSubjects": "No subjects are added to this class yet",
     "roomLabel": "Room (optional)",
     "title": "Assign a period",
@@ -587,6 +597,13 @@
   },
   "teacherRoutine": {
     "emptyTitle": "No periods yet",
-    "emptyExplanation": "This teacher has no periods in the current year's routine."
+    "emptyExplanation": "This teacher has no periods in the current year's routine.",
+    "emptyOtherTitle": "No periods yet",
+    "emptyOtherExplanation": "Nothing is in the routine for this yet."
+  },
+  "detail": {
+    "tabs": {
+      "routine": "Routine"
+    }
   }
 }

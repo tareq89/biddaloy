@@ -348,3 +348,16 @@ Arrow keys: move from cell to cell · Enter: open a cell · Delete: clear a cell
 ---
 
 _Version 0.1.0 · Last checked 2026-10-24_
+
+## More than one class in a period
+
+When a section splits up (religion, elective subjects, sports and library, a program), add one tab per class:
+
+1. Open the period.
+2. Press **+**. A new tab opens.
+3. Pick a subject or a program, its teacher and, if you like, a room.
+4. Press **Save**.
+
+A teacher or room already used in that period cannot be picked again. The same subject cannot be added twice in the same week. Press **×** on a tab and save to remove that class.
+
+Students and parents see only the chosen religion or elective subject, and only the programs the student is enrolled in.

@@ -218,6 +218,9 @@ export class SubstitutionsService {
       period,
       dto.date,
     );
+    const subject = await this.periodSlotRepo.manager?.findOne(Subject, {
+      where: { id: slot.subject_id, tenant_id: tenantId },
+    });
     const clash = await this.teacherBusy.busyAt({
       tenantId,
       userId: substituteUserId,
@@ -225,7 +228,12 @@ export class SubstitutionsService {
       from: starts_at.slice(0, 5),
       to: ends_at.slice(0, 5),
       actorUserId,
-      exclude: { routineSlotId: slot.id },
+      exclude: {
+        routineSlotId: slot.id,
+        ...(subject?.program_id
+          ? { gathering: { subjectId: slot.subject_id, roomId: slot.room_id } }
+          : {}),
+      },
     });
     if (clash) {
       throw new ConflictException({

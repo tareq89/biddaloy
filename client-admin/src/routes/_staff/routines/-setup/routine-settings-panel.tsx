@@ -25,6 +25,11 @@ import {
   FormLabel,
   FormMessage,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   toast,
 } from '@biddaloy/ui/components';
 import {
@@ -58,6 +63,7 @@ function buildSchema(t: (key: string) => string) {
       }),
     maxPeriodsPerTeacherPerDay: optionalCap,
     maxConsecutivePeriods: optionalCap,
+    teacherNameDisplay: z.enum(['FULL', 'SHORT']),
   });
 }
 
@@ -70,6 +76,7 @@ function toFormValues(routine: RoutineSettingsInput | undefined): RoutineSetting
       routine?.maxPeriodsPerTeacherPerDay != null ? String(routine.maxPeriodsPerTeacherPerDay) : '',
     maxConsecutivePeriods:
       routine?.maxConsecutivePeriods != null ? String(routine.maxConsecutivePeriods) : '',
+    teacherNameDisplay: routine?.teacherNameDisplay ?? 'FULL',
   };
 }
 
@@ -104,6 +111,10 @@ export function RoutineSettingsPanel({ schoolId }: RoutineSettingsPanelProps) {
               : Number(values.maxPeriodsPerTeacherPerDay),
           maxConsecutivePeriods:
             values.maxConsecutivePeriods === '' ? null : Number(values.maxConsecutivePeriods),
+          // Sent only once chosen, so an untouched school keeps no stored value.
+          ...(values.teacherNameDisplay === 'SHORT' || routine?.teacherNameDisplay
+            ? { teacherNameDisplay: values.teacherNameDisplay }
+            : {}),
         },
       },
       {
@@ -198,6 +209,30 @@ export function RoutineSettingsPanel({ schoolId }: RoutineSettingsPanelProps) {
                     />
                   </FormControl>
                   <FormDescription>{t('settingsPanel.noCapHelp')}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="teacherNameDisplay"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel htmlFor="routine-settings-teacherNameDisplay">
+                    {t('settingsPanel.teacherName')}
+                  </FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger id="routine-settings-teacherNameDisplay" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="FULL">{t('settingsPanel.teacherNameFull')}</SelectItem>
+                      <SelectItem value="SHORT">{t('settingsPanel.teacherNameShort')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>{t('settingsPanel.teacherNameHelp')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

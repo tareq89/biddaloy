@@ -1,3 +1,4 @@
+import { filterForStudent, loadStudentPicks } from './student-view';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, IsNull, Repository } from 'typeorm';
@@ -89,7 +90,7 @@ export class ResolveRoutineService {
       .getOne();
     if (!academicYear) return [];
 
-// D11 step 2: state governs visibility, decided here — the one
+    // D11 step 2: state governs visibility, decided here — the one
     // place D14 says all visibility rules must live, rather than each
     // consumer re-deriving it. tenant is always taken from request
     // context above, never a caller-supplied parameter.
@@ -113,7 +114,7 @@ export class ResolveRoutineService {
     // PUBLISHED: any ROUTINE_READ holder may read; family callers are
     // linkage-checked in `ResolveRoutineController` before reaching here.
 
-    return this.expandSlots(
+    const resolved = await this.expandSlots(
       tenantId,
       academicYear,
       routine,
@@ -123,6 +124,30 @@ export class ResolveRoutineService {
       effectiveQuery.teacher_id,
       !!query.include_breaks,
     );
+    return query.student_id && scope === 'all'
+      ? this.forStudent(resolved, tenantId, query.student_id)
+      : resolved;
+  }
+
+  private async forStudent(
+    slots: ResolvedSlot[],
+    tenantId: string,
+    studentId: string,
+  ): Promise<ResolvedSlot[]> {
+    if (slots.length === 0) return slots;
+    const periodKey = (s: ResolvedSlot) => `${s.date}|${s.period_slot_id}`;
+    const subjects = await this.subjectRepo.find({
+      where: { id: In([...new Set(slots.map((s) => s.subject_id))]), tenant_id: tenantId },
+      withDeleted: true,
+      select: { id: true, program_id: true },
+    });
+    const programOf = new Map(
+      subjects.flatMap((s) => (s.program_id ? [[s.id, s.program_id] as const] : [])),
+    );
+    // Nothing to filter in an ordinary timetable.
+    if (programOf.size === 0 && new Set(slots.map(periodKey)).size === slots.length) return slots;
+    const picks = await loadStudentPicks(this.slotRepo.manager, tenantId, [studentId]);
+    return filterForStudent(slots, periodKey, programOf, picks);
   }
 
   /**
@@ -185,6 +210,7 @@ export class ResolveRoutineService {
         tenant_id: tenantId,
         ...(sectionId ? { section_id: sectionId } : {}),
       },
+      order: { created_at: 'ASC', id: 'ASC' },
     });
     if (allSlots.length === 0) return [];
 

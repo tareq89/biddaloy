@@ -10,9 +10,10 @@
  * year — rather than re-deriving it from an empty `resolveRoutine`
  * response, which is also empty on an ordinary holiday.
  */
-import { Permission } from '@biddaloy/shared';
+import { Permission, teacherLabel } from '@biddaloy/shared';
 import { EmptyState, ErrorState, RoutePending, Skeleton } from '@biddaloy/ui/components';
 import {
+  useCalendarSettings,
   useAcademicYears,
   useActiveTenant,
   useCurrentUserId,
@@ -95,6 +96,7 @@ function MyRoutinePage() {
   const routine = pickVisibleRoutine(routinesQuery.data, currentYearId);
 
   const teachersQuery = useTeachers({});
+  const teacherNameDisplay = useCalendarSettings().data?.teacherNameDisplay;
   const ownTeacherQuery = useTeachers(
     currentUserId ? { user_id: currentUserId, limit: 1 } : { limit: 1 },
   );
@@ -217,8 +219,12 @@ function MyRoutinePage() {
     if (!room) return null;
     return room.building ? `${room.building} ${room.room_no}` : room.room_no;
   };
-  const teacherName = (id: string) =>
-    teachersQuery.data?.data.find((teacher) => teacher.id === id)?.user.full_name ?? '—';
+  const teacherName = (id: string) => {
+    const teacher = teachersQuery.data?.data.find((row) => row.id === id);
+    return teacher
+      ? teacherLabel(teacher.user.full_name, teacher.short_name, teacherNameDisplay)
+      : '—';
+  };
   const sectionLabel = (id: string, fallback: string) => {
     const entry = sectionLookupQuery.data?.[id];
     return entry ? `${entry.className} – ${entry.sectionName}` : fallback;

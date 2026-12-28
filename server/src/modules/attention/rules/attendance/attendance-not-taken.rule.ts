@@ -386,7 +386,11 @@ export class AttendanceNotTakenRule implements AttentionRuleShape {
         // `starts_at` is the resolver's `HH:mm:ss`; `localTime` is `HH:mm`.
         if (p.starts_at.slice(0, 5) > ctx.localTime || finalized.has(`${sec.id}|${p.period_no}`))
           continue;
-        const ids = p.substitute_teacher_id ? [p.substitute_teacher_id] : p.teacher_ids;
+        // Parallel classes merge into one period whose `teacher_ids` already reflect substitutions.
+        const ids =
+          !p.substitute_teacher_ids && p.substitute_teacher_id
+            ? [p.substitute_teacher_id]
+            : p.teacher_ids;
         const users = ids.map((id) => userOfTeacher.get(id)).filter((u): u is string => !!u);
         const late = toMinutes(ctx.localTime) - toMinutes(p.starts_at) >= grace;
         // [83.2.4] D7 for period registers too: a late period (level 1) reaches the class

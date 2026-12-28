@@ -30,7 +30,13 @@ import { User } from '../../users/entities/user.entity';
  * - @ManyToOne → User (nullable, SET NULL): who recorded it
  */
 @Entity('lesson_deliveries')
-@Unique('UQ_lesson_deliveries_slot', ['tenant_id', 'section_id', 'date', 'period_slot_id'])
+@Unique('UQ_lesson_deliveries_slot', [
+  'tenant_id',
+  'section_id',
+  'date',
+  'period_slot_id',
+  'subject_id',
+])
 @Index('IDX_lesson_deliveries_plan_scope', ['tenant_id', 'section_id', 'subject_id', 'date'])
 @Index('IDX_lesson_deliveries_tenant_date', ['tenant_id', 'date'])
 @Check('CHK_lesson_deliveries_reason', `("status" = 'NOT_TAUGHT') = ("reason" IS NOT NULL)`)

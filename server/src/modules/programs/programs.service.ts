@@ -1,6 +1,8 @@
+import { Subject } from '../academics/entities/subject.entity';
+import { RoutineSlot } from '../routines/entities/routine-slot.entity';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, Repository, IsNull, MoreThanOrEqual } from 'typeorm';
 import { AuditAction, ProgramEnrollmentStatus } from '@biddaloy/shared';
 import { Program } from './entities/program.entity';
 import { ProgramMilestone } from './entities/program-milestone.entity';
@@ -178,6 +180,12 @@ export class ProgramsService {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Program);
       await repo.update({ id, tenant_id: tenantId }, changes);
+      // The routine shows the program through its hidden subject.
+      if (changes.name !== undefined) {
+        await manager
+          .getRepository(Subject)
+          .update({ tenant_id: tenantId, program_id: id }, { name_en: changes.name.slice(0, 100) });
+      }
       await this.auditService.record(
         {
           action: AuditAction.UPDATE,
@@ -231,6 +239,26 @@ export class ProgramsService {
     }
 
     await this.dataSource.transaction(async (manager) => {
+      const subjects = manager.getRepository(Subject);
+      const subject = await subjects.findOne({ where: { tenant_id: tenantId, program_id: id } });
+      // The program's hidden routine subject, if it was ever scheduled.
+      if (subject?.program_id === id) {
+        // Ended periods are history; only current or future ones block the delete.
+        const today = new Date().toISOString().slice(0, 10);
+        const where = { tenant_id: tenantId, subject_id: subject.id };
+        const scheduled = await manager.getRepository(RoutineSlot).count({
+          where: [
+            { ...where, valid_to: IsNull() },
+            { ...where, valid_to: MoreThanOrEqual(today) },
+          ],
+        });
+        if (scheduled > 0) {
+          throw new ConflictException('This program is in the routine; remove it from there first');
+        }
+        // Past lesson records may still name it, so the row is kept, unlinked.
+        await subjects.update({ id: subject.id, tenant_id: tenantId }, { program_id: null });
+        await subjects.softDelete({ id: subject.id, tenant_id: tenantId });
+      }
       await manager.getRepository(Program).delete({ id, tenant_id: tenantId });
       await this.auditService.record(
         {

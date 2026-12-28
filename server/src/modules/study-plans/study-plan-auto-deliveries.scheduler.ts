@@ -127,13 +127,13 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
   }
 
   async writeAutoRows(tenantId: string, from: string, to: string): Promise<number> {
-    // key = section|period|date; CANCELLED is added first so it wins over ON_LEAVE.
+    // key = section|period|subject|date; CANCELLED is added first so it wins over ON_LEAVE.
     const rows = new Map<string, AutoRow>();
     const add = (
       r: { section_id: string; subject_id: string; period_slot_id: string; date: string },
       reason: LessonDeliveryReason,
     ) => {
-      const k = `${r.section_id}|${r.period_slot_id}|${r.date}`;
+      const k = `${r.section_id}|${r.period_slot_id}|${r.subject_id}|${r.date}`;
       if (!rows.has(k)) {
         rows.set(k, {
           section_id: r.section_id,

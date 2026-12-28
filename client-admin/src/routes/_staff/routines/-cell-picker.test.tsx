@@ -133,6 +133,60 @@ function mockLookups() {
   );
 }
 
+describe('CellPicker parallel classes', () => {
+  it('adds a tab, blocks what the first tab uses, and saves both', async () => {
+    mockLookups();
+    mockBoard();
+    const onSaveAll = vi.fn((values) => Promise.resolve(values));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <CellPicker
+        {...section}
+        timing={timing}
+        open
+        onOpenChange={vi.fn()}
+        onSave={vi.fn()}
+        onSaveAll={onSaveAll}
+        initialValues={[
+          {
+            slotId: 'slot-1',
+            subjectId: 'subject-math',
+            teacherIds: ['teacher-1'],
+            recurrence: 'WEEKLY',
+            recurrenceOffset: 0,
+            roomId: 'room-1',
+          },
+        ]}
+        initialValue={{
+          slotId: 'slot-1',
+          subjectId: 'subject-math',
+          teacherIds: ['teacher-1'],
+          recurrence: 'WEEKLY',
+          recurrenceOffset: 0,
+          roomId: 'room-1',
+        }}
+      />,
+      { tenantId: 'tenant-1', locale: 'en' },
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Add a parallel class' }));
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    // Math is already taken by the first tab.
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: /^Math/ })).disabled).toBe(
+      true,
+    );
+    await user.click(button(/^English/));
+    await user.click(await screen.findByRole('button', { name: /Karim/ }));
+    await user.click(button('Save'));
+
+    await waitFor(() => expect(onSaveAll).toHaveBeenCalled());
+    expect(onSaveAll.mock.calls[0]![0]).toMatchObject([
+      { slotId: 'slot-1', subjectId: 'subject-math', teacherIds: ['teacher-1'] },
+      { subjectId: 'subject-eng' },
+    ]);
+  });
+});
+
 describe('CellPicker', () => {
   it("names the section and hides another group's subjects", async () => {
     mockLookups();

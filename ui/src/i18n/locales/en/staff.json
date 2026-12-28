@@ -98,7 +98,8 @@
     "errorMessage": "Could not save the teacher profile. Please try again.",
     "promoteSave": "Give teacher profile",
     "editSave": "Save changes",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "shortNameLabel": "Short name"
   },
   "editUser": {
     "title": "Edit user",

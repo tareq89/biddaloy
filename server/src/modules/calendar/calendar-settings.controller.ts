@@ -61,6 +61,9 @@ export class CalendarSettingsController {
       firstDayOfWeek: settings.region!.date.firstDayOfWeek,
       weeklyOffDays: settings.attendance!.weeklyOffDays,
       timezone: settings.region!.timezone,
+      ...(settings.routine?.teacherNameDisplay
+        ? { teacherNameDisplay: settings.routine.teacherNameDisplay }
+        : {}),
       currentAcademicYear: currentYear
         ? {
             id: currentYear.id,

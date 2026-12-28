@@ -24,7 +24,8 @@
     "tabs": {
       "milestones": "Milestones",
       "students": "$t(common:entities.student_other)",
-      "programs": "Programs"
+      "programs": "Programs",
+      "routine": "Routine"
     },
     "factMilestones": "Milestones",
     "factActiveStudents": "Active students",
@@ -37,7 +38,8 @@
     "reportCardHidden": "Not shown",
     "deleteTitle": "Delete this program?",
     "deleteError": "Couldn't delete this program. Try again.",
-    "archiveError": "Couldn't change this program's status. Try again."
+    "archiveError": "Couldn't change this program's status. Try again.",
+    "notInRoutine": "This program is not in the routine yet. Add it from a section's routine."
   },
   "formDialog": {
     "createTitle": "Add program",

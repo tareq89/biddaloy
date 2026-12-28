@@ -1,5 +1,6 @@
 import {
   IsUUID,
+  IsBoolean,
   IsInt,
   Min,
   Max,
@@ -100,8 +101,19 @@ export class UpsertRoutineSlotDto {
   @Max(6)
   weekday: number;
 
+  /** Exactly one of `subject_id` / `program_id`. */
+  @ValidateIf((o: UpsertRoutineSlotDto) => !o.program_id)
   @IsUUID()
-  subject_id: string;
+  subject_id?: string;
+
+  @IsOptional()
+  @IsUUID()
+  program_id?: string;
+
+  /** Add as another class of an already filled period. */
+  @IsOptional()
+  @IsBoolean()
+  parallel?: boolean;
 
   @IsOptional()
   @IsUUID()

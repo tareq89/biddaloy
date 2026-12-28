@@ -47,3 +47,4 @@ export * from './phone';
 export * from './constants/error-codes';
 export * from './routine-conflicts';
 export * from './week-days';
+export * from './teacher-name';

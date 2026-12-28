@@ -15,6 +15,7 @@ export function teacherFactory(overrides: Partial<Teacher> = {}, script?: Script
     user,
     employee_id: `EMP-${faker.string.numeric(5)}`,
     designations: [TeacherDesignation.SUBJECT_TEACHER],
+    short_name: null,
     subject_specialization: faker.helpers.arrayElement([
       'Mathematics',
       'Bangla',

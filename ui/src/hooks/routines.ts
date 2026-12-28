@@ -272,7 +272,11 @@ export interface UpsertRoutineSlotInput {
   section_id: string;
   period_slot_id: string;
   weekday: number;
-  subject_id: string;
+  /** Exactly one of `subject_id` / `program_id`. */
+  subject_id?: string;
+  program_id?: string;
+  /** One more class of an already filled period. */
+  parallel?: boolean;
   room_id?: string | null;
   recurrence: SlotRecurrenceValue;
   recurrence_offset?: number;

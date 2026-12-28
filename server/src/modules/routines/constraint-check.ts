@@ -57,6 +57,12 @@ export interface SlotLike {
   valid_to: string | null;
   /** Teacher ids assigned to this slot (via `RoutineSlotTeacher`). */
   teacher_ids: string[];
+  /** Candidate only: the caller adds this as one more class of a period that
+   * already has one. Without it a second class is a double booking. */
+  parallel?: boolean;
+  /** Candidate only: its subject is a program, so several sections may attend
+   * together (same teacher, room and period). */
+  is_program?: boolean;
   /** [58.0.03] Set only on a slot loaded from ANOTHER branch (tenant) where
    * the acting user is also a member. It takes part in the teacher-overlap
    * check and nothing else, and carries no section/subject/room data. */
@@ -123,6 +129,18 @@ function slotsCoexist(a: SlotLike, b: SlotLike): boolean {
   );
 }
 
+/** One gathering: a program several sections attend together. */
+function isSameGathering(candidate: SlotLike, s: SlotLike): boolean {
+  return (
+    !!candidate.is_program &&
+    s.subject_id === candidate.subject_id &&
+    s.section_id !== candidate.section_id &&
+    s.room_id === candidate.room_id &&
+    s.starts_at === candidate.starts_at &&
+    s.ends_at === candidate.ends_at
+  );
+}
+
 /**
  * Check one candidate slot against the slots it would coexist with.
  * `existing` is the same routine's slots, plus (only for the teacher
@@ -159,7 +177,11 @@ export function checkSlot(
 
   // Same section, two subjects at once. A section belongs to one shift,
   // so same-`period_slot_id` (via `slotsCoexist`) is the right test here.
-  const sectionClash = coexisting.some((s) => s.section_id === candidate.section_id);
+  const sectionClash = coexisting.some(
+    (s) =>
+      s.section_id === candidate.section_id &&
+      !(candidate.parallel && s.subject_id !== candidate.subject_id),
+  );
   if (sectionClash) {
     violations.push({
       code: 'SECTION_DOUBLE_BOOKED',
@@ -171,7 +193,9 @@ export function checkSlot(
   // across shifts, so this uses wall-clock overlap rather than
   // `period_slot_id` equality.
   if (candidate.room_id) {
-    const roomClash = timeOverlapping.some((s) => s.room_id === candidate.room_id);
+    const roomClash = timeOverlapping.some(
+      (s) => s.room_id === candidate.room_id && !isSameGathering(candidate, s),
+    );
     if (roomClash) {
       violations.push({
         code: 'ROOM_DOUBLE_BOOKED',
@@ -181,8 +205,10 @@ export function checkSlot(
   }
 
   // Same teacher, two sections at once (possibly in different shifts).
-  const teacherClash = timeOverlapping.some((s) =>
-    s.teacher_ids.some((t) => candidate.teacher_ids.includes(t)),
+  const teacherClash = timeOverlapping.some(
+    (s) =>
+      !isSameGathering(candidate, s) &&
+      s.teacher_ids.some((t) => candidate.teacher_ids.includes(t)),
   );
   if (teacherClash) {
     violations.push({
@@ -219,15 +245,19 @@ export function checkSlot(
   // never counts toward today's cap.
   if (settings.maxPeriodsPerTeacherPerDay != null) {
     for (const teacherId of candidate.teacher_ids) {
-      const dailyCount =
-        existing.filter(
+      // Counted by period, not by row: a program's sections share one period.
+      const periodsTaught = existing
+        .filter(
           (s) =>
             s.id !== candidate.id &&
+            !isSameGathering(candidate, s) &&
             s.weekday === candidate.weekday &&
             s.teacher_ids.includes(teacherId) &&
             recurrenceIntersects(candidate, s) &&
             dateRangesOverlap(candidate, s),
-        ).length + 1;
+        )
+        .map((s) => s.period_slot_id);
+      const dailyCount = new Set(periodsTaught).size + 1;
       if (dailyCount > settings.maxPeriodsPerTeacherPerDay) {
         violations.push({
           code: 'TEACHER_OVER_DAILY_LIMIT',

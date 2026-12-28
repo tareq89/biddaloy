@@ -256,6 +256,13 @@ export class CreateTeacherDto {
 }
 
 export class UpdateTeacherDto {
+  /** Abbreviation shown in the routine; `''` or `null` returns to the generated initials. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  @SanitizeText()
+  short_name?: string | null;
+
   @IsOptional()
   @IsString()
   @MaxLength(50)

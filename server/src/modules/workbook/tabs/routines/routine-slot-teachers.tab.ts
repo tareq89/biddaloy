@@ -76,6 +76,7 @@ export const routineSlotTeachersTab: TabSpec<RoutineSlotTeacher, RoutineSlotTeac
         'routine_slot.section.class',
         'routine_slot.section.class.academic_year',
         'routine_slot.period_slot',
+        'routine_slot.subject',
         'routine_slot.period_slot.shift',
         'teacher',
       ],

@@ -5,7 +5,12 @@
  * pre-selected on a new period. Busy teachers and occupied rooms are disabled
  * with the reason (`-availability.ts`).
  */
-import { Permission } from '@biddaloy/shared';
+import {
+  Permission,
+  dateRangesOverlap,
+  recurrenceIntersects,
+  teacherLabel,
+} from '@biddaloy/shared';
 import { getActiveTenant } from '@biddaloy/ui/api';
 import {
   Button,
@@ -24,6 +29,7 @@ import {
   useClassSubjects,
   useHasPermission,
   usePeriodSlotLookup,
+  usePrograms,
   useRooms,
   useRoutineSlots,
   useSchoolSettings,
@@ -34,6 +40,7 @@ import {
 } from '@biddaloy/ui/hooks';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatNumber } from '@biddaloy/ui/utils';
+import { PlusIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { roomHolder, teacherState, type BookedSlot, type Candidate } from './-availability';
@@ -47,6 +54,7 @@ export interface CellTiming {
   /** The slot being edited, so it never blocks itself. */
   slotId?: string | undefined;
   weekday: number;
+  periodSlotId?: string | undefined;
   startsAt: string;
   endsAt: string;
   sequence: number;
@@ -55,12 +63,39 @@ export interface CellTiming {
 }
 
 export interface CellPickerValue {
+  /** Set by the multi-tab save: teachers to make this subject's teacher. */
+  newSubjectTeacherIds?: string[];
   subjectId: string;
   teacherIds: string[];
   recurrence: SlotRecurrenceValue;
   recurrenceOffset: number;
   /** Optional room; `null` means none. */
   roomId: string | null;
+  /** The saved row behind this tab; absent for a tab not saved yet. */
+  slotId?: string | undefined;
+}
+
+/** A tab of the dialog: one class of the period. */
+type Draft = Omit<CellPickerValue, 'teacherIds' | 'slotId'> & {
+  key: number;
+  slotId?: string | undefined;
+  /** `null` = untouched, so the default can follow data that loads late. */
+  teacherIds: string[] | null;
+};
+
+/** Option id of a program that has never been scheduled (no hidden subject yet). */
+export const PROGRAM_OPTION_PREFIX = 'program:';
+
+function toDrafts(values: (CellPickerValue | undefined)[]): Draft[] {
+  return values.map((value, key) => ({
+    key,
+    slotId: value?.slotId,
+    subjectId: value?.subjectId ?? '',
+    teacherIds: value?.teacherIds ?? null,
+    recurrence: value?.recurrence ?? 'WEEKLY',
+    recurrenceOffset: value?.recurrenceOffset ?? 0,
+    roomId: value?.roomId ?? null,
+  }));
 }
 
 export interface CellPickerProps {
@@ -77,6 +112,11 @@ export interface CellPickerProps {
   /** Existing cell's values when editing, otherwise `undefined` for a
    * fresh empty cell. */
   initialValue?: CellPickerValue | undefined;
+  /** Every class of the period when it holds more than one. */
+  initialValues?: CellPickerValue[] | undefined;
+  /** Save of a period with more than one tab (or one that had more). Resolves
+   * with the tabs as saved, so a retry does not create a class twice. */
+  onSaveAll?: ((values: CellPickerValue[]) => Promise<CellPickerValue[]>) | undefined;
   /** [D1 companion] The type-ahead character that opened this picker, if
    * any — pre-filters the subject list to names starting with it. */
   initialFilter?: string | undefined;
@@ -121,6 +161,8 @@ export function CellPicker({
   open,
   onOpenChange,
   initialValue,
+  initialValues,
+  onSaveAll,
   initialFilter,
   onSave,
   saving = false,
@@ -133,7 +175,7 @@ export function CellPicker({
   const config = useRegionConfig();
   const canAssign = useHasPermission(Permission.CLASS_MANAGE);
   const subjectsQuery = useClassSubjects(classId, academicYearId);
-  const allSubjectsQuery = useAllSubjects();
+  const allSubjectsQuery = useAllSubjects({}, { includePrograms: true });
   const teachersQuery = useAllTeachers();
   const sectionTeachersQuery = useSectionTeachers(classId, sectionId);
   const roomsQuery = useRooms();
@@ -142,37 +184,37 @@ export function CellPicker({
   const sectionLookup = useSectionLookup();
   const settingsQuery = useSchoolSettings(getActiveTenant() ?? '');
 
+  const programsQuery = usePrograms();
+
+  const seed = () => (initialValues?.length ? toDrafts(initialValues) : toDrafts([initialValue]));
+  const [drafts, setDrafts] = React.useState<Draft[]>(seed);
+  const [activeKey, setActiveKey] = React.useState(0);
   const [subjectFilter, setSubjectFilter] = React.useState(initialFilter ?? '');
-  const [subjectId, setSubjectId] = React.useState(initialValue?.subjectId ?? '');
   const [teacherFilter, setTeacherFilter] = React.useState('');
   const [roomFilter, setRoomFilter] = React.useState('');
-  // `null` = untouched, so the default can follow data that loads late.
-  const [pickedTeachers, setPickedTeachers] = React.useState<string[] | null>(
-    initialValue?.teacherIds ?? null,
-  );
-  const [recurrence, setRecurrence] = React.useState<SlotRecurrenceValue>(
-    initialValue?.recurrence ?? 'WEEKLY',
-  );
-  const [recurrenceOffset, setRecurrenceOffset] = React.useState(
-    initialValue?.recurrenceOffset ?? 0,
-  );
-  const [pickedRoom, setPickedRoom] = React.useState<string | null>(initialValue?.roomId ?? null);
+
+  const draft = drafts.find((row) => row.key === activeKey) ?? drafts[0]!;
+  const { subjectId, recurrence, recurrenceOffset } = draft;
+  const pickedTeachers = draft.teacherIds;
+  const pickedRoom = draft.roomId;
+  // What the tab held when the dialog opened, for the teacher default.
+  const opened = (initialValues ?? (initialValue ? [initialValue] : []))[draft.key];
+  function patch(change: Partial<Draft>) {
+    setDrafts((rows) => rows.map((row) => (row.key === draft.key ? { ...row, ...change } : row)));
+  }
 
   React.useEffect(() => {
     if (!open) return;
     setSubjectFilter(initialFilter ?? '');
-    setSubjectId(initialValue?.subjectId ?? '');
     setTeacherFilter('');
     setRoomFilter('');
-    setPickedTeachers(initialValue?.teacherIds ?? null);
-    setRecurrence(initialValue?.recurrence ?? 'WEEKLY');
-    setRecurrenceOffset(initialValue?.recurrenceOffset ?? 0);
-    setPickedRoom(initialValue?.roomId ?? null);
+    setDrafts(seed());
+    setActiveKey(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reseed only on open, not every keystroke
   }, [open]);
 
   const candidate: Candidate | undefined = timing && {
-    id: timing.slotId,
+    id: opened ? (draft.slotId ?? timing.slotId) : draft.slotId,
     weekday: timing.weekday,
     starts_at: timing.startsAt,
     ends_at: timing.endsAt,
@@ -182,7 +224,29 @@ export function CellPicker({
     valid_from: timing.validFrom,
     valid_to: timing.validTo,
   };
-  const booked: BookedSlot[] = (slotsQuery.data ?? []).flatMap(({ slot, teacher_ids }) => {
+  const programSubjects = new Map(
+    (allSubjectsQuery.data ?? []).flatMap((subject) =>
+      subject.program_id ? [[subject.program_id, subject.id] as const] : [],
+    ),
+  );
+  const programSubjectIds = new Set(programSubjects.values());
+  const isProgram = (id: string) =>
+    id.startsWith(PROGRAM_OPTION_PREFIX) || programSubjectIds.has(id);
+  // This period's own saved rows are represented by the tabs, not by the list.
+  const ownSlotIds = new Set(
+    [...(initialValues ?? []), ...drafts, { slotId: timing?.slotId }].map((row) => row.slotId),
+  );
+  const saved: BookedSlot[] = (slotsQuery.data ?? []).flatMap(({ slot, teacher_ids }) => {
+    if (ownSlotIds.has(slot.id)) return [];
+    // Several sections may attend one program together.
+    if (
+      isProgram(subjectId) &&
+      slot.subject_id === subjectId &&
+      slot.section_id !== sectionId &&
+      slot.period_slot_id === timing?.periodSlotId
+    ) {
+      return [];
+    }
     const period = periodLookup.data?.[slot.period_slot_id];
     if (!period) return [];
     return [
@@ -196,6 +260,37 @@ export function CellPicker({
       },
     ];
   });
+  const otherTabs: BookedSlot[] = !timing
+    ? []
+    : drafts
+        .filter((row) => row.key !== draft.key)
+        .map((row) => ({
+          id: `tab-${row.key}`,
+          section_id: sectionId,
+          subject_id: row.subjectId,
+          weekday: timing.weekday,
+          starts_at: timing.startsAt,
+          ends_at: timing.endsAt,
+          period_sequence: timing.sequence,
+          recurrence: row.recurrence,
+          recurrence_offset: row.recurrenceOffset,
+          valid_from: timing.validFrom,
+          valid_to: timing.validTo,
+          room_id: row.roomId,
+          teacher_ids: row.teacherIds ?? [],
+        }));
+  const booked = [...saved, ...otherTabs];
+
+  // The same subject cannot sit twice in one period in the same week.
+  const takenSubjects = new Set(
+    candidate
+      ? otherTabs
+          .filter(
+            (row) => recurrenceIntersects(candidate, row) && dateRangesOverlap(candidate, row),
+          )
+          .map((row) => row.subject_id)
+      : [],
+  );
 
   function place(slot: BookedSlot) {
     const section = sectionLookup.data?.[slot.section_id];
@@ -211,6 +306,7 @@ export function CellPicker({
   }
 
   function slotLink(slot: BookedSlot, teacherId?: string) {
+    if (slot.id.startsWith('tab-')) return undefined;
     const section = sectionLookup.data?.[slot.section_id];
     if (!section) return undefined;
     const params = new URLSearchParams({ classId: section.classId, highlight: slot.id });
@@ -236,6 +332,17 @@ export function CellPicker({
         (subject.name_bn ?? '').toLowerCase().startsWith(subjectQuery),
     )
     .map((subject) => ({ id: subject.id, label: subjectName(subject, i18n.language) }));
+  const programOptions = (programsQuery.data ?? [])
+    .filter((program) => program.is_active && program.name.toLowerCase().includes(subjectQuery))
+    .map((program) => ({
+      id: programSubjects.get(program.id) ?? `${PROGRAM_OPTION_PREFIX}${program.id}`,
+      label: t('cellPicker.programOption', { name: program.name }),
+    }));
+  const pickOptions: Option[] = [...subjectOptions, ...programOptions].map((option) =>
+    takenSubjects.has(option.id)
+      ? { ...option, disabled: true, note: t('cellPicker.subjectInOtherTab') }
+      : option,
+  );
 
   const subjectTeacherIds = new Set(
     (sectionTeachersQuery.data ?? [])
@@ -255,11 +362,11 @@ export function CellPicker({
       .filter((row) => row.state.kind === 'busy' || row.state.kind === 'dailyLimit')
       .map((row) => row.id),
   );
-  const isSavedSubject = initialValue !== undefined && subjectId === initialValue.subjectId;
+  const isSavedSubject = opened !== undefined && subjectId === opened.subjectId;
   const firstFree = teacherRows.find((row) => row.isSubjectTeacher && !blockedTeachers.has(row.id));
   const defaultTeachers = isSavedSubject
-    ? initialValue.teacherIds
-    : initialValue === undefined && firstFree
+    ? opened.teacherIds
+    : opened === undefined && firstFree
       ? [firstFree.id]
       : [];
   // A pick that stops being free (e.g. recurrence changed) drops out, and its row says why.
@@ -323,32 +430,82 @@ export function CellPicker({
     );
 
   const newSubjectTeachers =
-    canAssign && subjectId && sectionTeachersQuery.isSuccess
+    canAssign && subjectId && !isProgram(subjectId) && sectionTeachersQuery.isSuccess
       ? teacherRows.filter((row) => teacherIds.includes(row.id) && !row.isSubjectTeacher)
       : [];
 
   function toggleTeacher(teacherId: string) {
-    setPickedTeachers(
-      teacherIds.includes(teacherId)
+    patch({
+      teacherIds: teacherIds.includes(teacherId)
         ? teacherIds.filter((id) => id !== teacherId)
         : [...teacherIds, teacherId],
-    );
+    });
   }
 
   function pickSubject(id: string) {
     if (id === subjectId) return;
-    setSubjectId(id);
-    setPickedTeachers(null);
+    patch({ subjectId: id, teacherIds: null });
   }
 
   function pickRecurrence(value: string) {
     if (value === recurrence) return;
-    setRecurrence(value as SlotRecurrenceValue);
-    setRecurrenceOffset(value === 'MONTHLY' ? 1 : 0);
+    patch({
+      recurrence: value as SlotRecurrenceValue,
+      recurrenceOffset: value === 'MONTHLY' ? 1 : 0,
+    });
   }
 
-  function handleSave() {
-    if (!subjectId || teacherIds.length === 0) return;
+  /** The tabs with the open one's defaulted teachers and room written down. */
+  const settled = drafts.map((row) =>
+    row.key === draft.key ? { ...row, teacherIds, roomId } : row,
+  );
+
+  function showTab(key: number, rows: Draft[] = settled) {
+    setDrafts(rows);
+    setActiveKey(key);
+    setSubjectFilter('');
+    setTeacherFilter('');
+    setRoomFilter('');
+  }
+
+  function addTab() {
+    const key = Math.max(...drafts.map((row) => row.key)) + 1;
+    showTab(key, [...settled, { ...toDrafts([undefined])[0]!, key }]);
+  }
+
+  function removeTab(key: number) {
+    const rows = settled.filter((row) => row.key !== key);
+    showTab(key === draft.key ? rows[0]!.key : draft.key, rows);
+  }
+
+  const hadMany = (initialValues?.length ?? 0) > 1;
+
+  async function handleSave() {
+    const values = settled.map(({ key: _key, teacherIds: picked, ...row }) => ({
+      ...row,
+      teacherIds: picked ?? [],
+    }));
+    if (values.some((row) => !row.subjectId || row.teacherIds.length === 0)) return;
+    if (onSaveAll && (values.length > 1 || hadMany)) {
+      const assigned = sectionTeachersQuery.data ?? [];
+      const done = await onSaveAll(
+        values.map((row) => ({
+          ...row,
+          newSubjectTeacherIds:
+            canAssign && !isProgram(row.subjectId) && sectionTeachersQuery.isSuccess
+              ? row.teacherIds.filter(
+                  (id) =>
+                    !assigned.some((a) => a.teacher_id === id && a.subject_id === row.subjectId),
+                )
+              : [],
+        })),
+      );
+      // Keep new row ids, so saving again after a failure does not add a class twice.
+      setDrafts((rows) =>
+        rows.map((row, index) => ({ ...row, slotId: done[index]?.slotId ?? row.slotId })),
+      );
+      return;
+    }
     onSave(
       { subjectId, teacherIds, recurrence, recurrenceOffset, roomId },
       newSubjectTeachers.map((row) => row.id),
@@ -357,7 +514,26 @@ export function CellPicker({
 
   // Without the assignment list a new teacher would be saved but never made the subject's teacher.
   const canSave =
-    subjectId !== '' && teacherIds.length > 0 && (!canAssign || sectionTeachersQuery.isSuccess);
+    settled.every((row) => row.subjectId !== '' && (row.teacherIds?.length ?? 0) > 0) &&
+    (!canAssign || sectionTeachersQuery.isSuccess);
+
+  function tabLabel(row: Draft, index: number) {
+    const program = (programsQuery.data ?? []).find(
+      (p) => `${PROGRAM_OPTION_PREFIX}${p.id}` === row.subjectId,
+    );
+    const name = program
+      ? program.name
+      : row.subjectId
+        ? subjectName(
+            allSubjectsQuery.data?.find((subject) => subject.id === row.subjectId),
+            i18n.language,
+          )
+        : t('cellPicker.newTab', { n: formatNumber(index + 1, config) });
+    const teacher = teachersQuery.data?.find((tch) => tch.id === row.teacherIds?.[0]);
+    return teacher
+      ? `${name} · ${teacherLabel(teacher.user.full_name, teacher.short_name, 'SHORT')}`
+      : name;
+  }
   const subjectFilterRef = React.useRef<HTMLInputElement>(null);
 
   return (
@@ -379,11 +555,53 @@ export function CellPicker({
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-border-subtle pb-1">
+          <div role="tablist" aria-label={t('cellPicker.tabsLabel')} className="flex gap-1">
+            {settled.map((row, index) => (
+              <span
+                key={row.key}
+                className={`flex shrink-0 items-center rounded-t-md border border-b-0 ${row.key === draft.key ? 'border-border-functional bg-muted font-medium' : 'border-border-subtle'}`}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={row.key === draft.key}
+                  className="max-w-48 truncate px-3 py-1.5"
+                  onClick={() => showTab(row.key)}
+                >
+                  {tabLabel(row, index)}
+                </button>
+                {settled.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={t('cellPicker.removeTab', { name: tabLabel(row, index) })}
+                    className="px-2 py-1.5"
+                    onClick={() => removeTab(row.key)}
+                  >
+                    <XIcon className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          {onSaveAll && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={t('cellPicker.addTab')}
+              onClick={addTab}
+            >
+              <PlusIcon className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+
         <div className="flex flex-col gap-4">
           <OptionList
             id="cell-picker-subject"
             label={t('cellPicker.subjectLabel')}
-            options={subjectOptions}
+            options={pickOptions}
             selected={[subjectId]}
             onToggle={pickSubject}
             empty={
@@ -433,7 +651,7 @@ export function CellPicker({
             label={t('cellPicker.roomLabel')}
             options={roomOptions}
             selected={roomId ? [roomId] : []}
-            onToggle={(id) => setPickedRoom(id === roomId ? null : id)}
+            onToggle={(id) => patch({ roomId: id === roomId ? null : id })}
             empty={t('cellPicker.noResults')}
             filter={{
               value: roomFilter,
@@ -477,7 +695,7 @@ export function CellPicker({
                 }),
               )}
               selected={[String(recurrenceOffset)]}
-              onToggle={(value) => setRecurrenceOffset(Number(value))}
+              onToggle={(value) => patch({ recurrenceOffset: Number(value) })}
               empty=""
             />
           )}
@@ -497,7 +715,12 @@ export function CellPicker({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('cellPicker.cancel')}
           </Button>
-          <Button type="button" disabled={!canSave} loading={saving} onClick={handleSave}>
+          <Button
+            type="button"
+            disabled={!canSave}
+            loading={saving}
+            onClick={() => void handleSave()}
+          >
             {t('cellPicker.save')}
           </Button>
         </DialogFooter>

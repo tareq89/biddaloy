@@ -25,7 +25,13 @@ export interface BusyAtInput {
   /** The person doing the booking; decides which other branches are checked. */
   actorUserId: string;
   /** Rows to ignore: the slot or room being edited. */
-  exclude?: { routineSlotId?: string; seatPlanId?: string; roomId?: string };
+  exclude?: {
+    routineSlotId?: string;
+    seatPlanId?: string;
+    roomId?: string;
+    /** A program several sections attend together: not a clash. */
+    gathering?: { subjectId: string; roomId: string | null };
+  };
 }
 
 /**
@@ -108,7 +114,12 @@ export class TeacherBusyService {
       (s) =>
         !s.cancelled &&
         s.teacher_ids.includes(teacher.id) &&
-        s.routine_slot_id !== i.exclude?.routineSlotId,
+        s.routine_slot_id !== i.exclude?.routineSlotId &&
+        !(
+          i.exclude?.gathering &&
+          s.subject_id === i.exclude.gathering.subjectId &&
+          s.room_id === i.exclude.gathering.roomId
+        ),
     );
     // The slot's own times are dated, so a special timing (#2290) moves them.
     const p = mine.find((s) => overlaps(from, to, hhmm(s.starts_at), hhmm(s.ends_at)));

@@ -522,6 +522,11 @@ export class RoutineSettingsDto {
   @IsOptional()
   @Validate(SubjectPeriodsPerWeekMapConstraint)
   subjectPeriodsPerWeek?: Record<string, number>;
+
+  @ApiPropertyOptional({ enum: ['FULL', 'SHORT'] })
+  @IsOptional()
+  @IsIn(['FULL', 'SHORT'])
+  teacherNameDisplay?: 'FULL' | 'SHORT';
 }
 
 /**

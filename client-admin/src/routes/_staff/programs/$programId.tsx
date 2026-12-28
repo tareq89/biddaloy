@@ -18,6 +18,7 @@ import {
   programQueryOptions,
   useDeleteProgram,
   useHasPermission,
+  useAllSubjects,
   useProgram,
   useUpdateProgram,
 } from '@biddaloy/ui/hooks';
@@ -37,6 +38,7 @@ import * as React from 'react';
 import { z } from 'zod';
 
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../../route-loaders';
+import { RoutinesTab } from '../staff/-detail/routines-tab';
 
 import { EnrolDialog } from './-enrol-dialog';
 import { MilestoneEditor } from './-milestone-editor';
@@ -44,7 +46,7 @@ import { ProgramFormDialog } from './-program-form-dialog';
 import { RecordDialog } from './-record-dialog';
 import { StudentsTab } from './-students-tab';
 
-const TAB_IDS = ['milestones', 'students'] as const;
+const TAB_IDS = ['milestones', 'students', 'routine'] as const;
 
 const programDetailSearchSchema = z.object({
   enrol: z.coerce.string().optional().catch(undefined),
@@ -61,7 +63,7 @@ export const Route = createFileRoute('/_staff/programs/$programId')({
       queryClient
         .ensureQueryData(programQueryOptions(params.programId))
         .catch(swallowUnlessOffline),
-      loadRouteNamespaces('programs', 'common'),
+      loadRouteNamespaces('programs', 'common', 'routines'),
     ]),
   pendingComponent: ProgramDetailPending,
   component: ProgramDetailPage,
@@ -233,6 +235,11 @@ function ProgramDetailPage() {
               />
             ),
           },
+          {
+            id: 'routine',
+            label: t('detail.tabs.routine'),
+            content: <ProgramRoutine programId={program.id} />,
+          },
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -294,4 +301,17 @@ function ProgramDetailPage() {
 function ProgramDetailPending() {
   const { t } = useTranslation('nav');
   return <RoutePending variant="detail" label={t('routePending.label', { ns: 'nav' })} />;
+}
+
+/** Every period of the current routine that holds this program. */
+function ProgramRoutine({ programId }: { programId: string }) {
+  const { t } = useTranslation('programs');
+  const subjects = useAllSubjects({}, { includePrograms: true });
+  if (subjects.isPending) return <Skeleton className="h-40 w-full" />;
+  const subject = subjects.data?.find((row) => row.program_id === programId);
+  return subject ? (
+    <RoutinesTab subjectId={subject.id} />
+  ) : (
+    <p className="text-text-secondary">{t('detail.notInRoutine')}</p>
+  );
 }

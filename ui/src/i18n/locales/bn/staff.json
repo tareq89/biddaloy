@@ -98,7 +98,8 @@
     "errorMessage": "$t(common:entities.teacher_one) প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
     "promoteSave": "$t(common:entities.teacher_one) প্রোফাইল দিন",
     "editSave": "পরিবর্তন সংরক্ষণ করুন",
-    "saving": "সংরক্ষণ করা হচ্ছে…"
+    "saving": "সংরক্ষণ করা হচ্ছে…",
+    "shortNameLabel": "সংক্ষিপ্ত নাম"
   },
   "editUser": {
     "title": "ব্যবহারকারী সম্পাদনা করুন",

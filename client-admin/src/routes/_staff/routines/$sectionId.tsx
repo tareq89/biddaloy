@@ -15,7 +15,7 @@
  * otherwise its most-recently-created `DRAFT`. With neither, the empty state
  * offers to create the year's draft routine.
  */
-import { workingWeekdays } from '@biddaloy/shared';
+import { workingWeekdays, teacherLabel } from '@biddaloy/shared';
 import { ApiError, getActiveTenant } from '@biddaloy/ui/api';
 import {
   Card,
@@ -58,11 +58,21 @@ import { z } from 'zod';
 import { loadRouteNamespaces } from '../../../route-loaders';
 
 import { BuilderDayList } from './-builder-day-list';
-import { CellPicker, type CellPickerValue } from './-cell-picker';
+import { CellPicker, PROGRAM_OPTION_PREFIX, type CellPickerValue } from './-cell-picker';
 import { ConflictList } from './-conflict-list';
 import { FillAssistDialog } from './-fill-assist-dialog';
 import { subjectName } from './-subject-name';
 import { WorkloadPanel } from './-workload-panel';
+
+function isUnchanged(a: CellPickerValue, b: CellPickerValue): boolean {
+  return (
+    a.subjectId === b.subjectId &&
+    a.recurrence === b.recurrence &&
+    a.recurrenceOffset === b.recurrenceOffset &&
+    a.roomId === b.roomId &&
+    [...a.teacherIds].sort().join() === [...b.teacherIds].sort().join()
+  );
+}
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -112,7 +122,7 @@ function RoutineBuilderPage() {
   const calendarSettingsQuery = useCalendarSettings();
   const settingsQuery = useSchoolSettings(schoolId);
   const slotsQuery = useRoutineSlots(routine?.id);
-  const subjectsQuery = useAllSubjects();
+  const subjectsQuery = useAllSubjects({}, { includePrograms: true });
   const teachersQuery = useAllTeachers();
   useWorkload(routine?.id); // warms the cache `WorkloadPanel` reads
 
@@ -267,16 +277,36 @@ function RoutineBuilderPage() {
       (entry.slot.valid_to === null || entry.slot.valid_to >= today),
   );
   const cells: Record<string, RoutineGridCell> = {};
+  const teacherNameDisplay = calendarSettingsQuery.data?.teacherNameDisplay;
   for (const entry of sectionSlots) {
-    cells[routineCellKey(entry.slot.weekday, entry.slot.period_slot_id)] = {
-      slotId: entry.slot.id,
+    const key = routineCellKey(entry.slot.weekday, entry.slot.period_slot_id);
+    const part = {
       subjectLabel: subjectName(
         subjectsQuery.data?.find((subject) => subject.id === entry.slot.subject_id),
         i18n.language,
       ),
-      teacherLabels: entry.teacher_ids.map(
-        (id) => teachersQuery.data?.find((teacher) => teacher.id === id)?.user.full_name ?? '—',
-      ),
+      teacherLabels: entry.teacher_ids.map((id) => {
+        const teacher = teachersQuery.data?.find((row) => row.id === id);
+        return teacher
+          ? teacherLabel(teacher.user.full_name, teacher.short_name, teacherNameDisplay)
+          : '—';
+      }),
+    };
+    const first = cells[key];
+    if (first) {
+      first.parts = [
+        ...(first.parts ?? [
+          { subjectLabel: first.subjectLabel, teacherLabels: first.teacherLabels },
+        ]),
+        part,
+      ];
+      first.hasWarning ||= entry.warnings.length > 0;
+      first.flagged ||= entry.slot.id === highlight;
+      continue;
+    }
+    cells[key] = {
+      slotId: entry.slot.id,
+      ...part,
       recurrence: entry.slot.recurrence,
       hasViolation: false,
       hasWarning: entry.warnings.length > 0,
@@ -284,13 +314,103 @@ function RoutineBuilderPage() {
     };
   }
 
+  function cellSlots(weekday: number, periodSlotId: string): typeof sectionSlots {
+    return sectionSlots.filter(
+      (entry) => entry.slot.weekday === weekday && entry.slot.period_slot_id === periodSlotId,
+    );
+  }
+
   function activeCellSlot(): (typeof sectionSlots)[number] | undefined {
     if (!activeCell) return undefined;
-    return sectionSlots.find(
-      (entry) =>
-        entry.slot.weekday === activeCell.weekday &&
-        entry.slot.period_slot_id === activeCell.periodSlotId,
-    );
+    return cellSlots(activeCell.weekday, activeCell.periodSlotId)[0];
+  }
+
+  function toValue(entry: (typeof sectionSlots)[number]): CellPickerValue {
+    return {
+      slotId: entry.slot.id,
+      subjectId: entry.slot.subject_id,
+      teacherIds: entry.teacher_ids,
+      recurrence: entry.slot.recurrence,
+      recurrenceOffset: entry.slot.recurrence_offset,
+      roomId: entry.slot.room_id ?? null,
+    };
+  }
+
+  /** What one tab writes: a subject, or a program that has no hidden subject yet. */
+  function pickOf(subjectId: string) {
+    return subjectId.startsWith(PROGRAM_OPTION_PREFIX)
+      ? { program_id: subjectId.slice(PROGRAM_OPTION_PREFIX.length) }
+      : { subject_id: subjectId };
+  }
+
+  /** Removals first (they free teachers and rooms), then edits, then new classes.
+   * Stops at the first failure; what was saved stays saved. */
+  async function handleSaveAll(values: CellPickerValue[]): Promise<CellPickerValue[]> {
+    if (!activeCell || !routine) return values;
+    const savingCell = activeCell;
+    const current = cellSlots(savingCell.weekday, savingCell.periodSlotId);
+    const done = values.map((value) => ({ ...value }));
+    const found: ConstraintWarning[] = [];
+    try {
+      const kept = new Set(values.map((value) => value.slotId));
+      for (const entry of current) {
+        if (!kept.has(entry.slot.id)) await deleteSlot.mutateAsync(entry.slot.id);
+      }
+      const edits = done.filter((value) => value.slotId);
+      for (const value of [...edits, ...done.filter((row) => !row.slotId)]) {
+        const existing = current.find((entry) => entry.slot.id === value.slotId);
+        if (existing && isUnchanged(toValue(existing), value)) continue;
+        const input = {
+          section_id: sectionId,
+          period_slot_id: savingCell.periodSlotId,
+          weekday: savingCell.weekday,
+          ...pickOf(value.subjectId),
+          teacher_ids: value.teacherIds,
+          recurrence: value.recurrence,
+          recurrence_offset: value.recurrenceOffset,
+          room_id: value.roomId,
+          valid_from: today,
+          valid_to: existing?.slot.valid_to ?? null,
+          ...(done.length > 1 ? { parallel: true } : {}),
+        };
+        const result = value.slotId
+          ? await updateSlot.mutateAsync({ slotId: value.slotId, input })
+          : await createSlot.mutateAsync(input);
+        value.slotId = result.slot.id;
+        found.push(...result.warnings);
+        void assignSubjectTeachers(
+          { classId: classId ?? '', sectionId, seq: ++latestSaveRef.current },
+          value.newSubjectTeacherIds ?? [],
+          value.subjectId,
+          found,
+        );
+      }
+      setWarnings(found);
+      if (activeCellRef.current === savingCell) {
+        setViolations([]);
+        setActiveCell(null);
+      }
+      toast.success(t('builder.savedToast'));
+    } catch (error) {
+      handleSaveError(error, savingCell);
+    }
+    return done;
+  }
+
+  function handleSaveError(error: unknown, savingCell: ActiveCell) {
+    const found = conflictViolations(error);
+    if (found) {
+      if (activeCellRef.current === savingCell) setViolations(found);
+      return;
+    }
+    if (
+      error instanceof ApiError &&
+      error.details?.['code'] === 'SLOT_HAS_SUBSTITUTIONS_OR_REQUESTS'
+    ) {
+      toast.error(t('builder.slotInUseToast'));
+      return;
+    }
+    toast.error(t('builder.saveErrorToast'));
   }
 
   function handleSave(value: CellPickerValue, newSubjectTeacherIds: string[]) {
@@ -302,7 +422,7 @@ function RoutineBuilderPage() {
       section_id: sectionId,
       period_slot_id: activeCell.periodSlotId,
       weekday: activeCell.weekday,
-      subject_id: value.subjectId,
+      ...pickOf(value.subjectId),
       teacher_ids: value.teacherIds,
       recurrence: value.recurrence,
       recurrence_offset: value.recurrenceOffset,
@@ -329,21 +449,7 @@ function RoutineBuilderPage() {
         // The period is saved first; a failed assignment never undoes it.
         void assignSubjectTeachers(save, newSubjectTeacherIds, value.subjectId, result.warnings);
       })
-      .catch((error) => {
-        const found = conflictViolations(error);
-        if (found) {
-          if (activeCellRef.current === savingCell) setViolations(found);
-          return;
-        }
-        if (
-          error instanceof ApiError &&
-          error.details?.['code'] === 'SLOT_HAS_SUBSTITUTIONS_OR_REQUESTS'
-        ) {
-          toast.error(t('builder.slotInUseToast'));
-          return;
-        }
-        toast.error(t('builder.saveErrorToast'));
-      });
+      .catch((error) => handleSaveError(error, savingCell));
   }
 
   async function assignSubjectTeachers(
@@ -377,11 +483,13 @@ function RoutineBuilderPage() {
   }
 
   function handleClearCell(weekday: number, periodSlotId: string) {
-    const entry = sectionSlots.find(
-      (candidate) =>
-        candidate.slot.weekday === weekday && candidate.slot.period_slot_id === periodSlotId,
-    );
+    const [entry, second] = cellSlots(weekday, periodSlotId);
     if (!entry) return;
+    // Which class to remove is chosen in the dialog, never guessed.
+    if (second) {
+      setActiveCell({ weekday, periodSlotId });
+      return;
+    }
     deleteSlot.mutate(entry.slot.id, {
       onSuccess: () => {
         setViolations([]);
@@ -513,6 +621,7 @@ function RoutineBuilderPage() {
               activePeriod && {
                 routineId: routine.id,
                 slotId: activeCellSlot()?.slot.id,
+                periodSlotId: activePeriod.id,
                 weekday: activeCell.weekday,
                 startsAt: activePeriod.starts_at,
                 endsAt: activePeriod.ends_at,
@@ -540,19 +649,11 @@ function RoutineBuilderPage() {
                   timeLabel: formatTime(activePeriod.starts_at, config),
                 }
               : {})}
-            initialValue={
-              activeCellSlot()
-                ? {
-                    subjectId: activeCellSlot()!.slot.subject_id,
-                    teacherIds: activeCellSlot()!.teacher_ids,
-                    recurrence: activeCellSlot()!.slot.recurrence,
-                    recurrenceOffset: activeCellSlot()!.slot.recurrence_offset,
-                    roomId: activeCellSlot()!.slot.room_id ?? null,
-                  }
-                : undefined
-            }
+            initialValue={activeCellSlot() ? toValue(activeCellSlot()!) : undefined}
+            initialValues={cellSlots(activeCell.weekday, activeCell.periodSlotId).map(toValue)}
+            onSaveAll={handleSaveAll}
             onSave={handleSave}
-            saving={createSlot.isPending || updateSlot.isPending}
+            saving={createSlot.isPending || updateSlot.isPending || deleteSlot.isPending}
             violations={violations}
           />
         )}

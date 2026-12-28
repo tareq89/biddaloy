@@ -17,6 +17,7 @@ export function subjectFactory(overrides: Partial<Subject> = {}): Subject {
     name_en: nameEn,
     name_bn: null,
     code: nameEn.slice(0, 4).toUpperCase(),
+    program_id: null,
     is_active: true,
     created_at: faker.date.past({ refDate: FACTORY_REFERENCE_DATE }).toISOString(),
     updated_at: faker.date.recent({ refDate: FACTORY_REFERENCE_DATE }).toISOString(),

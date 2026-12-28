@@ -94,6 +94,7 @@ export const routineSubstitutionsTab: TabSpec<RoutineSubstitution, RoutineSubsti
         'routine_slot.section.class',
         'routine_slot.section.class.academic_year',
         'routine_slot.period_slot',
+        'routine_slot.subject',
         'routine_slot.period_slot.shift',
         'substitute_teacher',
         'created_by_user',

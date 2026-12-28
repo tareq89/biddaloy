@@ -253,9 +253,10 @@ export class AttendanceAccessService {
       // A substitute replaces the planned teacher for that period.
       const covers =
         teacher && first
-          ? first.substitute_teacher_id
+          ? first.substitute_teacher_id && !first.substitute_teacher_ids
             ? first.substitute_teacher_id === teacher.id
-            : first.teacher_ids.includes(teacher.id)
+            : // Parallel classes: teacher_ids already names each class's substitute.
+              first.teacher_ids.includes(teacher.id)
           : false;
       if (covers) return pass(true);
     }
@@ -309,7 +310,10 @@ export class AttendanceAccessService {
     });
     if (!teacher) return [];
     const periods = await this.resolvePeriods(tenantId, sectionId, date);
-    return periods.filter((p) => p.substitute_teacher_id === teacher.id);
+    return periods.filter(
+      (p) =>
+        p.substitute_teacher_id === teacher.id || p.substitute_teacher_ids?.includes(teacher.id),
+    );
   }
 
   /**
