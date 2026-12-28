@@ -454,3 +454,26 @@ describe('CellPicker availability', () => {
     expect(user).toBeTruthy();
   });
 });
+
+describe('CellPicker without the assignment list', () => {
+  it('blocks Save and offers a retry when subject teachers fail to load', async () => {
+    mockLookups();
+    mockBoard();
+    server.use(
+      http.get('/api/v1/classes/class-1/sections/section-1/teachers', () =>
+        HttpResponse.json({ statusCode: 400 }, { status: 400 }),
+      ),
+    );
+    renderWithProviders(<CellPicker {...section} open onOpenChange={vi.fn()} onSave={vi.fn()} />, {
+      role: 'ADMIN',
+      tenantId: 'tenant-1',
+      locale: 'en',
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Math' }));
+    await user.click(await screen.findByRole('button', { name: 'Ms Nahar' }));
+    await screen.findByText("Couldn't load this section's subject teachers.");
+    expect(button('Save').disabled).toBe(true);
+    expect(button('Try again')).toBeTruthy();
+  });
+});

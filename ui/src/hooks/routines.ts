@@ -144,6 +144,8 @@ export function useReplacePeriodSlots(shiftId: string) {
     },
     onSuccess: (slots) => {
       queryClient.setQueryData([...shiftKeys.detail(shiftId), 'period-slots'] as const, slots);
+      // The routine screens read times from this cross-shift map.
+      void queryClient.invalidateQueries({ queryKey: ['routine-period-slot-lookup'] });
     },
   });
 }

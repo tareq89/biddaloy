@@ -217,7 +217,9 @@
     "teacherInARow": "This would be {{run}} periods in a row; the limit is {{max}}.",
     "roomUsed": "Used by {{section}}, {{subject}} ({{day}}, {{period}}). Change that period's room to free it.",
     "roomFilterPlaceholder": "Filter rooms",
-    "willAssign": "{{names}} will also become the subject teacher for this section."
+    "willAssign": "{{names}} will also become the subject teacher for this section.",
+    "assignmentsError": "Couldn't load this section's subject teachers.",
+    "noEligibleSubjects": "No eligible subjects for this section."
   },
   "conflictList": {
     "violationsTitle": "This can't be saved",

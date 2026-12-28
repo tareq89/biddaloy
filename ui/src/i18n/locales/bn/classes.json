@@ -224,7 +224,10 @@
     "sectionPlaceholder": "একটি $t(common:entities.section_one) নির্বাচন করুন",
     "errorClassRequired": "$t(common:entities.class_one) আবশ্যক",
     "errorSectionRequired": "$t(common:entities.section_one) আবশ্যক",
-    "noSubjects": "এই শ্রেণিতে এখনো কোনো বিষয় যোগ করা হয়নি"
+    "noSubjects": "এই শ্রেণিতে এখনো কোনো বিষয় যোগ করা হয়নি",
+    "noEligibleSubjects": "এই সেকশনের জন্য উপযুক্ত কোনো বিষয় নেই।",
+    "errorSubjectsLoad": "বিষয়গুলো লোড করা যায়নি।",
+    "retry": "আবার চেষ্টা করুন"
   },
   "assignmentType": {
     "CLASS_TEACHER": "$t(common:entities.class_one) $t(common:entities.teacher_one)",

@@ -161,6 +161,17 @@ function ShiftGrid({
     );
   }
 
+  if (periodsQuery.isError) {
+    return (
+      <ErrorState
+        message={t('myRoutine.error.message')}
+        retryLabel={t('myRoutine.error.retry')}
+        onRetry={() => void periodsQuery.refetch()}
+      />
+    );
+  }
+  if (periodsQuery.isPending) return <Skeleton className="h-40 w-full" />;
+
   return (
     <Card padded={false} className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0">
@@ -178,7 +189,7 @@ function ShiftGrid({
           </tr>
         </thead>
         <tbody>
-          {(periodsQuery.data ?? [])
+          {periodsQuery.data
             .filter((period) => period.kind !== 'BREAK')
             .map((period) => (
               <tr key={period.id}>

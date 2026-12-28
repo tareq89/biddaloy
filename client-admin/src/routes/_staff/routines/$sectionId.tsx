@@ -28,7 +28,7 @@ import {
 } from '@biddaloy/ui/components';
 import {
   useAcademicYears,
-  useAssignTeacher,
+  useAssignTeacherAssignment,
   useClassSections,
   useCalendarSettings,
   useCreateRoutine,
@@ -117,7 +117,11 @@ function RoutineBuilderPage() {
 
   const academicYearsQuery = useAcademicYears({});
   const createRoutine = useCreateRoutine();
-  const assignTeacher = useAssignTeacher(classId ?? '', sectionId);
+  const assignTeacher = useAssignTeacherAssignment();
+  // Assignments finish after the save: only the newest save on the shown section owns the warnings.
+  const latestSaveRef = React.useRef(0);
+  const sectionIdRef = React.useRef(sectionId);
+  sectionIdRef.current = sectionId;
   const createSlot = useCreateRoutineSlot(routine?.id ?? '');
   const updateSlot = useUpdateRoutineSlot(routine?.id ?? '');
   const deleteSlot = useDeleteRoutineSlot(routine?.id ?? '');
@@ -293,6 +297,7 @@ function RoutineBuilderPage() {
   function handleSave(value: CellPickerValue, newSubjectTeacherIds: string[]) {
     if (!activeCell || !routine) return;
     const savingCell = activeCell;
+    const save = { classId: classId ?? '', sectionId, seq: ++latestSaveRef.current };
     const existing = activeCellSlot();
     const input = {
       section_id: sectionId,
@@ -323,7 +328,7 @@ function RoutineBuilderPage() {
         }
         toast.success(t('builder.savedToast'));
         // The period is saved first; a failed assignment never undoes it.
-        void assignSubjectTeachers(newSubjectTeacherIds, value.subjectId, result.warnings);
+        void assignSubjectTeachers(save, newSubjectTeacherIds, value.subjectId, result.warnings);
       })
       .catch((error) => {
         const found = conflictViolations(error);
@@ -343,6 +348,7 @@ function RoutineBuilderPage() {
   }
 
   async function assignSubjectTeachers(
+    save: { classId: string; sectionId: string; seq: number },
     teacherIds: string[],
     subjectId: string,
     saved: ConstraintWarning[],
@@ -351,6 +357,8 @@ function RoutineBuilderPage() {
     const results = await Promise.allSettled(
       teacherIds.map((teacherId) =>
         assignTeacher.mutateAsync({
+          classId: save.classId,
+          sectionId: save.sectionId,
           teacher_id: teacherId,
           assignment_type: 'SUBJECT_TEACHER',
           subject_id: subjectId,
@@ -362,8 +370,11 @@ function RoutineBuilderPage() {
       (r) =>
         r.status === 'rejected' && !(r.reason instanceof ApiError && r.reason.statusCode === 409),
     );
+    // The cells' own warning markers come from the slot list.
+    void slotsQuery.refetch();
     if (failed) toast.error(t('builder.assignErrorToast'));
-    else setWarnings(saved.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED'));
+    else if (latestSaveRef.current === save.seq && sectionIdRef.current === save.sectionId)
+      setWarnings(saved.filter((w) => w.code !== 'TEACHER_NOT_ASSIGNED'));
   }
 
   function handleClearCell(weekday: number, periodSlotId: string) {

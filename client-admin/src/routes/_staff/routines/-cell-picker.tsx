@@ -15,6 +15,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ErrorState,
   HelpHint,
 } from '@biddaloy/ui/components';
 import {
@@ -354,7 +355,9 @@ export function CellPicker({
     );
   }
 
-  const canSave = subjectId !== '' && teacherIds.length > 0;
+  // Without the assignment list a new teacher would be saved but never made the subject's teacher.
+  const canSave =
+    subjectId !== '' && teacherIds.length > 0 && (!canAssign || sectionTeachersQuery.isSuccess);
   const subjectFilterRef = React.useRef<HTMLInputElement>(null);
 
   return (
@@ -385,7 +388,11 @@ export function CellPicker({
             onToggle={pickSubject}
             empty={
               subjectsQuery.isSuccess && offered.length === 0
-                ? t('cellPicker.noClassSubjects')
+                ? t(
+                    subjectsQuery.data.length === 0
+                      ? 'cellPicker.noClassSubjects'
+                      : 'cellPicker.noEligibleSubjects',
+                  )
                 : t('cellPicker.noResults')
             }
             filter={{
@@ -395,6 +402,14 @@ export function CellPicker({
               inputRef: subjectFilterRef,
             }}
           />
+
+          {canAssign && sectionTeachersQuery.isError && (
+            <ErrorState
+              message={t('cellPicker.assignmentsError')}
+              retryLabel={t('myRoutine.error.retry')}
+              onRetry={() => void sectionTeachersQuery.refetch()}
+            />
+          )}
 
           {subjectId && (
             <OptionList

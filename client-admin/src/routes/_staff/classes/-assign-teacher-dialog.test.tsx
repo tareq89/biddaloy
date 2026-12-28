@@ -149,6 +149,22 @@ describe('AssignTeacherDialog', () => {
     expect(screen.queryByRole('option', { name: /PHY/ })).toBeNull();
   });
 
+  it('does not call a filtered-out list an empty class', async () => {
+    server.use(...referenceHandlers());
+    server.use(
+      http.get('/api/v1/classes/:classId/sections', () =>
+        HttpResponse.json([{ ...SECTION, group_name: 'Arts' }]),
+      ),
+      http.get('/api/v1/classes/:classId/subjects', () =>
+        HttpResponse.json([classSubject(SUBJECT, 'Science')]),
+      ),
+    );
+    await renderDialog();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Subject teacher' }));
+    expect(await screen.findByText('No eligible subjects for this section.')).toBeTruthy();
+  });
+
   it('clears the picked subject when the section changes', async () => {
     server.use(...referenceHandlers());
     server.use(

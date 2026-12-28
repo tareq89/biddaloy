@@ -217,7 +217,9 @@
     "teacherInARow": "টানা {{run}}টি পিরিয়ড হবে; সীমা {{max}}।",
     "roomUsed": "{{section}}, {{subject}} ব্যবহার করছে ({{day}}, {{period}})। খালি করতে ওই পিরিয়ডের কক্ষ বদলান।",
     "roomFilterPlaceholder": "কক্ষ খুঁজুন",
-    "willAssign": "{{names}} এই শাখার বিষয় শিক্ষকও হবেন।"
+    "willAssign": "{{names}} এই শাখার বিষয় শিক্ষকও হবেন।",
+    "assignmentsError": "এই সেকশনের বিষয় $t(common:entities.teacher_other)দের তালিকা লোড করা যায়নি।",
+    "noEligibleSubjects": "এই সেকশনের জন্য উপযুক্ত কোনো বিষয় নেই।"
   },
   "conflictList": {
     "violationsTitle": "এটি সংরক্ষণ করা যাবে না",

@@ -29,9 +29,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ErrorState,
+  HelpHint,
   RadioGroup,
   RadioGroupItem,
-  HelpHint,
 } from '@biddaloy/ui/components';
 import {
   useAllTeachers,
@@ -336,8 +337,21 @@ export function AssignTeacherDialog({
                 />
                 {subjectsQuery.isSuccess && subjectOptions.length === 0 && (
                   <p className="text-caption text-text-secondary">
-                    {t('assignTeacherForm.noSubjects')}
+                    {t(
+                      subjectsQuery.data.length === 0
+                        ? 'assignTeacherForm.noSubjects'
+                        : 'assignTeacherForm.noEligibleSubjects',
+                    )}
                   </p>
+                )}
+                {(sectionsQuery.isError || subjectsQuery.isError) && (
+                  <ErrorState
+                    message={t('assignTeacherForm.errorSubjectsLoad')}
+                    retryLabel={t('assignTeacherForm.retry')}
+                    onRetry={() =>
+                      void (sectionsQuery.isError ? sectionsQuery : subjectsQuery).refetch()
+                    }
+                  />
                 )}
               </Field>
             )}

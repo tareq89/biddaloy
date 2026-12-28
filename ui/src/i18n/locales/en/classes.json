@@ -161,7 +161,10 @@
     "sectionPlaceholder": "Select a section",
     "errorClassRequired": "$t(common:entities.class_one) is required",
     "errorSectionRequired": "$t(common:entities.section_one) is required",
-    "noSubjects": "No subjects are added to this class yet"
+    "noSubjects": "No subjects are added to this class yet",
+    "noEligibleSubjects": "No eligible subjects for this section.",
+    "errorSubjectsLoad": "Couldn't load the subjects.",
+    "retry": "Try again"
   },
   "detail": {
     "tabSections": "$t(common:entities.section_other)",

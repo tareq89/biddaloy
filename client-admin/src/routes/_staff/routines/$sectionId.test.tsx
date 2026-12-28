@@ -10,7 +10,7 @@ import {
   teacherFactory,
 } from '@biddaloy/ui/test';
 import { formatNumber, formatTime } from '@biddaloy/ui/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +40,11 @@ TEACHER.user.full_name = 'Ms Nahar';
 
 function mockCommonRoutes(enrolledCount = 40) {
   server.use(
+    // Save waits for the subject-teacher list.
+    http.get(
+      '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections/section-1/teachers',
+      () => HttpResponse.json([]),
+    ),
     http.get('/api/v1/classes/11111111-1111-4111-8111-111111111111/sections', () =>
       HttpResponse.json([{ ...SECTION, enrolled_count: enrolledCount }]),
     ),
@@ -539,6 +544,48 @@ describe('/routines/$sectionId', () => {
       ),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('assigns to the section that was saved, even after moving to another', async () => {
+    mockCommonRoutes();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const posted: string[] = [];
+    const base = '/api/v1/classes/11111111-1111-4111-8111-111111111111/sections';
+    server.use(
+      http.post('/api/v1/routines/routine-1/slots', async () => {
+        await held;
+        return HttpResponse.json({ slot: { id: 'slot-1' }, teacher_ids: [], warnings: [] });
+      }),
+      http.get(`${base}/:id/teachers`, () => HttpResponse.json([])),
+      http.post(`${base}/:id/teachers`, ({ params }) => {
+        posted.push(params.id as string);
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const { router } = renderWithRouter(routeTree, {
+      initialEntries: ['/routines/section-1?classId=11111111-1111-4111-8111-111111111111'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const table = await screen.findByRole('table', { name: GRID_NAME });
+    await waitFor(() => expect(screen.getByText(PERIOD_TEXT)).toBeTruthy());
+    fireEvent.keyDown(table, { key: 'Enter' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Math' }));
+    await user.click(await screen.findByRole('button', { name: 'Ms Nahar' }));
+    await screen.findByText(/will also become the subject teacher/);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await act(async () => {
+      await router.navigate({
+        to: '/routines/$sectionId',
+        params: { sectionId: 'section-2' },
+        search: { classId: '11111111-1111-4111-8111-111111111111' },
+      });
+    });
+    release();
+    await waitFor(() => expect(posted).toEqual(['section-1']));
   });
 
   it('flags the period named by ?highlight= and says who it is about', async () => {
