@@ -38,7 +38,8 @@ test('keyboard-only: start an ACR from the palette, score every criterion, compl
   });
 
   await test.step('pick the staff member, Ctrl+Enter starts the ACR', async () => {
-    await tabUntilFocused(page, t('evaluations.acr.staffLabel'), 10);
+    // The name search box comes first; stop on the dropdown itself.
+    await tabUntilFocused(page, t('evaluations.acr.staffLabel'), 10, { tag: 'button' });
     await selectByTypeahead(page, name);
     await page.keyboard.press('Control+Enter');
     await expect(page).toHaveURL(/\/staff\/[^/]+\/acr\/[^/]+$/);
