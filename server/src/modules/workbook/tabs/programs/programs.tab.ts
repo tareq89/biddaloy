@@ -105,9 +105,19 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
       values[column.key] = result.value;
     }
 
+    const subjectKey = (values.routine_subject as string | null | undefined) ?? null;
+    if (subjectKey && !ctx.ref('subjects', subjectKey)) {
+      errors.push({
+        tab: 'programs',
+        row: rowNo,
+        column: 'routine_subject',
+        message: 'Column "routine_subject": no subject was found.',
+        severity: 'error',
+        value: subjectKey,
+      });
+    }
     if (errors.length > 0) return { errors };
 
-    const subjectKey = (values.routine_subject as string | null | undefined) ?? null;
     return {
       row: {
         id: values.id as string,
@@ -126,6 +136,11 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
 
   keyOf(x: ProgramRow | Program): string {
     return x.name;
+  },
+
+  /** Two programs cannot claim one routine subject: refused before anything is written. */
+  secondaryKeyOf(x: ProgramRow | LoadedProgram): string | null {
+    return x.routine_subject_id ?? null;
   },
 
   diffFields(row: ProgramRow, existing: LoadedProgram): string[] {
@@ -161,12 +176,6 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
       await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
     }
     if (row.routine_subject_id) {
-      const [claimed] = await m.find(Subject, {
-        where: { id: row.routine_subject_id, tenant_id: tenantId },
-      });
-      if (claimed?.program_id && claimed.program_id !== saved.id) {
-        throw new Error(`routine_subject of "${row.name}" is already claimed by another program`);
-      }
       // One subject per program (unique index): unlink whatever holds it now.
       await m.update(Subject, { tenant_id: tenantId, program_id: saved.id }, { program_id: null });
       await m.update(
@@ -179,6 +188,12 @@ export const programsTab: TabSpec<Program, ProgramRow> = {
   },
 
   async remove(entity: Program, m: EntityManager): Promise<void> {
+    // No foreign key: unlink here.
+    await m.update(
+      Subject,
+      { tenant_id: entity.tenant_id, program_id: entity.id },
+      { program_id: null },
+    );
     await m.remove(Program, entity);
   },
 };

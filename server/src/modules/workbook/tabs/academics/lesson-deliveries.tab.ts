@@ -221,7 +221,8 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
         : ''
       : x.period_slot_key;
     const subjectKey = isEntity ? (x.subject ? subjectsTab.keyOf(x.subject) : '') : x.subject_key;
-    return `${sectionKey}|${formatDateOnly(x.date)}|${slotKey}|${subjectKey}`;
+    // Encoded: a `|` in a shift name or subject code must not move a boundary.
+    return JSON.stringify([sectionKey, formatDateOnly(x.date), slotKey, subjectKey]);
   },
 
   diffFields(row: LessonDeliveryRow, existing: LessonDelivery): string[] {

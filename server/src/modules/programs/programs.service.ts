@@ -265,8 +265,8 @@ export class ProgramsService {
         if (scheduled > 0) {
           throw new ConflictException('This program is in the routine; remove it from there first');
         }
-        // Past lesson records may still name it, so the row is kept, unlinked.
-        await subjects.update({ id: subject.id, tenant_id: tenantId }, { program_id: null });
+        // Past lesson records and routine slots still name it, so the row is kept, and it keeps
+        // its program link: history stays a program, shown only to who was enrolled.
         await subjects.softDelete({ id: subject.id, tenant_id: tenantId });
       }
       await manager.getRepository(Program).delete({ id, tenant_id: tenantId });

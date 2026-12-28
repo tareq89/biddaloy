@@ -113,7 +113,8 @@ export class RoutineSlotsService {
       where: { routine_id: routineId, tenant_id: tenantId },
       order: { weekday: 'ASC', created_at: 'ASC', id: 'ASC' },
       // A family's view depends on whether a period's subject is a program.
-      ...(familySections ? { relations: { subject: true } } : {}),
+      // A deleted program's subject is soft-deleted but still marks its past slots as a program.
+      ...(familySections ? { relations: { subject: true }, withDeleted: true } : {}),
     });
     const teacherRows = await this.loadTeacherRows(
       slots.map((s) => s.id),
@@ -149,21 +150,24 @@ export class RoutineSlotsService {
     // Section by section, so one child's choices never change a sibling's timetable.
     const shown = new Set<RoutineSlot>();
     for (const [sectionId, studentIds] of familySections) {
-      const picks = await loadStudentPicks(
-        this.dataSource.manager,
-        tenantId,
-        studentIds,
-        academicYearId,
-      );
       const mine = slots.filter((s) => s.section_id === sectionId);
-      for (const slot of filterForStudent(
-        mine,
-        periodKey,
-        programOf,
-        picks,
-        (a, b) => dateRangesOverlap(a, b) && recurrenceIntersects(a, b),
-      )) {
-        shown.add(slot);
+      // Child by child: one sibling's choice must not hide what another attends.
+      for (const studentId of studentIds) {
+        const picks = await loadStudentPicks(
+          this.dataSource.manager,
+          tenantId,
+          [studentId],
+          academicYearId,
+        );
+        for (const slot of filterForStudent(
+          mine,
+          periodKey,
+          programOf,
+          picks,
+          (a, b) => dateRangesOverlap(a, b) && recurrenceIntersects(a, b),
+        )) {
+          shown.add(slot);
+        }
       }
     }
     return slots.filter((s) => shown.has(s));

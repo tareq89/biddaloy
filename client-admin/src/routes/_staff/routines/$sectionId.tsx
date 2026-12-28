@@ -385,6 +385,8 @@ function RoutineBuilderPage() {
         const result = value.slotId
           ? await updateSlot.mutateAsync({ slotId: value.slotId, input })
           : await createSlot.mutateAsync(input);
+        // An edit of a running slot ends it and returns a new one: never delete the old id.
+        if (value.slotId && value.slotId !== result.slot.id) removedRef.current.add(value.slotId);
         value.slotId = result.slot.id;
         found.push(...result.warnings);
         void assignSubjectTeachers(

@@ -150,7 +150,7 @@ export const teachersTab: TabSpec<Teacher, TeacherRow> = {
       if (
         limit !== undefined &&
         typeof result.value === 'string' &&
-        [...result.value].length > limit
+        (result.value.length > limit * 2 || [...result.value].length > limit)
       ) {
         errors.push({
           tab: 'teachers',

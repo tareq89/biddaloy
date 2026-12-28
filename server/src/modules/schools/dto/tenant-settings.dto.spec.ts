@@ -1268,3 +1268,25 @@ describe('TenantSettingsDto supportAccess [99.1.04]', () => {
     expect(merged.supportAccess).toEqual(stored);
   });
 });
+
+describe('routine.teacherNameDisplay', () => {
+  const errorsFor = (teacherNameDisplay: unknown) =>
+    validate(
+      toDto({
+        version: TENANT_SETTINGS_SCHEMA_VERSION,
+        routine: { defaultChangeoverMinutes: 5, teacherNameDisplay },
+      }),
+      {
+        ...VALIDATION_OPTIONS,
+      },
+    );
+
+  it('accepts FULL and SHORT', async () => {
+    expect(await errorsFor('FULL')).toEqual([]);
+    expect(await errorsFor('SHORT')).toEqual([]);
+  });
+
+  it('rejects an explicit null', async () => {
+    expect((await errorsFor(null)).map((e) => e.property)).toEqual(['routine']);
+  });
+});

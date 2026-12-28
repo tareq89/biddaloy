@@ -263,3 +263,13 @@ describe('diffFields', () => {
     expect(teachersTab.diffFields(row, teacher)).toContain('designations');
   });
 });
+
+describe('short_name length', () => {
+  it('counts characters, so eleven emoji round-trip', () => {
+    const teacher = makeTeacher({ short_name: '😀'.repeat(11) });
+    const result = teachersTab.fromRow(toCells(teacher), 2, {
+      ref: () => USER_ID,
+    } as never);
+    expect('errors' in result ? result.errors : result.row.short_name).toBe(teacher.short_name);
+  });
+});

@@ -1,9 +1,10 @@
+import { withoutExtraClassPeriods } from './lesson-period-lock';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import { In, IsNull, LessThanOrEqual, MoreThanOrEqual, Repository, Between } from 'typeorm';
+import { In, IsNull, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import {
   LeaveStatus,
   LessonDeliveryReason,
@@ -206,17 +207,9 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
       }
     }
 
-    const extras = rows.size
-      ? await this.deliveryRepo.find({
-          where: { tenant_id: tenantId, is_extra: true, date: Between(from, to) },
-        })
-      : [];
-    const held = new Set(extras.map((e) => `${e.section_id}|${e.period_slot_id}|${e.date}`));
-
     const planned: AutoRow[] = [];
     const hasPlan = new Map<string, boolean>();
     for (const r of rows.values()) {
-      if (held.has(`${r.section_id}|${r.period_slot_id}|${r.date}`)) continue;
       const k = `${r.section_id}|${r.subject_id}|${r.date}`;
       if (!hasPlan.has(k)) {
         const plan = await this.plans.currentPlanFor(tenantId, r.section_id, r.subject_id, r.date);
@@ -226,25 +219,29 @@ export class StudyPlanAutoDeliveriesScheduler extends WorkerHost implements OnMo
     }
     if (planned.length === 0) return 0;
 
-    await this.deliveryRepo
-      .createQueryBuilder()
-      .insert()
-      .into(LessonDelivery)
-      .values(
-        planned.map((r) => ({
-          tenant_id: tenantId,
-          section_id: r.section_id,
-          subject_id: r.subject_id,
-          period_slot_id: r.period_slot_id,
-          date: r.date,
-          status: LessonDeliveryStatus.NOT_TAUGHT,
-          reason: r.reason,
-          auto: true,
-          recorded_by_user_id: null,
-        })),
-      )
-      .orIgnore()
-      .execute();
-    return planned.length;
+    return this.deliveryRepo.manager.transaction(async (m) => {
+      const free = await withoutExtraClassPeriods(m, tenantId, planned);
+      if (free.length === 0) return 0;
+      await m
+        .createQueryBuilder()
+        .insert()
+        .into(LessonDelivery)
+        .values(
+          free.map((r) => ({
+            tenant_id: tenantId,
+            section_id: r.section_id,
+            subject_id: r.subject_id,
+            period_slot_id: r.period_slot_id,
+            date: r.date,
+            status: LessonDeliveryStatus.NOT_TAUGHT,
+            reason: r.reason,
+            auto: true,
+            recorded_by_user_id: null,
+          })),
+        )
+        .orIgnore()
+        .execute();
+      return free.length;
+    });
   }
 }
