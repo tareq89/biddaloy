@@ -1399,7 +1399,7 @@ export async function ensureCalendarDemoSeed(
   const termSeeds: readonly { seq: number; name: string; start: string; end: string }[] = [
     { seq: 1, name: 'First Term', start: '2026-01-01', end: '2026-04-30' },
     { seq: 2, name: 'Second Term', start: '2026-05-01', end: '2026-08-31' },
-    { seq: 3, name: 'Third Term', start: '2026-09-01', end: '2026-12-31' },
+    { seq: 3, name: 'Third Term', start: '2026-09-01', end: '2027-01-31' },
   ];
   for (const termSeed of termSeeds) {
     const existing = await findLivePreferred(repos.academicTermRepository, {
