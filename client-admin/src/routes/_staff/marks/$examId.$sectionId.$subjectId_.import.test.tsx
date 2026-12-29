@@ -177,7 +177,8 @@ describe('/marks/$examId/$sectionId/$subjectId/import', () => {
     await screen.findByText('Above full marks');
     expect(screen.getByText('1 errors')).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Save 2' });
-    expect(save.hasAttribute('disabled')).toBe(false);
+    // The button stays off until the grid's own queries settle, later than the error table.
+    await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false));
 
     await userEvent.setup().click(save);
     await screen.findByText('2 marks saved');

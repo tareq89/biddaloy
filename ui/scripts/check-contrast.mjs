@@ -890,7 +890,7 @@ if (compiledCss !== null) {
     ['fade-out-0', '--tw-exit-opacity: 0'],
     ['zoom-in-95', '--tw-enter-scale: .95'],
     ['zoom-out-95', '--tw-exit-scale: .95'],
-    ['slide-in-from-top-2', '--tw-enter-translate-y: calc(2*var(--spacing)*-1)'],
+    ['slide-in-from-top-2', '--tw-enter-translate-y: calc(2 * var(--spacing) * -1)'],
     ['duration-(--motion-duration-base)', '--tw-duration: var(--motion-duration-base)'],
   ];
   ANIMATION_CANDIDATE_COUNT = ANIMATION_CANDIDATES.length;
