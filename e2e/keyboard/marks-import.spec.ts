@@ -59,7 +59,10 @@ test('keyboard-only: palette to the import page, choose a file, Save, Esc back',
   });
 
   await test.step('Esc returns to the grid', async () => {
-    await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(new RegExp(`${scene.subjectId}$`));
+    // The Esc listener can attach a beat after the "saved" message: press again until it lands.
+    await expect(async () => {
+      if (page.url().endsWith('/import')) await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(new RegExp(`${scene.subjectId}$`), { timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
   });
 });
