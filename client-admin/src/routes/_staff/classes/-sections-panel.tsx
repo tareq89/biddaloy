@@ -116,8 +116,12 @@ export function SectionsPanel({ classId }: SectionsPanelProps) {
           <p className="mt-0.5 text-text-secondary">{t('sectionForm.description')}</p>
         </div>
         {canManage && (
-          <span className="inline-flex items-center gap-1">
-            <Button type="button" className="w-full md:w-auto" onClick={() => setCreateOpen(true)}>
+          <span className="flex items-center gap-1 md:inline-flex">
+            <Button
+              type="button"
+              className="flex-1 md:w-auto md:flex-none"
+              onClick={() => setCreateOpen(true)}
+            >
               <PlusIcon aria-hidden="true" />
               {t('sections.addSection')}
             </Button>
