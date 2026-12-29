@@ -358,9 +358,9 @@ export async function ensureDevCockpitOwner(
 export const DEMO_ACADEMIC_YEAR = {
   name: '2026-2027',
   start_date: '2026-01-01',
-  // ponytail: a fixed two-year span so the 2026 fixtures stay inside it; runs out 2027-12-31,
+  // ponytail: a 13-month span (the app caps ranges at 400 days) holding the 2026 fixtures; runs out 2027-01-31,
   // make the seed dates relative before then.
-  end_date: '2027-12-31',
+  end_date: '2027-01-31',
 } as const;
 
 /** [33.5.1] The tenant's `settings.organisation` vocabulary for demo/seed
@@ -3756,7 +3756,7 @@ export async function ensureStaffHrSeed(
 export const DEMO_NEXT_ACADEMIC_YEAR = {
   name: '2027-2028',
   start_date: '2027-01-01',
-  end_date: '2027-12-31',
+  end_date: '2027-01-31',
 } as const;
 
 /** The class the demo's promotion run moves "Class 6" students into, seeded

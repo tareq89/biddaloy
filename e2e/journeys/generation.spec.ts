@@ -42,7 +42,7 @@ test('generating fees with an existing duplicate skips it, and the log filters b
   const year = await post<{ id: string }>(request, session, '/academic-years', {
     name: yearName,
     start_date: '2026-01-01',
-    end_date: '2027-12-31',
+    end_date: '2027-01-31',
   });
   const klass = await post<{ id: string }>(request, session, '/classes', {
     name: className,

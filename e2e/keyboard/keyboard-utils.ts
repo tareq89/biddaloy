@@ -74,6 +74,9 @@ export async function selectByTypeahead(
   // Radix moves focus into the listbox once it is positioned; keys sent before that reach the
   // trigger, and the space in a name like "E2E 123" then picks the highlighted row.
   // A list of more than five options opens with a search box instead (focus lands there).
+  // Options may still be loading, and a sixth one swaps in the search box: wait for the wanted
+  // option first, then see which kind of list this is.
+  await expect(page.getByRole('option', { name, exact: true })).toBeAttached({ timeout: 30_000 });
   await expect
     .poll(() =>
       page.evaluate(

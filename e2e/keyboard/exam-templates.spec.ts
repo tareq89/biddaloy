@@ -34,7 +34,7 @@ test('create a template, fill the grid, save, then create an exam from it', asyn
     const year = await post<{ id: string }>(request, session, '/academic-years', {
       name: yearName,
       start_date: '2026-01-01',
-      end_date: '2027-12-31',
+      end_date: '2027-01-31',
     });
     const klass = await post<{ id: string }>(request, session, '/classes', {
       name: className,
@@ -177,7 +177,9 @@ test('create a template, fill the grid, save, then create an exam from it', asyn
     await expect(page.getByRole('option').first()).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/exams\?create=1$/);
-    await expect(page.getByRole('textbox', { name: t('exams.examForm.nameLabel') })).toBeFocused();
+    await expect(
+      page.getByRole('dialog').getByRole('textbox', { name: t('exams.examForm.nameLabel') }),
+    ).toBeFocused();
   });
 
   await test.step('fill year, class and "Start from template", submit', async () => {
