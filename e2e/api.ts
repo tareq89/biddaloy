@@ -426,7 +426,7 @@ export async function createClassSection(
   session: ApiSession,
   academicYear: AcademicYearBounds & { id?: string } = {
     start_date: '2026-01-01',
-    end_date: '2026-12-31',
+    end_date: '2027-12-31',
   },
 ): Promise<ClassSectionChain> {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;

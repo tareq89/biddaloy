@@ -34,7 +34,7 @@ test('create a template, fill the grid, save, then create an exam from it', asyn
     const year = await post<{ id: string }>(request, session, '/academic-years', {
       name: yearName,
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
     });
     const klass = await post<{ id: string }>(request, session, '/classes', {
       name: className,
