@@ -103,10 +103,10 @@ const preview: Preview = {
     },
   },
   loaders: [mswLoader(startWorker)],
+  initialGlobals: { locale: 'en', density: 'compact', theme: 'light' },
   globalTypes: {
     locale: {
       description: 'Locale for text-expansion and layout checks',
-      defaultValue: 'en',
       toolbar: {
         title: 'Locale',
         icon: 'globe',
@@ -119,7 +119,6 @@ const preview: Preview = {
     },
     density: {
       description: 'Density mode — staff routes are compact, /portal is comfortable',
-      defaultValue: 'compact',
       toolbar: {
         title: 'Density',
         icon: 'component',
@@ -138,7 +137,6 @@ const preview: Preview = {
     // `localStorage` for whichever story runs next.
     theme: {
       description: 'Light/dark theme — every story renders under this',
-      defaultValue: 'light',
       toolbar: {
         title: 'Theme',
         icon: 'sun',

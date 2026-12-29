@@ -123,12 +123,15 @@ test('create a template, fill the grid, save, then create an exam from it', asyn
     // Arrow keys, not `selectByTypeahead`: typing Bangla into an open Select
     // also lands the text in the neighbouring name input (synthetic insertText).
     await page.keyboard.press('Enter');
+    // More than five kinds, so the list opens with a search box: focus stays there and the
+    // arrows move the highlight.
+    await expect(page.getByRole('searchbox')).toBeFocused();
     const mcq = page.getByRole('option', { name: t('exams.componentKind.MCQ') });
     await expect(
       page.getByRole('option', { name: t('exams.componentKind.WRITTEN') }),
-    ).toBeFocused();
+    ).toHaveAttribute('data-active', 'true');
     await page.keyboard.press('ArrowDown'); // MCQ follows WRITTEN
-    await expect(mcq).toBeFocused();
+    await expect(mcq).toHaveAttribute('data-active', 'true');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('listbox')).toBeHidden();
     await expect(kindSelect(2)).toHaveText(t('exams.componentKind.MCQ'));

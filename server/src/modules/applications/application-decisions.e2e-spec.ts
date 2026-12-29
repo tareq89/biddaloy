@@ -334,38 +334,43 @@ describe('Application decisions E2E', () => {
       await approve(id, tokens[ids.otherTeacher]).expect(404);
     });
 
-    it('approval drops the balance by the working days; cancel gives it back', async () => {
-      expect(await casualBalance()).toBe(10);
-      // Balances count the current calendar year only, so late December must not spill into January.
-      const now = new Date();
-      const daysLeft = Math.round(
-        (Date.UTC(now.getUTCFullYear(), 11, 31) - Date.parse(day(0))) / 86_400_000,
-      );
-      const to = Math.min(7, daysLeft);
-      const id = await fileStaffLeave(to - 2, to);
-      await approve(id, adminToken).expect(200);
-      // Weekends are not working days, so read the count the handler recorded.
-      const days = (await row(id)).effect_result.days as number;
-      expect(days).toBeGreaterThan(0);
-      expect(await casualBalance()).toBe(10 - days);
+    // Cancelling keeps days already taken (today included), so the leave must start after today.
+    // Balances count the current calendar year only, so it must also end by 31 December —
+    // which leaves no such day on the 31st itself.
+    const daysLeft = Math.round(
+      (Date.UTC(new Date().getUTCFullYear(), 11, 31) - Date.parse(day(0))) / 86_400_000,
+    );
 
-      // The applicant cannot cancel their own leave; office staff are not leave approvers.
-      const own = await call('post', `${API}/${id}/cancel`, tokens[ids.applicantTeacher])
-        .send({ reason: 'Plans changed' })
-        .expect(403);
-      expect(codeOf(own.body)).toBe('APPLICANT_CANNOT_CANCEL');
-      const office = await call('post', `${API}/${id}/cancel`, tokens[ids.office])
-        .send({ reason: 'Plans changed' })
-        .expect(403);
-      expect(codeOf(office.body)).toBe('NOT_A_DECIDER');
-      expect(await casualBalance()).toBe(10 - days);
+    it.skipIf(daysLeft < 1)(
+      'approval drops the balance by the working days; cancel gives it back',
+      async () => {
+        expect(await casualBalance()).toBe(10);
+        const to = Math.min(7, daysLeft);
+        const id = await fileStaffLeave(Math.max(1, to - 2), to);
+        await approve(id, adminToken).expect(200);
+        // Weekends are not working days, so read the count the handler recorded.
+        const days = (await row(id)).effect_result.days as number;
+        expect(days).toBeGreaterThan(0);
+        expect(await casualBalance()).toBe(10 - days);
 
-      const cancelled = await call('post', `${API}/${id}/cancel`, adminToken)
-        .send({ reason: 'Plans changed' })
-        .expect(200);
-      expect(cancelled.body.status).toBe('CANCELLED');
-      expect(await casualBalance()).toBe(10);
-    });
+        // The applicant cannot cancel their own leave; office staff are not leave approvers.
+        const own = await call('post', `${API}/${id}/cancel`, tokens[ids.applicantTeacher])
+          .send({ reason: 'Plans changed' })
+          .expect(403);
+        expect(codeOf(own.body)).toBe('APPLICANT_CANNOT_CANCEL');
+        const office = await call('post', `${API}/${id}/cancel`, tokens[ids.office])
+          .send({ reason: 'Plans changed' })
+          .expect(403);
+        expect(codeOf(office.body)).toBe('NOT_A_DECIDER');
+        expect(await casualBalance()).toBe(10 - days);
+
+        const cancelled = await call('post', `${API}/${id}/cancel`, adminToken)
+          .send({ reason: 'Plans changed' })
+          .expect(200);
+        expect(cancelled.body.status).toBe('CANCELLED');
+        expect(await casualBalance()).toBe(10);
+      },
+    );
   });
 
   describe('STAFF_LEAVE revoke_taken_days (leave approved by mistake)', () => {

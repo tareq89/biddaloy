@@ -197,4 +197,49 @@ describe('Select with more than five options', () => {
     await open(user);
     await expect(document.body).toHaveNoViolations();
   });
+
+  it('keeps keyboard focus when options arrive and make it searchable', () => {
+    const list = (count: number) => (
+      <Select>
+        <SelectTrigger aria-label="Late">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: count }, (_, i) => (
+            <SelectItem key={i} value={`v${i}`}>
+              {`Item ${i}`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+    const view = rtlRender(<I18nProvider i18n={i18n}>{list(0)}</I18nProvider>);
+    screen.getByRole('combobox', { name: 'Late' }).focus();
+    view.rerender(<I18nProvider i18n={i18n}>{list(8)}</I18nProvider>);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Late' }));
+  });
+
+  it('stays open when options arrive after it was opened', async () => {
+    const user = userEvent.setup();
+    const list = (count: number) => (
+      <Select>
+        <SelectTrigger aria-label="Late">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: count }, (_, i) => (
+            <SelectItem key={i} value={`v${i}`}>
+              {`Item ${i}`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+    const view = rtlRender(<I18nProvider i18n={i18n}>{list(1)}</I18nProvider>);
+    screen.getByRole('combobox', { name: 'Late' }).focus();
+    await user.keyboard('{Enter}');
+    view.rerender(<I18nProvider i18n={i18n}>{list(8)}</I18nProvider>);
+    expect(await screen.findByRole('searchbox')).toBeTruthy();
+    expect(screen.getAllByRole('option')).toHaveLength(8);
+  });
 });

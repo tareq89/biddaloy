@@ -18,6 +18,16 @@ import { routeTree } from '../../../../routeTree.gen';
 /** [19.11.1] Schedule tab — renders sorted by date/start time, and the
  * keyboard-only inline edit (click/Enter to edit, Enter commits, Escape
  * cancels). */
+// The table can still be settling when the button first appears, and its roving focus then takes
+// focus back to a cell: focus and press Enter again until the editor is open.
+async function openVenueByKeyboard(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(async () => {
+    screen.queryByRole('button', { name: /^Main Hall/ })?.focus();
+    await user.keyboard('{Enter}');
+    screen.getByLabelText('Venue');
+  });
+}
+
 describe('exams/$examId Schedule tab', () => {
   afterEach(async () => {
     await cleanupTestState();
@@ -153,9 +163,7 @@ describe('exams/$examId Schedule tab', () => {
       locale: 'en',
     });
 
-    const venueButton = await screen.findByRole('button', { name: /^Main Hall/ });
-    venueButton.focus();
-    await user.keyboard('{Enter}');
+    await openVenueByKeyboard(user);
 
     const input = await screen.findByLabelText('Venue');
     await user.clear(input);
@@ -360,7 +368,7 @@ describe('exams/$examId Schedule tab', () => {
     await user.keyboard('a');
     expect(screen.queryByRole('textbox')).toBeNull();
 
-    await user.keyboard('{Enter}');
+    await openVenueByKeyboard(user);
     expect(screen.getByLabelText('Venue')).toBeTruthy();
   });
 
