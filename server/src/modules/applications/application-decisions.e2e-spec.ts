@@ -54,8 +54,10 @@ describe('Application decisions E2E', () => {
   let childId: string;
   let applicantStaffProfileId: string;
 
+  // Dates are the school's (Asia/Dhaka, UTC+6): between 18:00 and 24:00 UTC the UTC date is still
+  // yesterday there, so a leave meant to start "tomorrow" would already be under way.
   const day = (offset: number) => {
-    const d = new Date();
+    const d = new Date(Date.now() + 6 * 60 * 60 * 1000);
     d.setUTCDate(d.getUTCDate() + offset);
     return d.toISOString().slice(0, 10);
   };
@@ -338,7 +340,7 @@ describe('Application decisions E2E', () => {
     // Balances count the current calendar year only, so it must also end by 31 December —
     // which leaves no such day on the 31st itself.
     const daysLeft = Math.round(
-      (Date.UTC(new Date().getUTCFullYear(), 11, 31) - Date.parse(day(0))) / 86_400_000,
+      (Date.UTC(Number(day(0).slice(0, 4)), 11, 31) - Date.parse(day(0))) / 86_400_000,
     );
 
     it.skipIf(daysLeft < 1)(
