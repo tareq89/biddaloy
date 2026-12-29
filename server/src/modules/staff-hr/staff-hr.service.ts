@@ -14,6 +14,7 @@ import { StaffHrRecord } from './entities/staff-hr-record.entity';
 import { StaffDesignationHistory } from './entities/staff-designation-history.entity';
 import { Designation } from './entities/designation.entity';
 import { UserTenant } from '../auth/entities/user-tenant.entity';
+import { shareLockLive } from '../../common/utils/share-lock-live';
 import { AuditService } from '../audit/audit.service';
 import { CreateStaffHrRecordDto, UpdateStaffHrRecordDto } from './dto/staff-hr-record.dto';
 
@@ -242,6 +243,10 @@ export class StaffHrService {
     try {
       return await this.historyRepo.manager.transaction(async (manager) => {
         const historyRepo = manager.getRepository(StaffDesignationHistory);
+        // Share-lock: DesignationService.remove counts history rows under FOR UPDATE.
+        if ((await shareLockLive(manager, Designation, [newDesignationId], tenantId)) !== 1) {
+          throw new NotFoundException('Designation not found');
+        }
 
         const current = await historyRepo.findOne({
           where: { user_id: userId, tenant_id: tenantId, end_date: IsNull() },

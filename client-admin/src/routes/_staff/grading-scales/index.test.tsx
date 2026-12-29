@@ -6,6 +6,7 @@
 import { REGION_BD_BN } from '@biddaloy/ui/i18n';
 import {
   academicYearFactory,
+  apiErrorBody,
   classFactory,
   cleanupTestState,
   renderWithRouter,
@@ -182,5 +183,34 @@ describe('/grading-scales', () => {
     await user.click(dialog.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/grading-scales/scale-new'));
+  });
+
+  it('deletes a scale, and says why one in use cannot go', async () => {
+    const deleted: string[] = [];
+    server.use(
+      http.get('/api/v1/grading/scales', () =>
+        HttpResponse.json([scale('s1', 'Old scale', 'ay-1', null, 1)]),
+      ),
+      http.get('/api/v1/academic-years', () => HttpResponse.json(paginated([]))),
+      http.get('/api/v1/classes', () => HttpResponse.json(paginated([]))),
+      http.delete('/api/v1/grading/scales/:id', ({ params }) => {
+        deleted.push(String(params.id));
+        return deleted.length === 1
+          ? HttpResponse.json(
+              { ...apiErrorBody(409, 'x', '/x'), details: { code: 'GRADING_SCALE_IN_USE' } },
+              { status: 409 },
+            )
+          : new HttpResponse(null, { status: 204 });
+      }),
+    );
+    render();
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: /Delete grading scale/ }))[0]!);
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByText(/Results already use this scale/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(deleted).toEqual(['s1', 's1']);
   });
 });

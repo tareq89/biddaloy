@@ -10,6 +10,7 @@ sources:
   - client-admin/src/routes/_staff/academics/syllabus/-plans-tab.tsx
   - client-admin/src/routes/_staff/academics/syllabus/-create-plan/create-plan-wizard.tsx
   - client-admin/src/routes/_staff/academics/syllabus/-library/library-tab.tsx
+  - client-admin/src/routes/_staff/academics/syllabus/-library/template-form-dialog.tsx
   - client-admin/src/routes/_staff/academics/study-plans/$planId.tsx
   - server/src/modules/homework/syllabus.controller.ts
   - server/src/modules/homework/syllabus.service.ts
@@ -247,7 +248,7 @@ The **Template library** tab holds the school's study plan templates, arranged b
 
 - **To look:** press **View** on a row to see its lessons.
 - **To make your own plan:** press **Copy to my plan**. [New study plan](#task-plan-create) opens with the template already picked. The copy is separate; changing the template later does not change the copy.
-- **To add a template** (admin, academic coordinator): press **Add template** and pick the **Source**, **From a study plan** or **From a CSV file**. Or press **Add from CSV** at the top. Two templates cannot have the same name.
+- **To add a template** (admin, academic coordinator): press **Add template** and pick the **Source**: **From a study plan**, **From a CSV file** or **Write the lessons here**. To write them, pick the class and subject, then give each lesson a name and its number of periods (1 to 20); press **Add lesson** for the next one. Or press **Add from CSV** at the top. Two templates cannot have the same name.
 - **To delete:** the app says that plans already copied keep their lessons.
 
 ---

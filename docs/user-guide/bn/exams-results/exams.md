@@ -11,6 +11,7 @@ sources:
   - client-admin/src/routes/_staff/exams/-copy-components-dialog.tsx
   - client-admin/src/routes/_staff/exams/-detail/progress-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/components-panel.tsx
+  - client-admin/src/routes/_staff/exams/-detail/edit-component-dialog.tsx
   - client-admin/src/routes/_staff/exams/-detail/schedule-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/results-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/print-panel.tsx
@@ -51,6 +52,7 @@ helpIds:
     examsResults.exams.action.add,
     examsResults.exams.action.edit,
     examsResults.exams.action.addComponent,
+    examsResults.exams.action.editComponent#task-components,
     examsResults.exams.action.copyComponents,
     examsResults.exams.action.addSchedule,
     examsResults.exams.field.name,
@@ -182,13 +184,15 @@ knownIssues: []
 
 <img src="img/exams-04-tab1.png" alt="নম্বর বিভাজন ট্যাব, বিষয় বাছাই, অংশের তালিকা ও নতুন অংশ যোগ করুন অংশ চিহ্নিত, অ্যাডমিন">
 
-**অংশ মুছতে:** সারির **মুছুন** চাপুন, তারপর **এই অংশটি মুছবেন?** ঘরে **মুছুন**। এখানে অংশ বদলানোর বোতাম নেই; ভুল হলে মুছে আবার যোগ করুন।
+**অংশ মুছতে:** সারির **মুছুন** চাপুন, তারপর **এই অংশটি মুছবেন?** ঘরে **মুছুন**।
+
+**অংশ বদলাতে:** সারির **অংশ সম্পাদনা** চাপুন, **নাম**, **পূর্ণমান** বা **পাশ নম্বর** বদলে **সংরক্ষণ করুন**। ধরন বদলানো যায় না; অংশটি মুছে নতুন করে যোগ করুন। পূর্ণমান আগে দেওয়া কোনো নম্বরের চেয়ে কম হতে পারে না।
 
 **নিয়ম:**
 
 - একই বিষয়ে দুটি অংশের একই নাম হয় না, আর উপস্থিতি অংশ একটিই থাকে।
 - পাশ নম্বর পূর্ণমানের বেশি হয় না।
-- ফল প্রক্রিয়া হয়ে গেলে (**প্রক্রিয়াকৃত**) অংশ যোগ বা মোছা যায়; তখন ফল নিজে থেকে আবার গোনা হয়।
+- ফল প্রক্রিয়া হয়ে গেলে (**প্রক্রিয়াকৃত**) অংশ যোগ, বদল বা মোছা যায়; তখন ফল নিজে থেকে আবার গোনা হয়।
 - ফল **প্রকাশিত** হলে অংশ আর বদলানো যায় না। লেখা থাকে **ফল প্রকাশ হয়ে গেছে। পরীক্ষার অংশ বদলাতে আগে ফল আবার খুলুন।**
 
 ### অন্য জায়গা থেকে অংশ কপি করুন <a href="#task-copy" id="task-copy"></a>

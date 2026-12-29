@@ -212,7 +212,7 @@
     "copyClass": "To class"
   },
   "help": {
-    "scaleName": "The scale's name, for example National curriculum 2026; up to 200 characters. It cannot be changed from this page later.",
+    "scaleName": "The scale's name, for example National curriculum 2026; up to 200 characters. You can rename it later.",
     "academicYear": "Which academic year the scale is for. It can only be chosen when you create it.",
     "appliesTo": "All classes of the year, or one class. If a class has its own scale, that one applies to that class. A year has only one scale for all classes, and a class has only one scale of its own.",
     "percentFrom": "The lowest percentage of the row, a whole number from 0 to 100. The lowest row starts at 0, and each row starts at the number right after the previous row's end.",
@@ -231,5 +231,17 @@
     "percentTo": "Yes",
     "grade": "Yes",
     "copyAcademicYear": "Yes"
+  },
+  "renameDialog": {
+    "action": "Rename",
+    "title": "Rename grading scale",
+    "errorMessage": "Couldn't rename the scale. Please try again."
+  },
+  "deleteDialog": {
+    "title": "Delete grading scale",
+    "description": "“{{name}}” and all its grades will be deleted. A class without its own scale uses the scale made for all classes of the year.",
+    "confirm": "Delete",
+    "inUse": "Results already use this scale, so it cannot be deleted.",
+    "errorMessage": "Couldn't delete the scale. Please try again."
   }
 }

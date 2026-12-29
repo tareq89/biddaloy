@@ -143,6 +143,10 @@ export const ROUTE_CRUMBS: Record<string, RouteCrumbs | NoCrumbReason> = {
     { label: { entity: 'staff' } },
     { label: { key: 'teachingAssignments' } },
   ],
+  '/_staff/staff/designations': [
+    { label: { entity: 'staff' } },
+    { label: { key: 'designations' } },
+  ],
   '/_staff/staff/evaluations': [{ label: { entity: 'staff' } }, { label: { key: 'evaluations' } }],
   // [28.4.2] Staff › Evaluations (back to the Surveys tab) › the survey's title.
   '/_staff/staff/evaluations_/surveys/$surveyId': [

@@ -319,6 +319,19 @@ export const HELP_INDEX: HelpIndex = {
     anchor: 'task-main',
     knownIssues: 0,
   },
+  'people.guardians.action.delete': {
+    title: {
+      bn: 'অভিভাবকের তথ্য দেখা, ঠিক করা ও আমন্ত্রণ পাঠানো',
+      en: 'Viewing guardians, fixing their details and sending invitations',
+    },
+    summary: {
+      bn: 'অভিভাবকের তালিকা থেকে একজনকে খুঁজে তাঁর যোগাযোগের তথ্য ঠিক করুন, কোন শিক্ষার্থী তাঁর সঙ্গে যুক্ত তা বদলান, আর সবাইকে একসঙ্গে অ্যাপে ঢোকার আমন্ত্রণ পাঠান।',
+      en: 'Find a guardian in the list, fix their contact details, change which students are linked to them, and send everyone an invitation to join the app.',
+    },
+    path: 'people/guardians',
+    anchor: 'task-delete',
+    knownIssues: 0,
+  },
   'people.guardians.field.relationship': {
     title: {
       bn: 'অভিভাবকের তথ্য দেখা, ঠিক করা ও আমন্ত্রণ পাঠানো',
@@ -579,6 +592,26 @@ export const HELP_INDEX: HelpIndex = {
     },
     path: 'people/staff',
     anchor: 'task-main',
+    knownIssues: 0,
+  },
+  'people.staff.action.addDesignation': {
+    title: { bn: 'কর্মী যোগ করা ও পরিচালনা', en: 'Adding and managing staff' },
+    summary: {
+      bn: 'স্কুলের কর্মী যোগ করুন, তাঁদের যোগাযোগ বদলান, আমন্ত্রণ পাঠান, শিক্ষক প্রোফাইল দিন, আর কাউকে স্কুল থেকে সরান বা ফিরিয়ে আনুন।',
+      en: 'Add school staff, change their contact details, send invitations, give teacher profiles, and remove people from the school or bring them back.',
+    },
+    path: 'people/staff',
+    anchor: 'task-designations',
+    knownIssues: 0,
+  },
+  'people.staff.action.deleteDesignation': {
+    title: { bn: 'কর্মী যোগ করা ও পরিচালনা', en: 'Adding and managing staff' },
+    summary: {
+      bn: 'স্কুলের কর্মী যোগ করুন, তাঁদের যোগাযোগ বদলান, আমন্ত্রণ পাঠান, শিক্ষক প্রোফাইল দিন, আর কাউকে স্কুল থেকে সরান বা ফিরিয়ে আনুন।',
+      en: 'Add school staff, change their contact details, send invitations, give teacher profiles, and remove people from the school or bring them back.',
+    },
+    path: 'people/staff',
+    anchor: 'task-designations',
     knownIssues: 0,
   },
   'people.staffImport': {
@@ -2049,6 +2082,16 @@ export const HELP_INDEX: HelpIndex = {
     anchor: 'task-main',
     knownIssues: 0,
   },
+  'examsResults.exams.action.editComponent': {
+    title: { bn: 'পরীক্ষা তৈরি ও সাজানো', en: 'Creating and setting up exams' },
+    summary: {
+      bn: 'শ্রেণির জন্য পরীক্ষা যোগ করুন, প্রতিটি বিষয়ের অংশ ও নম্বর ঠিক করুন, সময়সূচি দিন, আর নম্বর জমা থেকে ফল প্রকাশ পর্যন্ত পরীক্ষার অবস্থা দেখুন।',
+      en: 'Add an exam for a class, set the parts and marks of each subject, give a schedule, and follow the exam from marks submission to published results.',
+    },
+    path: 'exams-results/exams',
+    anchor: 'task-components',
+    knownIssues: 0,
+  },
   'examsResults.exams.action.copyComponents': {
     title: { bn: 'পরীক্ষা তৈরি ও সাজানো', en: 'Creating and setting up exams' },
     summary: {
@@ -2383,6 +2426,26 @@ export const HELP_INDEX: HelpIndex = {
     },
     path: 'exams-results/grading-scales',
     anchor: 'task-main',
+    knownIssues: 0,
+  },
+  'examsResults.gradingScales.action.rename': {
+    title: { bn: 'গ্রেডিং পদ্ধতি ঠিক করা', en: 'Setting up grading scales' },
+    summary: {
+      bn: 'প্রতি শিক্ষাবর্ষে কত শতাংশ নম্বরে কোন গ্রেড ও জিপিএ, তা ঠিক করুন; NCTB-র গ্রেড দিয়ে শুরু করুন, অন্য শ্রেণি বা বর্ষে কপি করুন, আর বদল সংরক্ষণের আগে দেখে নিন কতজনের ফলাফল আবার হিসাব হবে।',
+      en: 'Set which percentage of marks gives which grade and GPA for each academic year; start from the NCTB grades, copy to another class or year, and see how many results will be recalculated before you save a change.',
+    },
+    path: 'exams-results/grading-scales',
+    anchor: 'task-rename',
+    knownIssues: 0,
+  },
+  'examsResults.gradingScales.action.delete': {
+    title: { bn: 'গ্রেডিং পদ্ধতি ঠিক করা', en: 'Setting up grading scales' },
+    summary: {
+      bn: 'প্রতি শিক্ষাবর্ষে কত শতাংশ নম্বরে কোন গ্রেড ও জিপিএ, তা ঠিক করুন; NCTB-র গ্রেড দিয়ে শুরু করুন, অন্য শ্রেণি বা বর্ষে কপি করুন, আর বদল সংরক্ষণের আগে দেখে নিন কতজনের ফলাফল আবার হিসাব হবে।',
+      en: 'Set which percentage of marks gives which grade and GPA for each academic year; start from the NCTB grades, copy to another class or year, and see how many results will be recalculated before you save a change.',
+    },
+    path: 'exams-results/grading-scales',
+    anchor: 'task-rename',
     knownIssues: 0,
   },
   'examsResults.gradingScales.action.save': {
@@ -5238,6 +5301,45 @@ export const HELP_INDEX: HelpIndex = {
     anchor: '',
     knownIssues: 0,
   },
+  'people.admissionStages.action.addStep': {
+    title: {
+      bn: 'ভর্তি ডেস্ক, পরীক্ষার নম্বর ও কাটঅফ',
+      en: 'The admission desk, test marks and cut-off',
+    },
+    summary: {
+      bn: 'একটি ভর্তি রাউন্ডকে ডেস্কে ধাপে ধাপে চালান, রোল নম্বর দিন, পরীক্ষার নম্বর তুলুন আর ঠিক করুন কারা পরের ধাপে যাবে।',
+      en: 'Walk one admission round step by step on its desk, give roll numbers, enter test marks and choose who goes on to the next step.',
+    },
+    path: 'people/admission-stages',
+    anchor: 'task-steps',
+    knownIssues: 0,
+  },
+  'people.admissionStages.action.editStep': {
+    title: {
+      bn: 'ভর্তি ডেস্ক, পরীক্ষার নম্বর ও কাটঅফ',
+      en: 'The admission desk, test marks and cut-off',
+    },
+    summary: {
+      bn: 'একটি ভর্তি রাউন্ডকে ডেস্কে ধাপে ধাপে চালান, রোল নম্বর দিন, পরীক্ষার নম্বর তুলুন আর ঠিক করুন কারা পরের ধাপে যাবে।',
+      en: 'Walk one admission round step by step on its desk, give roll numbers, enter test marks and choose who goes on to the next step.',
+    },
+    path: 'people/admission-stages',
+    anchor: 'task-steps',
+    knownIssues: 0,
+  },
+  'people.admissionStages.action.removeStep': {
+    title: {
+      bn: 'ভর্তি ডেস্ক, পরীক্ষার নম্বর ও কাটঅফ',
+      en: 'The admission desk, test marks and cut-off',
+    },
+    summary: {
+      bn: 'একটি ভর্তি রাউন্ডকে ডেস্কে ধাপে ধাপে চালান, রোল নম্বর দিন, পরীক্ষার নম্বর তুলুন আর ঠিক করুন কারা পরের ধাপে যাবে।',
+      en: 'Walk one admission round step by step on its desk, give roll numbers, enter test marks and choose who goes on to the next step.',
+    },
+    path: 'people/admission-stages',
+    anchor: 'task-steps',
+    knownIssues: 0,
+  },
   'people.admissionLottery': {
     title: { bn: 'ভর্তির লটারি', en: 'Admission lottery' },
     summary: {
@@ -5380,6 +5482,7 @@ export const HELP_ROUTES = {
   '/calendar/import': 'people.calendar',
   '/staff': 'people.staff',
   '/staff/$userId': 'people.staff',
+  '/staff/designations': 'people.staff',
   '/staff/new': 'people.staff',
   '/staff/import': 'people.staffImport',
   '/programs': 'people.programs',

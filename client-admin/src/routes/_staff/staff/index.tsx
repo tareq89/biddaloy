@@ -341,6 +341,14 @@ function StaffListPage() {
         subtitle={t('list.subtitle')}
         actions={[
           {
+            id: 'designations',
+            label: t('designations.title'),
+            icon: <IdCardIcon />,
+            priority: 'secondary',
+            allowed: canReadHr,
+            to: '/staff/designations',
+          },
+          {
             id: 'promote',
             helpId: 'people.staff.action.promoteTeacher',
             label: t('list.promoteTeacher'),

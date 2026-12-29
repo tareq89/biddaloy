@@ -9,6 +9,7 @@ sources:
   - client-admin/src/routes/_staff/grading-scales/-band-editor.tsx
   - client-admin/src/routes/_staff/grading-scales/-coverage-bar.tsx
   - client-admin/src/routes/_staff/grading-scales/-copy-scale-dialog.tsx
+  - client-admin/src/routes/_staff/grading-scales/-rename-scale-dialog.tsx
   - client-admin/src/routes/_staff/grading-scales/-recompute-preview-dialog.tsx
   - server/src/modules/grading/grading.controller.ts
   - server/src/modules/grading/grading.service.ts
@@ -24,6 +25,8 @@ labels:
     grading:bandEditor.*,
     grading:coverageBar.*,
     grading:copyDialog.*,
+    grading:renameDialog.*,
+    grading:deleteDialog.*,
     grading:recomputePreview.*,
     grading:fields.*,
     grading:help.*,
@@ -36,6 +39,8 @@ helpIds:
     examsResults.gradingScales.action.add,
     examsResults.gradingScales.action.startFromNctb,
     examsResults.gradingScales.action.copy,
+    examsResults.gradingScales.action.rename#task-rename,
+    examsResults.gradingScales.action.delete#task-rename,
     examsResults.gradingScales.action.save,
     examsResults.gradingScales.field.appliesTo,
     examsResults.gradingScales.field.failGrade,
@@ -148,6 +153,11 @@ This page does not keep anything separately on your phone or computer, so there 
 
    → The rows are saved, and those results are recalculated with the new grades.
 
+### Rename or delete a scale <a href="#task-rename" id="task-rename"></a>
+
+- **To rename:** open the scale, press **Rename**, write the new name and press **Save**. The year and class cannot change.
+- **To delete:** on the list press **Delete grading scale** on the row, then **Delete**. A class without its own scale then uses the scale made for all classes. A scale that results already use cannot be deleted.
+
 ### Copy to another class or year <a href="#task-copy" id="task-copy"></a>
 
 If you want the same grades for a new year or another class, copy them instead of typing them again.
@@ -201,7 +211,7 @@ If an exam's results have been **Published** with this scale, the grades cannot 
 | **Couldn't load this grading scale.**                                                   | Reload the page.                                                                                                                                               | Admin        |
 | **You don't have permission to view this.**                                             | This page is only for the Admin. See [Who can do what](#roles).                                                                                                | Admin        |
 | Processing results says there is no grading scale                                       | Create a scale for **All classes** for the exam's academic year, or give that class its own scale.                                                             | Admin        |
-| You want to rename a scale or delete a scale                                            | This page has no button for that. Keep the old scale.                                                                                                          | —            |
+| **Results already use this scale, so it cannot be deleted.**                            | Keep the scale. You can [rename it](#task-rename).                                                                                                             | —            |
 
 ---
 
@@ -247,7 +257,7 @@ If an exam's results have been **Published** with this scale, the grades cannot 
 
 | Field              | What to enter                                                                                                                                                                              | Required? |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| Name               | The scale's name, for example National curriculum 2026; up to 200 characters. It cannot be changed from this page later.                                                                   | Yes       |
+| Name               | The scale's name, for example National curriculum 2026; up to 200 characters. You can rename it later.                                                                                     | Yes       |
 | Academic year      | Which academic year the scale is for. It can only be chosen when you create it.                                                                                                            | Yes       |
 | Applies to         | All classes of the year, or one class. If a class has its own scale, that one applies to that class. A year has only one scale for all classes, and a class has only one scale of its own. | No        |
 | From (%)           | The lowest percentage of the row, a whole number from 0 to 100. The lowest row starts at 0, and each row starts at the number right after the previous row's end.                          | Yes       |

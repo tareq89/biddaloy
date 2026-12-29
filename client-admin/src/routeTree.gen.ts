@@ -138,6 +138,7 @@ import { Route as StaffRoutinesSetupRouteImport } from './routes/_staff/routines
 import { Route as StaffRoutinesSubstitutionsRouteImport } from './routes/_staff/routines/substitutions'
 import { Route as StaffStaffIndexRouteImport } from './routes/_staff/staff/index'
 import { Route as StaffStaffUserIdRouteImport } from './routes/_staff/staff/$userId'
+import { Route as StaffStaffDesignationsRouteImport } from './routes/_staff/staff/designations'
 import { Route as StaffStaffEvaluationsRouteImport } from './routes/_staff/staff/evaluations'
 import { Route as StaffStaffImportRouteImport } from './routes/_staff/staff/import'
 import { Route as StaffStaffNewRouteImport } from './routes/_staff/staff/new'
@@ -882,6 +883,11 @@ const StaffStaffUserIdRoute = StaffStaffUserIdRouteImport.update({
   path: '/staff/$userId',
   getParentRoute: () => StaffRoute,
 } as any)
+const StaffStaffDesignationsRoute = StaffStaffDesignationsRouteImport.update({
+  id: '/staff/designations',
+  path: '/staff/designations',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffStaffEvaluationsRoute = StaffStaffEvaluationsRouteImport.update({
   id: '/staff/evaluations',
   path: '/staff/evaluations',
@@ -1422,6 +1428,7 @@ export interface FileRoutesByFullPath {
   '/routines/setup': typeof StaffRoutinesSetupRoute
   '/routines/substitutions': typeof StaffRoutinesSubstitutionsRoute
   '/staff/$userId': typeof StaffStaffUserIdRoute
+  '/staff/designations': typeof StaffStaffDesignationsRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/import': typeof StaffStaffImportRoute
   '/staff/new': typeof StaffStaffNewRoute
@@ -1627,6 +1634,7 @@ export interface FileRoutesByTo {
   '/routines/setup': typeof StaffRoutinesSetupRoute
   '/routines/substitutions': typeof StaffRoutinesSubstitutionsRoute
   '/staff/$userId': typeof StaffStaffUserIdRoute
+  '/staff/designations': typeof StaffStaffDesignationsRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/import': typeof StaffStaffImportRoute
   '/staff/new': typeof StaffStaffNewRoute
@@ -1839,6 +1847,7 @@ export interface FileRoutesById {
   '/_staff/routines/setup': typeof StaffRoutinesSetupRoute
   '/_staff/routines/substitutions': typeof StaffRoutinesSubstitutionsRoute
   '/_staff/staff/$userId': typeof StaffStaffUserIdRoute
+  '/_staff/staff/designations': typeof StaffStaffDesignationsRoute
   '/_staff/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/_staff/staff/import': typeof StaffStaffImportRoute
   '/_staff/staff/new': typeof StaffStaffNewRoute
@@ -2050,6 +2059,7 @@ export interface FileRouteTypes {
     | '/routines/setup'
     | '/routines/substitutions'
     | '/staff/$userId'
+    | '/staff/designations'
     | '/staff/evaluations'
     | '/staff/import'
     | '/staff/new'
@@ -2255,6 +2265,7 @@ export interface FileRouteTypes {
     | '/routines/setup'
     | '/routines/substitutions'
     | '/staff/$userId'
+    | '/staff/designations'
     | '/staff/evaluations'
     | '/staff/import'
     | '/staff/new'
@@ -2466,6 +2477,7 @@ export interface FileRouteTypes {
     | '/_staff/routines/setup'
     | '/_staff/routines/substitutions'
     | '/_staff/staff/$userId'
+    | '/_staff/staff/designations'
     | '/_staff/staff/evaluations'
     | '/_staff/staff/import'
     | '/_staff/staff/new'
@@ -3514,6 +3526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffStaffUserIdRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/staff/designations': {
+      id: '/_staff/staff/designations'
+      path: '/staff/designations'
+      fullPath: '/staff/designations'
+      preLoaderRoute: typeof StaffStaffDesignationsRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/staff/evaluations': {
       id: '/_staff/staff/evaluations'
       path: '/staff/evaluations'
@@ -4234,6 +4253,7 @@ interface StaffRouteChildren {
   StaffRoutinesSetupRoute: typeof StaffRoutinesSetupRoute
   StaffRoutinesSubstitutionsRoute: typeof StaffRoutinesSubstitutionsRoute
   StaffStaffUserIdRoute: typeof StaffStaffUserIdRoute
+  StaffStaffDesignationsRoute: typeof StaffStaffDesignationsRoute
   StaffStaffEvaluationsRoute: typeof StaffStaffEvaluationsRoute
   StaffStaffImportRoute: typeof StaffStaffImportRoute
   StaffStaffNewRoute: typeof StaffStaffNewRoute
@@ -4365,6 +4385,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffRoutinesSetupRoute: StaffRoutinesSetupRoute,
   StaffRoutinesSubstitutionsRoute: StaffRoutinesSubstitutionsRoute,
   StaffStaffUserIdRoute: StaffStaffUserIdRoute,
+  StaffStaffDesignationsRoute: StaffStaffDesignationsRoute,
   StaffStaffEvaluationsRoute: StaffStaffEvaluationsRoute,
   StaffStaffImportRoute: StaffStaffImportRoute,
   StaffStaffNewRoute: StaffStaffNewRoute,

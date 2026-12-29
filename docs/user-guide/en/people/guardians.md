@@ -26,6 +26,7 @@ labels:
     guardians:editDialog.*,
     guardians:studentPicker.*,
     guardians:invite.*,
+    guardians:deleteDialog.*,
     nav:items.guardians,
     nav:groups.people,
     common:enums.relationship.*,
@@ -37,6 +38,7 @@ helpIds:
     people.guardians.action.invite,
     people.guardians.action.editLinkedStudents,
     people.guardians.action.recordPayment,
+    people.guardians.action.delete#task-delete,
     people.guardians.field.relationship,
     people.guardians.field.phone,
     people.guardians.field.preferredCommunication,
@@ -72,6 +74,7 @@ A **guardian** is a student's father, mother or the person who looks after them.
   - [Fix incomplete details](#task-incomplete)
   - [Fix a guardian's details](#task-edit)
   - [Change the linked students](#task-students)
+  - [Delete a guardian](#task-delete)
   - [Record a payment](#task-payment)
   - [The guardian's page: the tabs](#task-detail)
 - [Problems and fixes](#trouble)
@@ -249,6 +252,18 @@ A guardian can have more than one child. Here you decide which student is linked
 
 Press **View** on a linked student's row to open that student's page: [Adding students and viewing their details](students.md).
 
+### Delete a guardian <a href="#task-delete" id="task-delete"></a>
+
+Do this only when the guardian was added by mistake. (Only an Admin sees the button.) If one child has a new guardian, [change the linked students](#task-students) instead.
+
+1. On the guardian list press **Delete guardian** on the row.
+
+   → The box names every student this guardian is linked to. Check them.
+
+2. Press **Delete guardian**.
+
+   → The guardian leaves the list. They can no longer open this school's guardian portal, and invoice links already shared for those students stop working. The students stay. This cannot be undone from this app.
+
 ### Record a payment <a href="#task-payment" id="task-payment"></a>
 
 When a guardian pays, you can start recording the payment from the guardian's page. (Only an Admin and an Accountant see this button.)
@@ -349,7 +364,7 @@ A button that your role is not allowed to use does not show on the page.
   <figcaption><em>From a student to a guardian's account</em></figcaption>
 </figure>
 
-- A guardian is created together with the student. You cannot create a new guardian on this page. You can only fix the details of the guardians who are already there.
+- A guardian is created together with the student. You cannot create a new guardian on this page. You can only fix the details of the guardians who are already there, or delete one.
 - To send messages, the app needs the guardian's phone. That is why details with no phone count as incomplete.
 - Once the account is started, the guardian sees their child's attendance, fees and messages in the app. Before that, they only receive messages.
 

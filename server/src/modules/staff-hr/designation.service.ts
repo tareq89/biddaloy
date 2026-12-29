@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { AuditAction } from '@biddaloy/shared';
 import { Designation } from './entities/designation.entity';
 import { AuditService } from '../audit/audit.service';
+import { assertNoLiveDependents } from '../../common/utils/live-dependents';
 import { CreateDesignationDto, UpdateDesignationDto } from './dto/designation.dto';
 
 /** True when `err` is a Postgres unique-violation (SQLSTATE 23505) — the
@@ -11,6 +12,11 @@ import { CreateDesignationDto, UpdateDesignationDto } from './dto/designation.dt
 function isUniqueViolation(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false;
   return (err as { code?: unknown }).code === '23505';
+}
+
+/** An emptied Bangla title is stored as null, so screens fall back to the English one. */
+function withNullTitleBn<T extends { title_bn?: string }>(dto: T) {
+  return dto.title_bn === undefined ? dto : { ...dto, title_bn: dto.title_bn.trim() || null };
 }
 
 /** CRUD for the tenant-editable designation (job title) list. 23.2.1. */
@@ -39,7 +45,9 @@ export class DesignationService {
   ): Promise<Designation> {
     let created: Designation;
     try {
-      created = await this.repo.save(this.repo.create({ ...dto, tenant_id: tenantId }));
+      created = await this.repo.save(
+        this.repo.create({ ...withNullTitleBn(dto), tenant_id: tenantId }),
+      );
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException('A designation with this title already exists');
@@ -66,7 +74,7 @@ export class DesignationService {
     const existing = await this.findOne(id, tenantId);
     if (Object.keys(dto).length === 0) return existing;
     try {
-      await this.repo.update({ id, tenant_id: tenantId }, dto);
+      await this.repo.update({ id, tenant_id: tenantId }, withNullTitleBn(dto));
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException('A designation with this title already exists');
@@ -85,16 +93,32 @@ export class DesignationService {
     return this.findOne(id, tenantId);
   }
 
+  /** Refused (409 `DESIGNATION_IN_USE`) while any staff history row, open or closed, names it. */
   async remove(id: string, tenantId: string, actorUserId: string): Promise<void> {
-    const existing = await this.findOne(id, tenantId);
-    await this.repo.softDelete({ id, tenant_id: tenantId });
-    await this.auditService.record({
-      action: AuditAction.DELETE,
-      entity_type: 'Designation',
-      entity_id: id,
-      tenant_id: tenantId,
-      performed_by_user_id: actorUserId,
-      old_values: { ...existing },
+    await this.repo.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Designation);
+      // `StaffHrService.promote` share-locks this row, so no history row slips in after the count.
+      const existing = await repo.findOne({
+        where: { id, tenant_id: tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!existing) throw new NotFoundException('Designation not found');
+      await assertNoLiveDependents(manager, Designation, id, {
+        code: 'DESIGNATION_IN_USE',
+        message: 'Staff have or had this designation. It cannot be deleted.',
+      });
+      await repo.softDelete({ id, tenant_id: tenantId });
+      await this.auditService.record(
+        {
+          action: AuditAction.DELETE,
+          entity_type: 'Designation',
+          entity_id: id,
+          tenant_id: tenantId,
+          performed_by_user_id: actorUserId,
+          old_values: { ...existing },
+        },
+        manager,
+      );
     });
   }
 }

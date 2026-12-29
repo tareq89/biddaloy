@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { AdmissionIntake } from './entities/admission-intake.entity';
+import { AdmissionList } from './entities/admission-list.entity';
 import { AdmissionStage } from './entities/admission-stage.entity';
 import { AdmissionStageResult } from './entities/admission-stage-result.entity';
 import {
@@ -14,13 +15,21 @@ import { assertYearOpen } from '../../common/utils/year-open.guard';
 import {
   admissionStageHasResults,
   admissionStageKindLocked,
+  admissionStageMarksLocked,
+  admissionStagesLocked,
 } from '../../common/filters/known-errors';
 
 const MAX_CONFIG_CHARS = 2000;
+const MAX_TOTAL_MARKS = 1000;
 
-function assertConfigSize(config: Record<string, unknown> | undefined): void {
+function assertConfig(config: Record<string, unknown> | undefined): void {
   if (config && JSON.stringify(config).length > MAX_CONFIG_CHARS) {
     throw new BadRequestException('Stage config is too large');
+  }
+  const total = config?.total_marks;
+  if (total === undefined || total === null) return;
+  if (typeof total !== 'number' || !(total > 0) || total > MAX_TOTAL_MARKS) {
+    throw new BadRequestException(`total_marks must be more than 0 and at most ${MAX_TOTAL_MARKS}`);
   }
 }
 
@@ -66,6 +75,29 @@ export class AdmissionStageService {
     return stage;
   }
 
+  /** Results are written under the intake lock the caller holds, so none can slip in after this. */
+  private async hasResults(
+    manager: EntityManager,
+    stageId: string,
+    tenantId: string,
+  ): Promise<boolean> {
+    return manager
+      .getRepository(AdmissionStageResult)
+      .existsBy({ stage_id: stageId, tenant_id: tenantId });
+  }
+
+  /** Lists take the same intake lock, so this holds until the caller commits. */
+  private async assertNoLists(
+    manager: EntityManager,
+    intakeId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const exists = await manager
+      .getRepository(AdmissionList)
+      .existsBy({ intake_id: intakeId, tenant_id: tenantId, deleted_at: IsNull() });
+    if (exists) throw admissionStagesLocked();
+  }
+
   async list(intakeId: string, tenantId: string): Promise<AdmissionStageResponseDto[]> {
     const intake = await this.dataSource
       .getRepository(AdmissionIntake)
@@ -83,9 +115,10 @@ export class AdmissionStageService {
     dto: CreateStageDto,
     tenantId: string,
   ): Promise<AdmissionStageResponseDto> {
-    assertConfigSize(dto.config);
+    assertConfig(dto.config);
     return this.dataSource.transaction(async (manager) => {
       await this.lockIntake(manager, intakeId, tenantId);
+      await this.assertNoLists(manager, intakeId, tenantId);
       const repo = manager.getRepository(AdmissionStage);
       const { max } = (await repo
         .createQueryBuilder('s')
@@ -122,20 +155,21 @@ export class AdmissionStageService {
     if (dto.kind === null || dto.config === null) {
       throw new BadRequestException('kind and config cannot be cleared');
     }
-    assertConfigSize(dto.config);
+    assertConfig(dto.config);
     return this.dataSource.transaction(async (manager) => {
       await this.lockIntake(manager, intakeId, tenantId);
       const stage = await this.getStage(manager, id, intakeId, tenantId);
       if (dto.kind !== undefined && dto.kind !== stage.kind) {
-        // Results are written under this same intake lock, so none can slip in after this count.
-        const results = await manager
-          .getRepository(AdmissionStageResult)
-          .count({ where: { stage_id: stage.id, tenant_id: tenantId } });
-        if (results > 0) throw admissionStageKindLocked();
+        if (await this.hasResults(manager, stage.id, tenantId)) throw admissionStageKindLocked();
         stage.kind = dto.kind;
       }
       if (dto.title !== undefined) stage.title = dto.title;
       if (dto.config !== undefined) {
+        const marksChanged =
+          Number(dto.config.total_marks ?? 0) !== Number(stage.config?.total_marks ?? 0);
+        if (marksChanged && (await this.hasResults(manager, stage.id, tenantId))) {
+          throw admissionStageMarksLocked();
+        }
         // [#4184] The publish flag is owned by the publish route: keep it as stored.
         const { published_at: _drop, ...rest } = dto.config as Record<string, unknown>;
         const { cutoff_committed_at: _drop2, ...rest2 } = rest;
@@ -155,10 +189,8 @@ export class AdmissionStageService {
     await this.dataSource.transaction(async (manager) => {
       await this.lockIntake(manager, intakeId, tenantId);
       const stage = await this.getStage(manager, id, intakeId, tenantId);
-      const results = await manager
-        .getRepository(AdmissionStageResult)
-        .count({ where: { stage_id: stage.id, tenant_id: tenantId } });
-      if (results > 0) throw admissionStageHasResults();
+      if (await this.hasResults(manager, stage.id, tenantId)) throw admissionStageHasResults();
+      await this.assertNoLists(manager, intakeId, tenantId);
       await manager.getRepository(AdmissionStage).softDelete({ id: stage.id, tenant_id: tenantId });
     });
   }

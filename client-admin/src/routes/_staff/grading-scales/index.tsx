@@ -6,8 +6,10 @@
  * pencil row action, a total, and a create dialog that lands on the editor.
  */
 import { Permission } from '@biddaloy/shared';
+import { ApiError } from '@biddaloy/ui/api';
 import {
   Button,
+  closedYearErrorText,
   Dialog,
   DialogClose,
   DialogContent,
@@ -31,6 +33,7 @@ import {
   useAcademicYears,
   useClasses,
   useCreateGradingScale,
+  useDeleteGradingScale,
   useGradingScales,
   useHasPermission,
   type GradingScale,
@@ -45,6 +48,7 @@ import { z } from 'zod';
 
 import { useLandingFlag } from '../-use-landing-flag';
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../../route-loaders';
+import { DangerConfirmDialog } from '../classes/-dialog-kit';
 
 const ALL_VALUE = '__all__';
 
@@ -84,6 +88,7 @@ function GradingScalesListPage() {
 
   const [createOpen, setCreateOpen] = useLandingFlag('new', canManage);
   const createScale = useCreateGradingScale();
+  const [deleting, setDeleting] = React.useState<GradingScale | null>(null);
   const [name, setName] = React.useState('');
   const [academicYearId, setAcademicYearId] = React.useState('');
   const [classId, setClassId] = React.useState(ALL_VALUE);
@@ -207,6 +212,12 @@ function GradingScalesListPage() {
         paginated={false}
         rowActions={(row) => [
           { intent: 'edit', label: t('list.edit'), to: `/grading-scales/${row.id}` },
+          {
+            intent: 'delete',
+            label: t('deleteDialog.title'),
+            allowed: canManage,
+            onClick: () => setDeleting(row),
+          },
         ]}
         loading={scalesQuery.isLoading || academicYearsQuery.isPending || classesQuery.isPending}
         isFetching={scalesQuery.isFetching}
@@ -217,6 +228,8 @@ function GradingScalesListPage() {
           explanation: t('list.emptyText'),
         }}
       />
+
+      {deleting && <DeleteScale scale={deleting} onClose={() => setDeleting(null)} />}
 
       {canManage && (
         <Dialog open={createOpen} onOpenChange={handleCreateOpenChange}>
@@ -313,5 +326,29 @@ function GradingScalesListPage() {
         </Dialog>
       )}
     </>
+  );
+}
+
+function DeleteScale({ scale, onClose }: { scale: GradingScale; onClose: () => void }) {
+  const { t } = useTranslation('grading');
+  const remove = useDeleteGradingScale();
+  let error: string | undefined;
+  if (remove.error instanceof ApiError && remove.error.details?.code === 'GRADING_SCALE_IN_USE') {
+    error = t('deleteDialog.inUse');
+  } else if (remove.isError) {
+    error = closedYearErrorText(remove.error, t('deleteDialog.errorMessage'));
+  }
+  return (
+    <DangerConfirmDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={t('deleteDialog.title')}
+      description={t('deleteDialog.description', { name: scale.name })}
+      error={error}
+      confirmLabel={t('deleteDialog.confirm')}
+      busy={remove.isPending}
+      onConfirm={() => remove.mutate(scale.id, { onSuccess: onClose })}
+      helpId="examsResults.gradingScales.action.delete"
+    />
   );
 }

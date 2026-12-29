@@ -435,4 +435,42 @@ describe('/guardians', () => {
       await waitFor(() => expect(router.state.location.search).not.toHaveProperty('incomplete'));
     });
   });
+
+  it('deletes a guardian after naming the students and what stops working', async () => {
+    let deleted = 0;
+    server.use(
+      http.get('/api/v1/guardians', () =>
+        HttpResponse.json({
+          data: [
+            guardianFactory({
+              id: 'g1',
+              full_name: 'Abdul Karim',
+              students: [studentFactory({ id: 's1', full_name: 'Karim Rahman' })],
+            }),
+          ],
+          total: 1,
+          page: 1,
+          limit: 25,
+          totalPages: 1,
+        }),
+      ),
+      http.delete('/api/v1/guardians/g1', () => {
+        deleted += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/guardians'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: /Delete guardian/ }))[0]!);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/Karim Rahman.*links.*guardian portal/)).toBeTruthy();
+    expect(deleted).toBe(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete guardian' }));
+    await waitFor(() => expect(deleted).toBe(1));
+  });
 });

@@ -1,4 +1,4 @@
-import { NextActionCard, StatusBadge } from '@biddaloy/ui/components';
+import { Button, NextActionCard, StatusBadge } from '@biddaloy/ui/components';
 import {
   useAdmissionApplicants,
   useAdmissionLists,
@@ -10,6 +10,8 @@ import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { DetailShell, PageContainer } from '@biddaloy/ui/shells';
 import { formatNumber, tenantTodayIso } from '@biddaloy/ui/utils';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import * as React from 'react';
 
 import { ApplicantsPanel } from './ApplicantsPanel';
 import { DeskStepper, type DeskStep } from './DeskStepper';
@@ -17,6 +19,7 @@ import { ListsPanel } from './ListsPanel';
 import { LotteryPanel } from './LotteryPanel';
 import { nextAction, type DeskStageKind } from './next-action';
 import { PublicationPanel } from './PublicationPanel';
+import { isEditableKind, RemoveStageDialog, StageFormDialog } from './StageDialogs';
 import { StagePanel } from './StagePanel';
 
 const ROUTE = '/_staff/admissions/rounds/$roundId' as const;
@@ -24,6 +27,8 @@ const ROUTE = '/_staff/admissions/rounds/$roundId' as const;
 /** One round's work screen: stepper, one big "what to do now" card, and the step's panel (#2204 D11). */
 export function AdmissionDesk() {
   const { t } = useTranslation('admission-desk');
+  const { t: tStages } = useTranslation('admission-stages');
+  const [dialog, setDialog] = React.useState<'add' | 'edit' | 'remove' | null>(null);
   const region = useRegionConfig();
   const navigate = useNavigate();
   const { roundId } = useParams({ from: ROUTE });
@@ -79,6 +84,13 @@ export function AdmissionDesk() {
     void navigate({ to: '.', search: (prev: object) => ({ ...prev, step: id }), replace: true });
   const index = stepList.findIndex((s) => s.id === selected);
   const stage = stages.find((s) => s.id === selected);
+  // The server fixes the steps once a list exists. Nobody "passes" a lottery or a first-come
+  // step, so a step added after one would never get an applicant.
+  const stepsFixed = lists.length > 0;
+  const lastKind = stages.at(-1)?.kind;
+  const canAdd = !stepsFixed && lastKind !== 'LOTTERY' && lastKind !== 'FIRST_COME';
+  const editable = stage && isEditableKind(stage.kind) ? stage : undefined;
+  const closeDialog = (next: boolean) => !next && setDialog(null);
   const panel = stage ? (
     stage.kind === 'LOTTERY' ? (
       <LotteryPanel />
@@ -101,6 +113,16 @@ export function AdmissionDesk() {
 
   return (
     <DetailShell
+      actions={[
+        {
+          id: 'add-step',
+          helpId: 'people.admissionStages.action.addStep',
+          label: tStages('manage.add'),
+          icon: <PlusIcon />,
+          allowed: canAdd,
+          onClick: () => setDialog('add'),
+        },
+      ]}
       name={round.data.title}
       statusBadge={
         <StatusBadge
@@ -140,8 +162,52 @@ export function AdmissionDesk() {
             onClick: () => select(action.step),
           }}
         />
+        {editable && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDialog('edit')}>
+              <PencilIcon aria-hidden="true" />
+              {tStages('manage.edit')}
+            </Button>
+            {!stepsFixed && (
+              <Button variant="outline" size="sm" onClick={() => setDialog('remove')}>
+                <Trash2Icon aria-hidden="true" />
+                {tStages('manage.remove')}
+              </Button>
+            )}
+          </div>
+        )}
         <div>{panel}</div>
       </div>
+      {dialog === 'add' && (
+        <StageFormDialog
+          roundId={roundId}
+          onOpenChange={closeDialog}
+          onSaved={(id) => {
+            setDialog(null);
+            select(id);
+          }}
+        />
+      )}
+      {dialog === 'edit' && editable && (
+        <StageFormDialog
+          roundId={roundId}
+          stage={editable}
+          onOpenChange={closeDialog}
+          onSaved={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'remove' && editable && (
+        <RemoveStageDialog
+          roundId={roundId}
+          stage={editable}
+          name={editable.title || t(`desk.steps.kind.${editable.kind}`)}
+          onOpenChange={closeDialog}
+          onRemoved={() => {
+            setDialog(null);
+            select('applicants');
+          }}
+        />
+      )}
     </DetailShell>
   );
 }

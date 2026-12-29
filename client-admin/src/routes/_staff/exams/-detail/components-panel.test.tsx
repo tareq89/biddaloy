@@ -1,4 +1,5 @@
 import {
+  apiErrorBody,
   classFactory,
   classSubjectFactory,
   cleanupTestState,
@@ -259,5 +260,50 @@ describe('exams/$examId Marks breakdown tab', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(copyCalled).toBe(true));
+  });
+
+  it('edits a part: checks the pass mark, sends only what changed, explains a refusal', async () => {
+    const part = examComponentFactory({
+      id: 'c1',
+      exam_id: exam.id,
+      subject_id: math.id,
+      name: 'Written',
+      full_marks: '70.00',
+      pass_marks: '23.00',
+    });
+    mockTab({ components: [part] });
+    const bodies: unknown[] = [];
+    let refuse = true;
+    server.use(
+      http.patch('/api/v1/exams/:examId/components/c1', async ({ request }) => {
+        bodies.push(await request.json());
+        return refuse
+          ? HttpResponse.json(
+              { ...apiErrorBody(400, 'x', '/x'), details: { code: 'FULL_MARKS_BELOW_ENTERED' } },
+              { status: 400 },
+            )
+          : HttpResponse.json(part);
+      }),
+    );
+    renderTab();
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: /Edit part/ }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Edit part' });
+    const full = within(dialog).getByLabelText(/^Full marks/);
+    const pass = within(dialog).getByLabelText('Pass marks');
+    await user.clear(full);
+    await user.type(full, '20');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(within(dialog).getByText('Pass marks must be from 0 to the full marks.')).toBeTruthy();
+    expect(bodies).toEqual([]);
+
+    await user.clear(pass);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/already has more marks than this/)).toBeTruthy();
+    expect(bodies[0]).toEqual({ name: 'Written', full_marks: '20', pass_marks: null });
+
+    refuse = false;
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

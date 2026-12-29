@@ -190,5 +190,12 @@
   },
   "helpRequired": {
     "fullName": "Yes"
+  },
+  "deleteDialog": {
+    "title": "Delete guardian",
+    "linked": "{{name}} will be removed from: {{students}}. Invoice links already shared for these students stop working.",
+    "unlinked": "{{name}} is not linked to any student and will be deleted.",
+    "effect": "They can no longer open the guardian portal of this school.",
+    "error": "Couldn't delete the guardian. Please try again."
   }
 }

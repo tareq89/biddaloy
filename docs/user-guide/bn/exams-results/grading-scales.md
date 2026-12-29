@@ -9,6 +9,7 @@ sources:
   - client-admin/src/routes/_staff/grading-scales/-band-editor.tsx
   - client-admin/src/routes/_staff/grading-scales/-coverage-bar.tsx
   - client-admin/src/routes/_staff/grading-scales/-copy-scale-dialog.tsx
+  - client-admin/src/routes/_staff/grading-scales/-rename-scale-dialog.tsx
   - client-admin/src/routes/_staff/grading-scales/-recompute-preview-dialog.tsx
   - server/src/modules/grading/grading.controller.ts
   - server/src/modules/grading/grading.service.ts
@@ -24,6 +25,8 @@ labels:
     grading:bandEditor.*,
     grading:coverageBar.*,
     grading:copyDialog.*,
+    grading:renameDialog.*,
+    grading:deleteDialog.*,
     grading:recomputePreview.*,
     grading:fields.*,
     grading:help.*,
@@ -36,6 +39,8 @@ helpIds:
     examsResults.gradingScales.action.add,
     examsResults.gradingScales.action.startFromNctb,
     examsResults.gradingScales.action.copy,
+    examsResults.gradingScales.action.rename#task-rename,
+    examsResults.gradingScales.action.delete#task-rename,
     examsResults.gradingScales.action.save,
     examsResults.gradingScales.field.appliesTo,
     examsResults.gradingScales.field.failGrade,
@@ -148,6 +153,11 @@ knownIssues: []
 
    → সারিগুলো সংরক্ষিত হয়, আর ওই ফলাফলগুলো নতুন গ্রেডে আবার হিসাব হয়।
 
+### পদ্ধতির নাম বদলান বা পদ্ধতি মুছুন <a href="#task-rename" id="task-rename"></a>
+
+- **নাম বদলাতে:** পদ্ধতিটি খুলে **নাম বদলান** চাপুন, নতুন নাম লিখে **সংরক্ষণ করুন**। শিক্ষাবর্ষ ও শ্রেণি বদলানো যায় না।
+- **মুছতে:** তালিকার সারিতে **গ্রেডিং পদ্ধতি মুছুন** চাপুন, তারপর **মুছুন**। যে শ্রেণির নিজের পদ্ধতি নেই, সেখানে তখন সব শ্রেণির পদ্ধতিটি খাটে। ফলাফলে ব্যবহার হওয়া পদ্ধতি মোছা যায় না।
+
 ### অন্য শ্রেণি বা বর্ষে কপি করুন <a href="#task-copy" id="task-copy"></a>
 
 নতুন বর্ষে বা অন্য শ্রেণিতে একই গ্রেড চাইলে নতুন করে না লিখে কপি করুন।
@@ -201,7 +211,7 @@ knownIssues: []
 | **গ্রেডিং পদ্ধতি লোড করা যায়নি।**                                                  | পাতা রিলোড করুন।                                                                                                                           | অ্যাডমিন              |
 | **এটি দেখার অনুমতি আপনার নেই।**                                                   | এই পাতা শুধু অ্যাডমিনের। [কে কী করতে পারেন](#roles) দেখুন।                                                                                    | অ্যাডমিন              |
 | ফলাফল প্রক্রিয়া করতে গিয়ে গ্রেডিং পদ্ধতি পাওয়া যায় না                                | ওই পরীক্ষার শিক্ষাবর্ষে **সব শ্রেণি**র একটি পদ্ধতি তৈরি করুন, বা সেই শ্রেণির নিজের পদ্ধতি দিন।                                                    | অ্যাডমিন              |
-| পদ্ধতির নাম বদলাতে বা পদ্ধতি মুছতে চান                                              | এই পাতায় সেই বোতাম নেই। পুরোনো পদ্ধতি রেখে দিন।                                                                                             | —                    |
+| **ফলাফলে এই পদ্ধতি ব্যবহার হয়েছে, তাই মোছা যাবে না।**                              | পদ্ধতিটি রেখে দিন। চাইলে [নাম বদলান](#task-rename)।                                                                                        | —                    |
 
 ---
 
@@ -247,7 +257,7 @@ knownIssues: []
 
 | ঘর             | কী লিখবেন                                                                                                                                               | বাধ্যতামূলক? |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| নাম            | পদ্ধতির নাম, যেমন জাতীয় পাঠ্যক্রম ২০২৬; ২০০ অক্ষরের মধ্যে। এই পাতা থেকে পরে বদলানো যায় না।                                                                   | হ্যাঁ        |
+| নাম            | পদ্ধতির নাম, যেমন জাতীয় পাঠ্যক্রম ২০২৬; সর্বোচ্চ ২০০ অক্ষর। পরে নাম বদলানো যায়।                                                                               | হ্যাঁ        |
 | শিক্ষাবর্ষ       | কোন শিক্ষাবর্ষের পদ্ধতি। শুধু তৈরির সময় বাছা যায়।                                                                                                            | হ্যাঁ        |
 | কোন শ্রেণির জন্য | বর্ষের সব শ্রেণি, অথবা একটি শ্রেণি। কোনো শ্রেণির নিজের পদ্ধতি থাকলে সেই শ্রেণিতে সেটিই খাটে। একই বর্ষে সব শ্রেণির পদ্ধতি একটিই, আর এক শ্রেণির নিজের পদ্ধতিও একটিই। | না         |
 | শুরু (%)         | সারির সবচেয়ে কম শতাংশ, ০ থেকে ১০০-এর পূর্ণসংখ্যা। সবচেয়ে নিচের সারি ০ থেকে শুরু হয়, আর প্রতিটি সারি আগের সারির শেষের ঠিক পরের সংখ্যা থেকে।                     | হ্যাঁ        |

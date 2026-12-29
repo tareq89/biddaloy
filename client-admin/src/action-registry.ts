@@ -1225,6 +1225,15 @@ export const ACTIONS: readonly PaletteAction[] = [
     run: (ctx) => ctx.navigate({ to: '/staff?promote=1' }),
   },
   {
+    id: 'staff.addDesignation',
+    label: { en: 'Add designation', bn: 'পদবি যোগ করুন' },
+    synonyms: ['job title', 'designations', 'পদ'],
+    permission: Permission.STAFF_HR_MANAGE,
+    kind: 'modal',
+    group: 'people',
+    run: (ctx) => ctx.navigate({ to: '/staff/designations?new=1' }),
+  },
+  {
     id: 'grading.createScale',
     module: ModuleKey.exams,
     label: { en: 'Add grading scale', bn: 'গ্রেডিং পদ্ধতি যোগ করুন' },

@@ -11,6 +11,7 @@ import {
   RoutineState,
   SeatOrderMode,
   SlotRecurrence,
+  StaffEmploymentStatus,
   TeacherAssignmentType,
 } from '@biddaloy/shared';
 import { AcademicYear } from '../src/modules/academics/entities/academic-year.entity';
@@ -44,6 +45,8 @@ import { Survey } from '../src/modules/surveys/entities/survey.entity';
 import { SurveyTarget } from '../src/modules/surveys/entities/survey-target.entity';
 import { SurveyResponse } from '../src/modules/surveys/entities/survey-response.entity';
 import { PromotionRun } from '../src/modules/promotions/entities/promotion-run.entity';
+import { Designation } from '../src/modules/staff-hr/entities/designation.entity';
+import { StaffDesignationHistory } from '../src/modules/staff-hr/entities/staff-designation-history.entity';
 import { SEED_ADMIN_USER_ID } from './constants';
 import type { AcademicYearService } from '../src/modules/academics/academic-year.service';
 import type { ClassService, SectionService } from '../src/modules/classes/classes.service';
@@ -52,11 +55,12 @@ import type { FeeStructureService } from '../src/modules/fees/fees.service';
 import type { RoomsService } from '../src/modules/routines/rooms.service';
 import type { GradingService } from '../src/modules/grading/grading.service';
 import type { ExamsService } from '../src/modules/exams/exams.service';
+import type { DesignationService } from '../src/modules/staff-hr/designation.service';
 import type { FinalResultsService } from '../src/modules/final-results/final-results.service';
 
 /**
  * Delete-guard registry (#2655, D19'). Every many-to-one that points at one
- * of eight protected parents sits in exactly one of three lists. The spec
+ * of the protected parents in `ParentKind` sits in exactly one of three lists. The spec
  * `delete-guard-registry.integration.spec.ts` fails when a relation is in none
  * of them (or a list names a relation that no longer exists).
  *
@@ -83,6 +87,7 @@ export interface Ctx {
     grading: GradingService;
     exams: ExamsService;
     finalResults: FinalResultsService;
+    designations: DesignationService;
   };
   /** Unique number per call, so names/codes never collide inside one school. */
   n(): number;
@@ -106,7 +111,8 @@ export type ParentKind =
   | 'GradingScale'
   | 'FeeStructure'
   | 'Exam'
-  | 'FinalResult';
+  | 'FinalResult'
+  | 'Designation';
 
 /** Saves one live child row; `release` soft-deletes it (or deletes it when the table has no soft delete). */
 export interface MadeChild {
@@ -299,6 +305,16 @@ export const PARENTS: Record<
     remove: (ctx, id) => ctx.svc.finalResults.remove(id, ctx.tenantId, SEED_ADMIN_USER_ID),
     isGone: async (ctx, id) => goneIn(ctx, FinalResult, id),
   },
+  Designation: {
+    make: async (ctx) =>
+      (
+        await ctx.ds
+          .getRepository(Designation)
+          .save({ title_en: `Title ${ctx.n()}`, is_teaching: false, tenant_id: ctx.tenantId })
+      ).id,
+    remove: (ctx, id) => ctx.svc.designations.remove(id, ctx.tenantId, SEED_ADMIN_USER_ID),
+    isGone: async (ctx, id) => goneIn(ctx, Designation, id),
+  },
 };
 
 async function goneIn(ctx: Ctx, entity: new () => object, id: string): Promise<boolean> {
@@ -311,6 +327,24 @@ async function goneIn(ctx: Ctx, entity: new () => object, id: string): Promise<b
 // ---- GUARDED ----------------------------------------------------------------
 
 export const GUARDED: Guarded[] = [
+  {
+    // A closed row (`end_date` set) counts too: the staff history still shows the title.
+    key: 'StaffDesignationHistory.designation -> Designation',
+    parent: 'Designation',
+    softDeletable: false,
+    code: 'DESIGNATION_IN_USE',
+    async makeChild(ctx, designationId) {
+      const row = await ctx.ds.getRepository(StaffDesignationHistory).save({
+        tenant_id: ctx.tenantId,
+        user_id: SEED_ADMIN_USER_ID,
+        designation_id: designationId,
+        effective_date: new Date('2022-01-01'),
+        end_date: new Date('2022-12-31'),
+        status: StaffEmploymentStatus.REGULAR,
+      });
+      return { release: hardDelete(ctx, StaffDesignationHistory, row.id) };
+    },
+  },
   {
     key: 'Class.academic_year -> AcademicYear',
     parent: 'AcademicYear',

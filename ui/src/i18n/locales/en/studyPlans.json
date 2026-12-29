@@ -131,7 +131,14 @@
       "readOk_other": "{{count}} lessons read, no errors",
       "readErrors_one": "{{count}} row has a problem",
       "readErrors_other": "{{count}} rows have a problem",
-      "renameTitle": "Edit template"
+      "renameTitle": "Edit template",
+      "fromScratch": "Write the lessons here",
+      "lessons": "Lessons",
+      "lessonTitle": "Lesson {{n}}",
+      "lessonPeriods": "Periods for lesson {{n}}",
+      "removeLesson": "Remove lesson {{n}}",
+      "periodsHint": "Next to each lesson, write how many periods it takes, from {{min}} to {{max}}.",
+      "addLesson": "Add lesson"
     },
     "deleteConfirm": "Delete {{name}}? Plans already copied from it keep their lessons.",
     "emptyTitle": "No templates yet",

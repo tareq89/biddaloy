@@ -333,4 +333,26 @@ describe('/grading-scales/$scaleId', () => {
       expect(screen.queryByText(/This comes from your ready-made curriculum/)).toBeNull();
     });
   });
+
+  it('renames the scale', async () => {
+    let body: unknown;
+    mockLookups();
+    server.use(
+      http.get('/api/v1/grading/scales/scale-1', () => HttpResponse.json(SCALE)),
+      http.patch('/api/v1/grading/scales/scale-1', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(SCALE);
+      }),
+    );
+    renderScale();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Rename' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename grading scale' });
+    const name = within(dialog).getByLabelText(/^Name/);
+    await user.clear(name);
+    await user.type(name, ' Class 6 new ');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(body).toEqual({ name: 'Class 6 new' });
+  });
 });

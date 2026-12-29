@@ -241,5 +241,6 @@ export function StagePanel() {
   if (stages.isError) return <p role="alert">{t('grid.loadError')}</p>;
   if (!stage) return <p role="status">{t('grid.loading')}</p>;
   if (stage.kind === 'NONE') return null; // nothing to enter: the server takes no results
-  return <StageBody roundId={roundId} stage={stage} />;
+  // Keyed: two test steps share this component, and one's date and venue must not show on the other.
+  return <StageBody key={stage.id} roundId={roundId} stage={stage} />;
 }

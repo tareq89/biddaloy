@@ -178,6 +178,45 @@ export function useDesignations() {
   return useQuery(designationsQueryOptions());
 }
 
+export interface DesignationInput {
+  title_en: string;
+  /** Empty clears it: the server stores null. */
+  title_bn: string;
+  is_teaching: boolean;
+}
+
+export function useCreateDesignation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: DesignationInput) =>
+      (await apiClient.post<Designation>('/designations', input)).data,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: designationKeys.lists() }),
+    retry: false,
+  });
+}
+
+export function useUpdateDesignation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: string; input: DesignationInput }) =>
+      (await apiClient.patch<Designation>(`/designations/${id}`, input)).data,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: designationKeys.lists() }),
+    retry: false,
+  });
+}
+
+/** 409 `DESIGNATION_IN_USE` while any staff member has or had it. */
+export function useDeleteDesignation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/designations/${id}`);
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: designationKeys.lists() }),
+    retry: false,
+  });
+}
+
 export function useCreateStaffHrRecord() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -8,11 +8,12 @@ sources:
   - client-admin/src/features/admission/desk/AdmissionDesk.tsx
   - client-admin/src/features/admission/desk/DeskStepper.tsx
   - client-admin/src/features/admission/desk/next-action.ts
+  - client-admin/src/features/admission/desk/StageDialogs.tsx
   - client-admin/src/features/admission/desk/StagePanel.tsx
   - client-admin/src/features/admission/desk/StageScoreGrid.tsx
   - client-admin/src/features/admission/desk/CutoffPreview.tsx
-labels: [admission-desk:desk.*, admission-stages:header.*, admission-stages:grid.*, admission-stages:cutoff.*]
-helpIds: [people.admissionStages]
+labels: [admission-desk:desk.*, admission-stages:header.*, admission-stages:grid.*, admission-stages:cutoff.*, admission-stages:manage.*]
+helpIds: [people.admissionStages, people.admissionStages.action.addStep#task-steps, people.admissionStages.action.editStep#task-steps, people.admissionStages.action.removeStep#task-steps]
 devices: [desktop]
 entry: [page:people.admissionIntakes]
 keywords: [admission desk, marks, written test, viva, GPA, roll number, cut-off, stage]
@@ -29,7 +30,7 @@ Every round has one desk. It shows the steps in order and a big card that says w
 **Go to:** **People → Admission rounds**, then press the round. Do this on a computer, because marks need a wide screen.
 **Before you start:** be an Admin or Office staff ([who can do what](#roles)). Fees must be checked first: [Checking an application fee](admission-fee-verify.md).
 
-[Read the desk](#task-main) · [Give roll numbers](#task-rolls) · [Enter marks](#task-marks) · [Choose who goes on](#task-cutoff) · [Problems and fixes](#trouble)
+[Read the desk](#task-main) · [Add, edit or remove a step](#task-steps) · [Give roll numbers](#task-rolls) · [Enter marks](#task-marks) · [Choose who goes on](#task-cutoff) · [Problems and fixes](#trouble)
 
 <figure>
   <img src="diagrams/people-admission-stages-flow.svg" alt="The desk walks a round through applications, fee checks, test steps with marks, a cut-off, the merit list, waiting lists and admission. A card at the top always says what to do now." width="720">
@@ -77,6 +78,20 @@ Open [Admission rounds](admission-intakes.md) and press a round. After you creat
 
 ## Other situations <a href="#other" id="other"></a>
 
+### Add, edit or remove a test step <a href="#task-steps" id="task-steps"></a>
+
+A new round starts with the steps of the kind you chose, and 100 full marks. You can change them here.
+
+- **To add:** press **Add a step** at the top. Choose **What kind of step?** (**Written test**, **Viva**, **GPA** or **Lottery**), write a name if you want one, and the **Full marks**. Press **Save**. The step goes after the last test, before the merit list.
+- **To edit:** open the step and press **Edit step**. Change the name or the **Full marks**, then **Save**. The kind cannot change; remove the step and add another. The date, time and venue stay.
+- **To remove:** open the step, press **Remove step**, then **Remove step** again in the box.
+
+| When                                                          | What you can still change                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Marks or results are saved for the step                       | Its name only                                                                  |
+| The round has a merit list                                    | Names, and full marks of a step with no marks. No step can be added or removed |
+| The last step is a **Lottery** or **First come first served** | No step can be added after it                                                  |
+
 ### Give roll numbers <a href="#task-rolls" id="task-rolls"></a>
 
 1. Open the test step. Choose **Number roll by**: **Time of application** or **Name**.
@@ -113,14 +128,16 @@ If some children have no marks, it says **Some applicants have no marks yet. Sav
 
 ## Problems and fixes <a href="#trouble" id="trouble"></a>
 
-| What you see                                  | What to do                                 | Who can help |
-| --------------------------------------------- | ------------------------------------------ | ------------ |
-| **Could not load the round. Try again.**      | Reload the page.                           | Admin        |
-| **Open this on a computer to enter marks.**   | Use a computer.                            | —            |
-| **Marks must be from 0 to …**                 | Fix the red cell.                          | —            |
-| **Fix the red cells first.**                  | Fix every red cell, then **Save marks**.   | —            |
-| **Nobody goes on with this value.**           | Lower the **Value**, then **Show result**. | —            |
-| **Could not create roll numbers. Try again.** | Check the internet and press again.        | Admin        |
+| What you see                                                                | What to do                                 | Who can help |
+| --------------------------------------------------------------------------- | ------------------------------------------ | ------------ |
+| **Could not load the round. Try again.**                                    | Reload the page.                           | Admin        |
+| **Open this on a computer to enter marks.**                                 | Use a computer.                            | —            |
+| **Marks must be from 0 to …**                                               | Fix the red cell.                          | —            |
+| **Fix the red cells first.**                                                | Fix every red cell, then **Save marks**.   | —            |
+| **Nobody goes on with this value.**                                         | Lower the **Value**, then **Show result**. | —            |
+| **This step already has marks or results, so it cannot be removed.**        | Keep the step.                             | —            |
+| **Marks are already saved for this step, so its full marks cannot change.** | Keep the full marks.                       | —            |
+| **Could not create roll numbers. Try again.**                               | Check the internet and press again.        | Admin        |
 
 ---
 
@@ -139,7 +156,7 @@ If some children have no marks, it says **Some applicants have no marks yet. Sav
 <details>
 <summary><strong>Test steps in a round</strong></summary>
 
-Which steps a round has is chosen when you create it: **Apply only** has none, **Written and viva** has two, **GPA merit** uses the SSC GPA, **Lottery** has the [lottery](admission-lottery.md). See [Admission rounds](admission-intakes.md).
+The kind you choose when you create a round decides its first steps: **Apply only** has none, **Written and viva** has two, **GPA merit** uses the SSC GPA, **Lottery** has the [lottery](admission-lottery.md). After that you can [add, edit or remove steps](#task-steps). See [Admission rounds](admission-intakes.md).
 
 </details>
 

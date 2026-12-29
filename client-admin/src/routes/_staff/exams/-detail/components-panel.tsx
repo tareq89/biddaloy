@@ -37,6 +37,7 @@ import * as React from 'react';
 
 import { CopyComponentsDialog } from '../-copy-components-dialog';
 
+import { EditComponentDialog } from './edit-component-dialog';
 import { subjectLabel } from './subject-label';
 
 const COMPONENT_KINDS = Object.values(ExamComponentKind);
@@ -71,6 +72,7 @@ export function ComponentsPanel({
   const copyOpen = examRoute.useSearch({ select: (s) => s.copy === '1' });
   const [selectedSubjectId, setSelectedSubjectId] = React.useState<string | undefined>(undefined);
   const [pendingDelete, setPendingDelete] = React.useState<ExamComponent | null>(null);
+  const [editing, setEditing] = React.useState<ExamComponent | null>(null);
 
   const subjects = (classSubjectsQuery.data ?? []).map((s) => ({
     subject_id: s.subject_id,
@@ -224,6 +226,12 @@ export function ComponentsPanel({
             ]}
             rowActions={(row) => [
               {
+                intent: 'edit',
+                label: t('componentsPanel.editTitle'),
+                allowed: canManage,
+                onClick: () => setEditing(row),
+              },
+              {
                 intent: 'delete',
                 label: t('componentsPanel.delete'),
                 allowed: canManage,
@@ -364,6 +372,14 @@ export function ComponentsPanel({
           deleteComponent.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) })
         }
       />
+
+      {canManage && editing && (
+        <EditComponentDialog
+          examId={examId}
+          component={editing}
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
+      )}
 
       {canManage && copyOpen && (
         <CopyComponentsDialog

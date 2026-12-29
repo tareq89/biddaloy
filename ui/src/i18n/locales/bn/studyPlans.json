@@ -131,7 +131,14 @@
       "readOk_other": "{{count}}টি পাঠ পড়া হয়েছে, কোনো ভুল নেই",
       "readErrors_one": "{{count}}টি সারিতে সমস্যা",
       "readErrors_other": "{{count}}টি সারিতে সমস্যা",
-      "renameTitle": "টেমপ্লেট সম্পাদনা"
+      "renameTitle": "টেমপ্লেট সম্পাদনা",
+      "fromScratch": "এখানে পাঠ লিখুন",
+      "lessons": "পাঠ",
+      "lessonTitle": "পাঠ {{n}}",
+      "lessonPeriods": "পাঠ {{n}}-এর পিরিয়ড",
+      "removeLesson": "পাঠ {{n}} বাদ দিন",
+      "periodsHint": "প্রতিটি পাঠের পাশে লিখুন কত পিরিয়ড লাগবে, {{min}} থেকে {{max}}।",
+      "addLesson": "পাঠ যোগ করুন"
     },
     "deleteConfirm": "{{name}} মুছবেন? এটা থেকে আগে কপি করা পরিকল্পনার পাঠ থেকে যাবে।",
     "emptyTitle": "এখনো কোনো টেমপ্লেট নেই",

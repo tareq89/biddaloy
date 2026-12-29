@@ -178,6 +178,7 @@ export const NOT_IN_NAV: Record<string, string> = {
   '/_staff/students/new': 'action reached from the students list, not its own nav item',
   '/_staff/staff/new':
     'action reached from the staff list and the setup wizard, not its own nav item',
+  '/_staff/staff/designations': 'job title list opened from the staff list header and the palette',
   '/_staff/promotions/new':
     'action reached from the promotions list or the palette, not its own nav item',
   '/_staff/communications/staff-message':
