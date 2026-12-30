@@ -74,6 +74,9 @@ export async function selectByTypeahead(
   // Radix moves focus into the listbox once it is positioned; keys sent before that reach the
   // trigger, and the space in a name like "E2E 123" then picks the highlighted row.
   // A list of more than five options opens with a search box instead (focus lands there).
+  // Options may still be loading, and a sixth one swaps in the search box: wait for the wanted
+  // option first, then see which kind of list this is.
+  await expect(page.getByRole('option', { name, exact: true })).toBeAttached({ timeout: 30_000 });
   await expect
     .poll(() =>
       page.evaluate(
@@ -85,7 +88,19 @@ export async function selectByTypeahead(
     .toBe(true);
   if (await page.evaluate(() => document.activeElement?.getAttribute('type') === 'search')) {
     await page.keyboard.type(value);
-    await page.getByRole('option', { name, exact: true }).click();
+    const match = page.getByRole('option', { name, exact: true });
+    await expect(match).toBeVisible({ timeout: 30_000 });
+    // Focus stays on the search box; arrows move the highlight.
+    await expect(async () => {
+      if ((await match.getAttribute('data-active')) !== 'true') {
+        await page.keyboard.press('ArrowDown');
+      }
+      await expect(match).toHaveAttribute('data-active', 'true', { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    // Focus returns to the trigger a moment later; a key sent before that is lost.
+    await expect(page.locator('[role="combobox"]:focus')).toContainText(name);
     return;
   }
   // Radix typeahead moves focus in a `setTimeout` and matches each key against the element

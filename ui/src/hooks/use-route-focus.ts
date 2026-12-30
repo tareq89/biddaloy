@@ -138,6 +138,7 @@ export function useRouteFocus({ mainId, appName }: UseRouteFocusOptions): string
   // can be detected and focus re-anchored instead of silently falling
   // back to `<body>`.
   const focusedHeadingRef = React.useRef<HTMLElement | null>(null);
+  const focusedLandmarkRef = React.useRef<HTMLElement | null>(null);
   // Timer that forces a pending route change to resolve even if no
   // further DOM mutation ever arrives (a route with no `<h1>` at all —
   // see the fallback-to-landmark branch below). Cleared as soon as a
@@ -230,6 +231,7 @@ export function useRouteFocus({ mainId, appName }: UseRouteFocusOptions): string
       // later mutation callback for the same navigation.
       if (isRouteChange) {
         pendingRetriesRef.current = 0;
+        focusedLandmarkRef.current = null;
       }
 
       if (isColdLoad) {
@@ -291,6 +293,20 @@ export function useRouteFocus({ mainId, appName }: UseRouteFocusOptions): string
       lastHeadingElRef.current = heading;
 
       if (!isRouteChange && !isPending) {
+        // The page was still a heading-less skeleton when the retries ran
+        // out, so focus went to the landmark. Move it on to the `<h1>` now
+        // that one exists, unless the user has moved focus since.
+        if (heading !== null && focusedLandmarkRef.current !== null) {
+          const stillOnLandmark = document.activeElement === focusedLandmarkRef.current;
+          focusedLandmarkRef.current = null;
+          if (stillOnLandmark) {
+            heading.setAttribute('tabindex', '-1');
+            heading.focus();
+            focusedHeadingRef.current = heading;
+            setAnnouncement(headingText);
+            return;
+          }
+        }
         // A same-route re-render can replace the very node the
         // route-change focus landed on, dropping focus to `<body>`.
         // Only re-anchor when *this hook's* target vanished and nothing
@@ -362,16 +378,22 @@ export function useRouteFocus({ mainId, appName }: UseRouteFocusOptions): string
         // Up to `VIEW_TRANSITION_FOCUS_TIMEOUT_MS` (500ms) may have
         // elapsed since `headingEl` was captured above — re-check it's
         // still attached before focusing it.
-        if (headingEl !== null && document.contains(headingEl)) {
-          headingEl.setAttribute('tabindex', '-1');
-          headingEl.focus();
-          focusedHeadingRef.current = headingEl;
+        const target =
+          headingEl !== null && document.contains(headingEl)
+            ? headingEl
+            : containerEl.querySelector<HTMLElement>('h1');
+        if (target !== null) {
+          target.setAttribute('tabindex', '-1');
+          target.focus();
+          focusedHeadingRef.current = target;
+          if (target !== headingEl) setAnnouncement(target.textContent);
           return;
         }
 
         if (containerEl instanceof HTMLElement && document.contains(containerEl)) {
           containerEl.setAttribute('tabindex', '-1');
           containerEl.focus();
+          focusedLandmarkRef.current = containerEl;
         }
       }
 

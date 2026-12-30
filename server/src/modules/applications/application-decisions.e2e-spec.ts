@@ -54,8 +54,10 @@ describe('Application decisions E2E', () => {
   let childId: string;
   let applicantStaffProfileId: string;
 
-  const day = (offset: number) => {
-    const d = new Date();
+  // Dates are the school's (Asia/Dhaka, UTC+6): between 18:00 and 24:00 UTC the UTC date is still
+  // yesterday there, so a leave meant to start "tomorrow" would already be under way.
+  const day = (offset: number, now = Date.now()) => {
+    const d = new Date(now + 6 * 60 * 60 * 1000);
     d.setUTCDate(d.getUTCDate() + offset);
     return d.toISOString().slice(0, 10);
   };
@@ -104,14 +106,14 @@ describe('Application decisions E2E', () => {
       .expect(201);
     return res.body.id;
   }
-  async function fileStaffLeave(from = 5, to = 7): Promise<string> {
+  async function fileStaffLeave(from = 5, to = 7, now = Date.now()): Promise<string> {
     const res = await call('post', API, tokens[ids.applicantTeacher])
       .send({
         type: 'STAFF_LEAVE',
         payload: {
           leave_type: 'CASUAL',
-          start_date: day(from),
-          end_date: day(to),
+          start_date: day(from, now),
+          end_date: day(to, now),
           reason: 'Family event',
         },
       })
@@ -334,15 +336,22 @@ describe('Application decisions E2E', () => {
       await approve(id, tokens[ids.otherTeacher]).expect(404);
     });
 
-    it('approval drops the balance by the working days; cancel gives it back', async () => {
-      expect(await casualBalance()).toBe(10);
-      // Balances count the current calendar year only, so late December must not spill into January.
-      const now = new Date();
+    // Cancelling keeps days already taken (today included), so the leave must start after today.
+    // Balances count the current calendar year only, so it must also end by 31 December,
+    // and hold a working day (the seed school's weekly off is Friday).
+    it('approval drops the balance by the working days; cancel gives it back', async (ctx) => {
+      // One clock reading for the gate and the dates, so midnight cannot split them.
+      const now = Date.now();
       const daysLeft = Math.round(
-        (Date.UTC(now.getUTCFullYear(), 11, 31) - Date.parse(day(0))) / 86_400_000,
+        (Date.UTC(Number(day(0, now).slice(0, 4)), 11, 31) - Date.parse(day(0, now))) / 86_400_000,
       );
+      const hasWorkingDay = [1, 2].some(
+        (o) => o <= daysLeft && new Date(`${day(o, now)}T00:00:00Z`).getUTCDay() !== 5,
+      );
+      ctx.skip(!hasWorkingDay);
+      expect(await casualBalance()).toBe(10);
       const to = Math.min(7, daysLeft);
-      const id = await fileStaffLeave(to - 2, to);
+      const id = await fileStaffLeave(Math.max(1, to - 2), to, now);
       await approve(id, adminToken).expect(200);
       // Weekends are not working days, so read the count the handler recorded.
       const days = (await row(id)).effect_result.days as number;
@@ -369,8 +378,11 @@ describe('Application decisions E2E', () => {
   });
 
   describe('STAFF_LEAVE revoke_taken_days (leave approved by mistake)', () => {
-    it('ADMIN revokes an ended leave: 200, balance restored; without the flag it stays 409', async () => {
-      const id = await fileStaffLeave(-5, -3);
+    it('ADMIN revokes an ended leave: 200, balance restored; without the flag it stays 409', async (ctx) => {
+      // In the first days of January the ended leave falls in last year's balance.
+      const now = Date.now();
+      ctx.skip(day(-5, now).slice(0, 4) !== day(0, now).slice(0, 4));
+      const id = await fileStaffLeave(-5, -3, now);
       await approve(id, adminToken).expect(200);
       const days = (await row(id)).effect_result.days as number;
       expect(days).toBeGreaterThan(0);

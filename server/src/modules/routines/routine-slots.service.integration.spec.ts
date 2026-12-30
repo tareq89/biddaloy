@@ -91,7 +91,7 @@ describe('RoutineSlotsService — tenant isolation (D16)', () => {
       tenant_id: tenantId,
       name: `2026-${suffix}`,
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
       is_current: true,
     });
     const shift = await shiftRepo.save({

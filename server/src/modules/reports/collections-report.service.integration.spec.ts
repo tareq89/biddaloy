@@ -542,7 +542,9 @@ describe('CollectionsReportService', () => {
         [SEED_ACADEMIC_YEAR_ID, start, end ?? start, end !== null],
       );
     }
-    afterEach(() => setCurrentYear('2026-01-01', '2026-12-31'));
+    // These cases want a 12-month year; the seeded one runs longer.
+    beforeEach(() => setCurrentYear('2026-01-01', '2026-12-31'));
+    afterEach(() => setCurrentYear('2026-01-01', '2027-12-31'));
 
     it('fills 12 slots: later months null, sums the rest, reversal and FAILED handled', async () => {
       await paid(500, '2026-01-10T05:00:00Z');

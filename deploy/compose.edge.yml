@@ -17,7 +17,7 @@ x-logging: &logging
 services:
   nginx:
     logging: *logging
-    image: nginx:1.31-alpine@sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     restart: unless-stopped
     environment:
       EDGE_MODE: ${EDGE_MODE:?EDGE_MODE must be set to tunnel or direct}
@@ -98,7 +98,7 @@ services:
   cloudflared:
     logging: *logging
     profiles: [tunnel]
-    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     restart: unless-stopped
     command: tunnel --config /etc/cloudflared/config.yml run
     volumes:

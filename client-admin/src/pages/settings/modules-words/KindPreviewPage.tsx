@@ -116,8 +116,8 @@ function PreviewBody({ changes, kind }: { changes: KindChanges; kind: Institutio
                   <tbody className="divide-y divide-border-subtle">
                     {changes.labels.map((l) => (
                       <tr key={l.key}>
-                        <td className="px-4 py-2">{word(l.from as WordEntry, l.key)}</td>
-                        <td className="px-4 py-2 font-medium">{word(l.to as WordEntry, l.key)}</td>
+                        <td className="px-4 py-2">{word(l.from, l.key)}</td>
+                        <td className="px-4 py-2 font-medium">{word(l.to, l.key)}</td>
                       </tr>
                     ))}
                   </tbody>

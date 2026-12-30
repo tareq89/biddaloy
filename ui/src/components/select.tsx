@@ -49,13 +49,48 @@ export function Select(props: SelectProps) {
     group: SelectGroup,
     other: [SelectLabel, SelectSeparator],
   });
-  if (items && items.length > SEARCH_ABOVE) return <SearchableRoot {...props} items={items} />;
-  return <SelectPrimitive {...props} />;
+  // Options that load after mount can swap one root for the other, which remounts
+  // the trigger. This carries keyboard focus across that swap.
+  const refocus = React.useRef(false);
+  // Held here so a list opened before its options arrived stays open after the swap.
+  const [ownOpen, setOwnOpen] = React.useState(props.defaultOpen ?? false);
+  const shared = {
+    ...props,
+    open: props.open ?? ownOpen,
+    onOpenChange(next: boolean) {
+      setOwnOpen(next);
+      props.onOpenChange?.(next);
+    },
+  };
+  return (
+    <RefocusContext.Provider value={refocus}>
+      {items && items.length > SEARCH_ABOVE ? (
+        <SearchableRoot {...shared} items={items} />
+      ) : (
+        <SelectPrimitive {...shared} />
+      )}
+    </RefocusContext.Provider>
+  );
 }
 
-export function SelectTrigger(props: SelectTriggerProps) {
-  if (React.useContext(SearchableContext)) return <SearchableTrigger {...props} />;
-  return <SelectTriggerPrimitive {...props} />;
+const RefocusContext = React.createContext<React.RefObject<boolean> | null>(null);
+
+export function SelectTrigger({ ref, ...props }: SelectTriggerProps) {
+  const searchable = React.useContext(SearchableContext);
+  const refocus = React.useContext(RefocusContext);
+  const node = React.useRef<HTMLButtonElement>(null);
+  React.useImperativeHandle(ref, () => node.current!, []);
+  React.useLayoutEffect(() => {
+    const trigger = node.current;
+    if (refocus?.current) trigger?.focus();
+    if (refocus) refocus.current = false;
+    return () => {
+      // Runs before React removes the node, so it can still hold focus.
+      if (refocus && trigger && document.activeElement === trigger) refocus.current = true;
+    };
+  }, [refocus]);
+  if (searchable) return <SearchableTrigger {...props} ref={node} />;
+  return <SelectTriggerPrimitive {...props} ref={node} />;
 }
 
 export function SelectContent(props: SelectContentProps) {
