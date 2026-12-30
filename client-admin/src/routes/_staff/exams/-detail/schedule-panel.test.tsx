@@ -19,13 +19,16 @@ import { routeTree } from '../../../../routeTree.gen';
  * keyboard-only inline edit (click/Enter to edit, Enter commits, Escape
  * cancels). */
 // The table can still be settling when the button first appears, and its roving focus then takes
-// focus back to a cell: focus and press Enter again until the editor is open.
+// focus back to a cell: wait until the focus is still held on a later poll, then press Enter once.
 async function openVenueByKeyboard(user: ReturnType<typeof userEvent.setup>) {
-  await waitFor(async () => {
-    screen.queryByRole('button', { name: /^Main Hall/ })?.focus();
-    await user.keyboard('{Enter}');
-    screen.getByLabelText('Venue');
+  await waitFor(() => {
+    const button = screen.getByRole('button', { name: /^Main Hall/ });
+    const held = document.activeElement === button;
+    if (!held) button.focus();
+    expect(held).toBe(true);
   });
+  await user.keyboard('{Enter}');
+  await screen.findByLabelText('Venue');
 }
 
 describe('exams/$examId Schedule tab', () => {
