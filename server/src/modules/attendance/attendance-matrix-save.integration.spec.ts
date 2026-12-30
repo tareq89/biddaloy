@@ -95,7 +95,7 @@ describe('AttendanceService.putRegisterMatrix (integration)', () => {
     const year = await yearRepo.save({
       name: 'Matrix Save Test Year',
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
       is_current: true,
       tenant_id: TENANT_ID,
     });
@@ -116,7 +116,7 @@ describe('AttendanceService.putRegisterMatrix (integration)', () => {
     const otherYear = await yearRepo.save({
       name: 'Matrix Other Tenant Year',
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
       tenant_id: OTHER_TENANT,
     });
     const otherClass = await classRepo.save({

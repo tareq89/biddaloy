@@ -225,10 +225,6 @@ describe('Study plan CSV E2E (66.2.07)', () => {
        VALUES (gen_random_uuid(), $1, $2, $3, 'ভগ্নাংশ', 1, NOW(), NOW())`,
       [SEED_TENANT_ID, SEED_CLASS_1_ID, subjectId],
     );
-    const [y] = await dataSource.query(
-      'SELECT start_date, end_date FROM academic_years WHERE id = $1',
-      [SEED_ACADEMIC_YEAR_ID],
-    );
     termId = (
       await dataSource.query(
         `INSERT INTO academic_terms (id, tenant_id, academic_year_id, seq, name, start_date, end_date, created_at, updated_at)
@@ -237,8 +233,9 @@ describe('Study plan CSV E2E (66.2.07)', () => {
           SEED_TENANT_ID,
           SEED_ACADEMIC_YEAR_ID,
           `CSV Term ${randomUUID().slice(0, 4)}`,
-          y.start_date,
-          y.end_date,
+          // The seed year is longer than the 400-day range cap, so not its own bounds.
+          '2026-01-01',
+          '2026-12-31',
         ],
       )
     )[0].id;
