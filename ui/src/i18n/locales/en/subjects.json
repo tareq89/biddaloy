@@ -1,0 +1,82 @@
+{
+  "import": {
+    "title": "Upload subjects",
+    "action": "Upload (CSV)",
+    "template": {
+      "title": "1. Download the template",
+      "explanation": "Write one subject per row. Do not change the header row, and delete example row 2.",
+      "download": "Download template"
+    },
+    "columnsCaption": "Columns: name_en (required, up to 100 characters), name_bn (optional), code (required, up to 20 characters, different for each subject).",
+    "upload": {
+      "title": "2. Upload your file",
+      "explanation": "CSV or XLSX, up to 5 MB and 500 subjects."
+    },
+    "preview": {
+      "title": "Check before saving",
+      "willCreate_one": "{{n}} subject will be added.",
+      "willCreate_other": "{{n}} subjects will be added.",
+      "shown": "Showing the first {{shown}} of {{total}}"
+    },
+    "confirmIdle": "Add subjects",
+    "confirm_one": "Add {{n}} subject",
+    "confirm_other": "Add {{n}} subjects",
+    "result": {
+      "title": "3. Result",
+      "created_one": "{{n}} subject added.",
+      "created_other": "{{n}} subjects added.",
+      "another": "Upload another file",
+      "back": "Back to subjects"
+    },
+    "failed": "Upload failed."
+  },
+  "title": "Subjects",
+  "subtitle": "The subjects your school teaches. Each class picks from this list.",
+  "add": "Add subject",
+  "edit": "Edit subject",
+  "delete": "Delete subject",
+  "columnStatus": "Status",
+  "active": "Active",
+  "inactive": "Inactive",
+  "activeLabel": "Active (classes can pick it)",
+  "emptyTitle": "No subjects yet",
+  "emptyText": "Add the subjects your school teaches, then add them to classes.",
+  "loadError": "Failed to load subjects",
+  "formDescription": "After saving, open a class and add the subject on its Subjects tab.",
+  "nameRequired": "English name is required",
+  "codeRequired": "Code is required",
+  "duplicateCode": "Another subject already has this code. Use a different code.",
+  "saveError": "Failed to save subject",
+  "save": "Save",
+  "saving": "Saving…",
+  "deleteDescription": "Delete \"{{name}}\"? This cannot be undone.",
+  "deleteConfirm": "Delete",
+  "deleteBlocked": "This subject is linked to {{kinds}}, so it cannot be deleted. Remove those links first, or edit the subject and turn off Active.",
+  "deleteError": "Failed to delete subject",
+  "kinds": {
+    "classes": "classes",
+    "teachers": "teacher assignments",
+    "homework": "homework",
+    "routines": "routines",
+    "syllabus": "syllabus",
+    "attendance": "attendance",
+    "exams": "exams",
+    "other": "other records"
+  },
+  "fields": {
+    "nameEn": "Name (English)",
+    "nameBn": "Name (Bangla)",
+    "code": "Code",
+    "active": "Active"
+  },
+  "help": {
+    "nameEn": "The subject's name in English, for example Mathematics. Up to 100 characters.",
+    "nameBn": "The name in Bangla. If empty, the English name shows in its place.",
+    "code": "A short code that no other subject of the school has, for example MATH. Up to 20 characters.",
+    "active": "Only an active subject can be added to a class. Turning it off does not take it off classes that already have it."
+  },
+  "helpRequired": {
+    "nameEn": "Yes",
+    "code": "Yes"
+  }
+}

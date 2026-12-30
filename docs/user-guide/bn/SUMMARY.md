@@ -54,6 +54,7 @@
 - [একাডেমিক](academics/classes.md)
   - [শিক্ষাবর্ষ তৈরি ও পরিচালনা](academics/academic-years.md)
   - [শ্রেণি, শাখা ও বিষয় সাজানো](academics/classes.md)
+  - [স্কুলের বিষয় যোগ করা](academics/subjects.md)
   - [নিজের শ্রেণির খবর এক পাতায় দেখা](academics/my-class.md)
   - [আপনার সমন্বয়ের শ্রেণিগুলোতে কী বাকি তা দেখা](academics/my-coordination.md)
   - [বাড়ির কাজ দেওয়া](academics/homework.md)

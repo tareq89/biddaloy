@@ -146,6 +146,8 @@ import { Route as StaffStudentsIndexRouteImport } from './routes/_staff/students
 import { Route as StaffStudentsStudentIdRouteImport } from './routes/_staff/students/$studentId'
 import { Route as StaffStudentsImportRouteImport } from './routes/_staff/students/import'
 import { Route as StaffStudentsNewRouteImport } from './routes/_staff/students/new'
+import { Route as StaffSubjectsIndexRouteImport } from './routes/_staff/subjects/index'
+import { Route as StaffSubjectsImportRouteImport } from './routes/_staff/subjects/import'
 import { Route as StaffWebsiteIndexRouteImport } from './routes/_staff/website/index'
 import { Route as StaffWebsiteAddressRouteImport } from './routes/_staff/website/address'
 import { Route as StaffWebsiteAnalyticsRouteImport } from './routes/_staff/website/analytics'
@@ -921,6 +923,16 @@ const StaffStudentsNewRoute = StaffStudentsNewRouteImport.update({
   path: '/students/new',
   getParentRoute: () => StaffRoute,
 } as any)
+const StaffSubjectsIndexRoute = StaffSubjectsIndexRouteImport.update({
+  id: '/subjects/',
+  path: '/subjects/',
+  getParentRoute: () => StaffRoute,
+} as any)
+const StaffSubjectsImportRoute = StaffSubjectsImportRouteImport.update({
+  id: '/subjects/import',
+  path: '/subjects/import',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffWebsiteIndexRoute = StaffWebsiteIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1417,6 +1429,7 @@ export interface FileRoutesByFullPath {
   '/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/students/import': typeof StaffStudentsImportRoute
   '/students/new': typeof StaffStudentsNewRoute
+  '/subjects/import': typeof StaffSubjectsImportRoute
   '/website/address': typeof StaffWebsiteAddressRoute
   '/website/analytics': typeof StaffWebsiteAnalyticsRoute
   '/website/design': typeof StaffWebsiteDesignRoute
@@ -1465,6 +1478,7 @@ export interface FileRoutesByFullPath {
   '/routines/': typeof StaffRoutinesIndexRoute
   '/staff/': typeof StaffStaffIndexRoute
   '/students/': typeof StaffStudentsIndexRoute
+  '/subjects/': typeof StaffSubjectsIndexRoute
   '/website/': typeof StaffWebsiteIndexRoute
   '/admission/$slug/': typeof AdmissionSlugIndexRoute
   '/portal/applications/': typeof PortalApplicationsIndexRoute
@@ -1620,6 +1634,7 @@ export interface FileRoutesByTo {
   '/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/students/import': typeof StaffStudentsImportRoute
   '/students/new': typeof StaffStudentsNewRoute
+  '/subjects/import': typeof StaffSubjectsImportRoute
   '/website/address': typeof StaffWebsiteAddressRoute
   '/website/analytics': typeof StaffWebsiteAnalyticsRoute
   '/website/design': typeof StaffWebsiteDesignRoute
@@ -1668,6 +1683,7 @@ export interface FileRoutesByTo {
   '/routines': typeof StaffRoutinesIndexRoute
   '/staff': typeof StaffStaffIndexRoute
   '/students': typeof StaffStudentsIndexRoute
+  '/subjects': typeof StaffSubjectsIndexRoute
   '/website': typeof StaffWebsiteIndexRoute
   '/admission/$slug': typeof AdmissionSlugIndexRoute
   '/portal/applications': typeof PortalApplicationsIndexRoute
@@ -1830,6 +1846,7 @@ export interface FileRoutesById {
   '/_staff/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/_staff/students/import': typeof StaffStudentsImportRoute
   '/_staff/students/new': typeof StaffStudentsNewRoute
+  '/_staff/subjects/import': typeof StaffSubjectsImportRoute
   '/_staff/website/address': typeof StaffWebsiteAddressRoute
   '/_staff/website/analytics': typeof StaffWebsiteAnalyticsRoute
   '/_staff/website/design': typeof StaffWebsiteDesignRoute
@@ -1878,6 +1895,7 @@ export interface FileRoutesById {
   '/_staff/routines/': typeof StaffRoutinesIndexRoute
   '/_staff/staff/': typeof StaffStaffIndexRoute
   '/_staff/students/': typeof StaffStudentsIndexRoute
+  '/_staff/subjects/': typeof StaffSubjectsIndexRoute
   '/_staff/website/': typeof StaffWebsiteIndexRoute
   '/admission/$slug/': typeof AdmissionSlugIndexRoute
   '/portal/applications/': typeof PortalApplicationsIndexRoute
@@ -2039,6 +2057,7 @@ export interface FileRouteTypes {
     | '/students/$studentId'
     | '/students/import'
     | '/students/new'
+    | '/subjects/import'
     | '/website/address'
     | '/website/analytics'
     | '/website/design'
@@ -2087,6 +2106,7 @@ export interface FileRouteTypes {
     | '/routines/'
     | '/staff/'
     | '/students/'
+    | '/subjects/'
     | '/website/'
     | '/admission/$slug/'
     | '/portal/applications/'
@@ -2242,6 +2262,7 @@ export interface FileRouteTypes {
     | '/students/$studentId'
     | '/students/import'
     | '/students/new'
+    | '/subjects/import'
     | '/website/address'
     | '/website/analytics'
     | '/website/design'
@@ -2290,6 +2311,7 @@ export interface FileRouteTypes {
     | '/routines'
     | '/staff'
     | '/students'
+    | '/subjects'
     | '/website'
     | '/admission/$slug'
     | '/portal/applications'
@@ -2451,6 +2473,7 @@ export interface FileRouteTypes {
     | '/_staff/students/$studentId'
     | '/_staff/students/import'
     | '/_staff/students/new'
+    | '/_staff/subjects/import'
     | '/_staff/website/address'
     | '/_staff/website/analytics'
     | '/_staff/website/design'
@@ -2499,6 +2522,7 @@ export interface FileRouteTypes {
     | '/_staff/routines/'
     | '/_staff/staff/'
     | '/_staff/students/'
+    | '/_staff/subjects/'
     | '/_staff/website/'
     | '/admission/$slug/'
     | '/portal/applications/'
@@ -3546,6 +3570,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffStudentsNewRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/subjects/': {
+      id: '/_staff/subjects/'
+      path: '/subjects'
+      fullPath: '/subjects/'
+      preLoaderRoute: typeof StaffSubjectsIndexRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/subjects/import': {
+      id: '/_staff/subjects/import'
+      path: '/subjects/import'
+      fullPath: '/subjects/import'
+      preLoaderRoute: typeof StaffSubjectsImportRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/website/': {
       id: '/_staff/website/'
       path: '/'
@@ -4203,6 +4241,7 @@ interface StaffRouteChildren {
   StaffStudentsStudentIdRoute: typeof StaffStudentsStudentIdRoute
   StaffStudentsImportRoute: typeof StaffStudentsImportRoute
   StaffStudentsNewRoute: typeof StaffStudentsNewRoute
+  StaffSubjectsImportRoute: typeof StaffSubjectsImportRoute
   StaffAcademicYearsIndexRoute: typeof StaffAcademicYearsIndexRoute
   StaffAnalysisIndexRoute: typeof StaffAnalysisIndexRoute
   StaffApplicationsIndexRoute: typeof StaffApplicationsIndexRoute
@@ -4228,6 +4267,7 @@ interface StaffRouteChildren {
   StaffRoutinesIndexRoute: typeof StaffRoutinesIndexRoute
   StaffStaffIndexRoute: typeof StaffStaffIndexRoute
   StaffStudentsIndexRoute: typeof StaffStudentsIndexRoute
+  StaffSubjectsIndexRoute: typeof StaffSubjectsIndexRoute
   StaffAcademicYearsAcademicYearIdNextRoute: typeof StaffAcademicYearsAcademicYearIdNextRoute
   StaffAcademicsHomeworkHomeworkIdRoute: typeof StaffAcademicsHomeworkHomeworkIdRoute
   StaffAcademicsHomeworkImportRoute: typeof StaffAcademicsHomeworkImportRoute
@@ -4332,6 +4372,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffStudentsStudentIdRoute: StaffStudentsStudentIdRoute,
   StaffStudentsImportRoute: StaffStudentsImportRoute,
   StaffStudentsNewRoute: StaffStudentsNewRoute,
+  StaffSubjectsImportRoute: StaffSubjectsImportRoute,
   StaffAcademicYearsIndexRoute: StaffAcademicYearsIndexRoute,
   StaffAnalysisIndexRoute: StaffAnalysisIndexRoute,
   StaffApplicationsIndexRoute: StaffApplicationsIndexRoute,
@@ -4357,6 +4398,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffRoutinesIndexRoute: StaffRoutinesIndexRoute,
   StaffStaffIndexRoute: StaffStaffIndexRoute,
   StaffStudentsIndexRoute: StaffStudentsIndexRoute,
+  StaffSubjectsIndexRoute: StaffSubjectsIndexRoute,
   StaffAcademicYearsAcademicYearIdNextRoute:
     StaffAcademicYearsAcademicYearIdNextRoute,
   StaffAcademicsHomeworkHomeworkIdRoute: StaffAcademicsHomeworkHomeworkIdRoute,

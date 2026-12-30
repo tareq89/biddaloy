@@ -1119,6 +1119,22 @@ export const ACTIONS: readonly PaletteAction[] = [
     run: (ctx) => ctx.navigate({ to: '/classes?new=1' }),
   },
   {
+    id: 'subjects.create',
+    label: { en: 'Add subject', bn: 'বিষয় যোগ করুন' },
+    permission: Permission.CLASS_MANAGE,
+    kind: 'modal',
+    group: 'academics',
+    run: (ctx) => ctx.navigate({ to: '/subjects?new=1' }),
+  },
+  {
+    id: 'subjects.import',
+    label: { en: 'Upload subjects (CSV)', bn: 'বিষয় আপলোড করুন (CSV)' },
+    permission: Permission.CLASS_MANAGE,
+    kind: 'navigate',
+    group: 'academics',
+    run: (ctx) => ctx.navigate({ to: '/subjects/import' }),
+  },
+  {
     id: 'calendar.addEvent',
     label: { en: 'Add calendar event', bn: 'ক্যালেন্ডারে ইভেন্ট যোগ করুন' },
     permission: Permission.CALENDAR_MANAGE,

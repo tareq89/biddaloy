@@ -158,10 +158,12 @@ describe('SubjectChoicesService choice groups (integration)', () => {
     expect(await rows()).toHaveLength(1);
   });
 
-  it('removing a subject drops its picks', async () => {
+  it('an offered subject cannot be removed, so its picks stay', async () => {
     await choices.setChoice(studentId, { class_subject_id: hindu }, A);
-    await subjects.remove(subjHindu, A);
-    expect(await rows()).toHaveLength(0);
+    await expect(subjects.remove(subjHindu, A)).rejects.toMatchObject({
+      response: { details: { code: 'SUBJECT_IN_USE' } },
+    });
+    expect(await rows()).toHaveLength(1);
   });
 
   it('merging two groups a student already picked from is 409', async () => {

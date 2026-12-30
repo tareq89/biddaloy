@@ -156,6 +156,14 @@
     "routes": ["/classes", "/classes/$classId"]
   },
   {
+    "id": "academics.subjects",
+    "kind": "nav",
+    "path": "academics/subjects",
+    "route": "/subjects",
+    "roles": ["ADMIN"],
+    "routes": ["/subjects", "/subjects/import"]
+  },
+  {
     "id": "academics.routineSetup",
     "kind": "nav",
     "path": "academics/routine-setup",

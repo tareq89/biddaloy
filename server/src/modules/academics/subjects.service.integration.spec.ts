@@ -168,6 +168,17 @@ describe('SubjectService (integration)', () => {
   });
 
   describe('update', () => {
+    it('stores an emptied Bangla name as null, and leaves it alone when not sent', async () => {
+      const created = await service.create(
+        { name_en: 'Mathematics', name_bn: 'গণিত', code: 'MATH' },
+        TENANT_ID,
+      );
+      const renamed = await service.update(created.id, { name_en: 'Maths' }, TENANT_ID);
+      expect(renamed.name_bn).toBe('গণিত');
+      const cleared = await service.update(created.id, { name_bn: '' }, TENANT_ID);
+      expect(cleared.name_bn).toBeNull();
+    });
+
     it("cannot update another tenant's subject", async () => {
       const created = await service.create({ name_en: 'Mathematics', code: 'MATH' }, OTHER_TENANT);
 
@@ -256,7 +267,7 @@ describe('SubjectService (integration)', () => {
       });
     });
 
-    it('writes a Subject audit row with the removed teacher assignments count [#2756]', async () => {
+    it('writes a Subject audit row [#2756]', async () => {
       const subject = await service.create({ name_en: 'Biology', code: 'BIO' }, TENANT_ID);
       await service.remove(subject.id, TENANT_ID, null);
       const rows = await dataSource
@@ -264,7 +275,7 @@ describe('SubjectService (integration)', () => {
         .find({ where: { entity_type: 'Subject', entity_id: subject.id, tenant_id: TENANT_ID } });
       expect(rows).toHaveLength(1);
       expect(rows[0].action).toBe('DELETE');
-      expect(rows[0].old_values).toMatchObject({ code: 'BIO', teacher_assignments_removed: 0 });
+      expect(rows[0].old_values).toEqual({ name_en: 'Biology', code: 'BIO' });
     });
 
     it('refuses to delete a subject offered in a closed year and keeps the offering [#4045]', async () => {
@@ -278,7 +289,7 @@ describe('SubjectService (integration)', () => {
         academicYearId,
       ]);
       await expect(service.remove(subject.id, TENANT_ID)).rejects.toMatchObject({
-        response: { details: { code: 'SUBJECT_IN_USE', closed_year_offerings_count: 1 } },
+        response: { details: { code: 'SUBJECT_IN_USE', dependents: { class_subjects: 1 } } },
       });
       const [offering] = await dataSource.query(
         'SELECT deleted_at FROM class_subjects WHERE subject_id = $1',
@@ -286,31 +297,6 @@ describe('SubjectService (integration)', () => {
       );
       expect(offering.deleted_at).toBeNull();
       await expect(service.findOne(subject.id, TENANT_ID)).resolves.toBeDefined();
-    });
-
-    // The delete share-locks the offerings' years, so a year close holding the row first makes
-    // the delete wait, then see the year closed.
-    it('a delete waits for a year close in flight and then refuses [#4045]', async () => {
-      const subject = await service.create({ name_en: 'History', code: 'HIS' }, TENANT_ID);
-      await service.attachToClass(
-        classId,
-        { subject_id: subject.id, academic_year_id: academicYearId },
-        TENANT_ID,
-      );
-      let removed: Promise<unknown> | undefined;
-      await dataSource.transaction(async (manager) => {
-        await manager.query(`SELECT id FROM academic_years WHERE id = $1 FOR UPDATE`, [
-          academicYearId,
-        ]);
-        removed = service.remove(subject.id, TENANT_ID).catch((err: unknown) => err);
-        await waitForLockWaiters(dataSource, '%academic_years%FOR SHARE%', 1);
-        await manager.query(`UPDATE academic_years SET closed_at = now() WHERE id = $1`, [
-          academicYearId,
-        ]);
-      });
-      expect(await removed).toMatchObject({
-        response: { details: { code: 'SUBJECT_IN_USE', closed_year_offerings_count: 1 } },
-      });
     });
 
     it('a writer that runs after the delete finds no live subject to lock', async () => {
@@ -361,7 +347,7 @@ describe('SubjectService (integration)', () => {
       await expect(service.findOne(subject.id, TENANT_ID)).rejects.toThrow(NotFoundException);
     });
 
-    it('also soft-deletes ClassSubject rows attached to the removed subject', async () => {
+    it('refuses to delete a subject a class offers, then deletes it once detached', async () => {
       const subject = await service.create({ name_en: 'Mathematics', code: 'MATH' }, TENANT_ID);
       await service.attachToClass(
         classId,
@@ -369,16 +355,14 @@ describe('SubjectService (integration)', () => {
         TENANT_ID,
       );
 
+      await expect(service.remove(subject.id, TENANT_ID)).rejects.toMatchObject({
+        response: { details: { code: 'SUBJECT_IN_USE', dependents: { class_subjects: 1 } } },
+      });
+      expect(await service.findByClass(classId, academicYearId, TENANT_ID)).toHaveLength(1);
+
+      await service.detachFromClass(classId, subject.id, academicYearId, TENANT_ID);
       await service.remove(subject.id, TENANT_ID);
-
-      const result = await service.findByClass(classId, academicYearId, TENANT_ID);
-      expect(result).toHaveLength(0);
-
-      const [raw] = await dataSource.query(
-        'SELECT deleted_at FROM class_subjects WHERE class_id = $1 AND subject_id = $2 AND academic_year_id = $3',
-        [classId, subject.id, academicYearId],
-      );
-      expect(raw.deleted_at).not.toBeNull();
+      await expect(service.findOne(subject.id, TENANT_ID)).rejects.toThrow(NotFoundException);
     });
 
     it('does not leave a dangling active ClassSubject when racing attachToClass()', async () => {
@@ -387,7 +371,7 @@ describe('SubjectService (integration)', () => {
       // Both operations lock the same subject row, so whichever call's
       // transaction starts first wins and the other observes its
       // post-commit state — either the attach happened before the remove
-      // (and the remove's cascade cleans it up), or the remove happened
+      // (and the remove is refused), or the remove happened
       // first (and the attach sees the subject as already deleted).
       await Promise.allSettled([
         service.remove(subject.id, TENANT_ID),

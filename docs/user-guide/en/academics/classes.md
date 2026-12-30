@@ -210,7 +210,7 @@ When the shift or version differs, two classes with the same name can exist in t
 
 2. Press **Add subject**.
 
-   → The **Add subject** dialog opens. The **Subject** list shows the school's active subjects with name and code; ones already attached do not show.
+   → The **Add subject** dialog opens. The **Subject** list shows the school's active subjects with name and code; ones already attached do not show. If the subject is not in the list, first [add it to the school's subjects](subjects.md#task-main).
 
 3. Pick the **Subject**. If not everyone studies it, tick **Optional subject**.
 
@@ -395,6 +395,7 @@ For other roles, **Classes** is not in the left menu. If they open the page, the
 
 **Related pages**
 
+- [**Adding the school's subjects**](subjects.md) — the list classes pick subjects from.
 - [**Academic years**](academic-years.md) — the year a class lives in.
 - [**Teacher assignments**](../people/teaching-assignments.md) — the duties of teachers across all classes in one place.
 - [**Students**](../people/students.md) — enrol students in a section.

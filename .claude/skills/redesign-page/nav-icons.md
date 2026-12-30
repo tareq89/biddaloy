@@ -48,6 +48,7 @@ two platform pages (see "Platform shell").
 | **academics — একাডেমিক** | | | |
 | `academics.academicYears` | `/academic-years` | শিক্ষাবর্ষ | `calendar-range` |
 | `academics.classes` | `/classes` | শ্রেণি | `school` |
+| `academics.subjects` | `/subjects` | বিষয় | `library` |
 | `academics.routineSetup` | `/routines/setup` | রুটিন সেটআপ | `sliders-horizontal` |
 | `academics.routineBuilder` | `/routines` | শ্রেণির রুটিন | `table` |
 | `academics.routineReview` | `/routines/review` | রুটিন পর্যালোচনা | `clipboard-check` |

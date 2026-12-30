@@ -112,6 +112,8 @@ export const NOT_IN_NAV: Record<string, string> = {
     'action reached from the homework list and the command palette, not its own nav item',
   '/_staff/academics/homework/$homeworkId': 'detail route reached from the homework list',
   '/_staff/academics/study-plans/$planId': 'detail route reached from the study plans tab',
+  '/_staff/subjects/import':
+    'action reached from the subjects list and the command palette, not its own nav item',
   '/_staff/academics/homework/import':
     'action reached from the homework list and the command palette, not its own nav item',
   '/_staff/applications/new':

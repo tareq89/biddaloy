@@ -930,6 +930,8 @@ POST   /api/v1/subjects                                                         
 DELETE /api/v1/subjects/:id                                                      401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 GET    /api/v1/subjects/:id                                                      401 401 PASS PASS PASS PASS PASS 403 403 PASS PASS PASS PASS -
 PATCH  /api/v1/subjects/:id                                                      401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
+POST   /api/v1/subjects/import/commit                                            401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
+POST   /api/v1/subjects/import/validate                                          401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 POST   /api/v1/support-access/confirm                                            401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 GET    /api/v1/support-access/platform-actions                                   401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 GET    /api/v1/support-access/requests                                           401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -

@@ -157,6 +157,8 @@ export const ROUTE_CRUMBS: Record<string, RouteCrumbs | NoCrumbReason> = {
   ],
   '/_staff/academic-years/': [{ label: { entity: 'academicYear' } }],
   '/_staff/classes/': [{ label: { entity: 'class' } }],
+  '/_staff/subjects/': [{ label: { key: 'subjects' } }],
+  '/_staff/subjects/import': [{ label: { key: 'subjects' } }, { label: { key: 'import' } }],
   '/_staff/academics/homework/': [{ label: { key: 'homework' } }],
   '/_staff/academics/homework/new': [{ label: { key: 'homework' } }, { label: { key: 'new' } }],
   '/_staff/academics/homework/$homeworkId': [

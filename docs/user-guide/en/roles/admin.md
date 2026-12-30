@@ -65,6 +65,7 @@ All your features, in the order of the left menu. The list is built automaticall
 
 - [Academic Years](../academics/academic-years.md) — Add academic years, set which one is current, arrange the terms of a year, and delete a year nobody uses.
 - [Classes](../academics/classes.md) — Add classes to an academic year, open sections in a class, attach subjects, and give sections their teachers.
+- [Subjects](../academics/subjects.md) — Add the subjects your school teaches, change their name or code, and delete a subject nothing uses.
 - [Routine setup](../academics/routine-setup.md) — Before you build routines, set the school's shifts, the period and break times of each shift, the list of rooms and the routine rules.
 - [Class routine](../academics/routine-builder.md) — Place subjects and teachers in each section's weekly routine table, see rule clashes, fill empty cells in one go, and check teacher workload.
 - [Routine review](../academics/routine-review.md) — See every period of the arranged routine in one list, send it for review so teachers can look, publish it, handle teachers' change requests, and copy the routine to another academic year.
