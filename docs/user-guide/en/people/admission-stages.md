@@ -64,7 +64,7 @@ Open [Admission rounds](admission-intakes.md) and press a round. After you creat
 
    → The panel of that step opens below. The address ends with `?step=…`, so you can bookmark a step.
 
-**First come first served** has no marks: its step only has the date, roll numbers and printing, and the merit list takes applications in the order they arrived.
+**First come first served** has no marks: its step only has the date, roll numbers and printing, and if the round has no test, the merit list takes applications in the order they arrived.
 
 ---
 
