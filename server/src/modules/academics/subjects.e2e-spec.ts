@@ -508,6 +508,11 @@ describe('Subjects E2E', () => {
       await validate('name_en,code\nArabic,ARA', {}, 'subjects.txt').expect(400);
     });
 
+    it('refuses a file with more than 500 subjects', async () => {
+      const rows = Array.from({ length: 501 }, (_, i) => `Subject ${i},S${i}`);
+      await validate(['name_en,code', ...rows].join('\n')).expect(400);
+    });
+
     it('needs a school the caller belongs to, and CLASS_MANAGE', async () => {
       const csv = 'name_en,code\nArabic,ARA';
       const { staging_id } = (await validate(csv).expect(201)).body as { staging_id: string };

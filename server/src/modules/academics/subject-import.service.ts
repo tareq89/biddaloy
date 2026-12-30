@@ -175,7 +175,7 @@ export class SubjectImportService {
     // Only rows the file really holds: `getRow()` would create every blank row
     // between two far-apart ones.
     sheet.eachRow((sheetRow, row) => {
-      if (row < 2 || rows.length > MAX_ROWS) return;
+      if (row < 2) return;
       const values = {} as Record<Header, string>;
       for (const header of HEADERS) {
         const column = columnOf.get(header);
@@ -183,15 +183,16 @@ export class SubjectImportService {
           column === undefined ? '' : cellToString(sheetRow.getCell(column).value).trim();
       }
       if (HEADERS.some((header) => values[header] !== '')) rows.push({ row, values });
+      // Thrown here because eachRow has no other way to stop.
+      if (rows.length > MAX_ROWS) {
+        throw new ImportFileError(
+          ImportFileErrorCode.TOO_MANY_ROWS,
+          `File has too many rows (max ${MAX_ROWS})`,
+        );
+      }
     });
     if (rows.length === 0) {
       throw new ImportFileError(ImportFileErrorCode.NO_ROWS, 'File contains no data rows');
-    }
-    if (rows.length > MAX_ROWS) {
-      throw new ImportFileError(
-        ImportFileErrorCode.TOO_MANY_ROWS,
-        `File has too many rows (max ${MAX_ROWS})`,
-      );
     }
     return rows;
   }
