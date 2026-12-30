@@ -36,7 +36,7 @@ async function seedStudentWithTwoBills(
   const year = await post<{ id: string }>(request, session, '/academic-years', {
     name: `Checkout E2E Year ${suffix}`,
     start_date: '2026-01-01',
-    end_date: '2026-12-31',
+    end_date: '2027-01-31',
   });
   const klass = await post<{ id: string }>(request, session, '/classes', {
     name: `Checkout E2E Class ${suffix}`.slice(0, 50),
@@ -160,7 +160,7 @@ async function seedStudentWithOneBill(
   const year = await post<{ id: string }>(request, session, '/academic-years', {
     name: `Checkout Discount E2E Year ${suffix}`,
     start_date: '2026-01-01',
-    end_date: '2026-12-31',
+    end_date: '2027-01-31',
   });
   const klass = await post<{ id: string }>(request, session, '/classes', {
     name: `Checkout Discount E2E Class ${suffix}`.slice(0, 50),

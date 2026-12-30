@@ -58,6 +58,29 @@ async function tabUntilGridCell(page: import('@playwright/test').Page) {
  * after opening), so a pre-counted burst of presses loses some under load: one
  * press at a time, each waiting for focus to actually move. */
 async function arrowToOption(page: import('@playwright/test').Page, text: string) {
+  // More than five options opens with a search box: the shared helper's path covers it.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          !!document.activeElement?.closest('[role="listbox"]') ||
+          document.activeElement?.getAttribute('type') === 'search',
+      ),
+    )
+    .toBe(true);
+  if (await page.evaluate(() => document.activeElement?.getAttribute('type') === 'search')) {
+    await page.keyboard.type(text);
+    const match = page.getByRole('option', { name: text, exact: true });
+    await expect(async () => {
+      if ((await match.getAttribute('data-active')) !== 'true') {
+        await page.keyboard.press('ArrowDown');
+      }
+      await expect(match).toHaveAttribute('data-active', 'true', { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    return;
+  }
   const options = page.getByRole('option');
   // Position of the focused option and of the target, read in one browser turn from the
   // live list. The class/section lists load (and can re-render) after the page does, so the

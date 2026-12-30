@@ -113,6 +113,6 @@ describe('resultPollMs', () => {
     [{ status: 'EXPIRED', reconcilable: false }, false],
     [{ status: 'COMPLETED', reconcilable: false }, false],
   ] as const)('%j -> %s', (data, want) => {
-    expect(resultPollMs(data as never)).toBe(want);
+    expect(resultPollMs(data)).toBe(want);
   });
 });

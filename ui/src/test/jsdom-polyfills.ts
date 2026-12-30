@@ -38,7 +38,7 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
   };
 }
 
-/** jsdom (as of v30) does not implement `window.matchMedia` at all — not
+/** jsdom (before 31.1) did not implement `window.matchMedia` at all — not
  * even a stub that reports `matches: false` — so any code that calls it
  * unconditionally throws under `:jsdom` tests. `ui/src/theme/
  * theme-provider.tsx` guards every call with `typeof matchMedia ===
@@ -73,7 +73,8 @@ class FakeMediaQueryList extends EventTarget implements MediaQueryList {
 
 const mediaQueryLists = new Map<string, FakeMediaQueryList>();
 
-if (typeof window !== 'undefined' && !window.matchMedia) {
+// jsdom 31.1+ ships a read-only `matchMedia`; tests drive `matches`, so this stub always wins.
+if (typeof window !== 'undefined') {
   window.matchMedia = (query: string) => {
     let mql = mediaQueryLists.get(query);
     if (!mql) {

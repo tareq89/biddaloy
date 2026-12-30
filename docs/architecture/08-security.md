@@ -1558,6 +1558,10 @@ must show only `v4`.
 
 ### Forced versions (`resolutions`)
 
+`"**/readdir-glob/minimatch": "^11.0.25"` is a production pin
+(GHSA-p9q2-3w37-w9wr, via `exceljs` → `archiver` → `readdir-glob`). Remove it
+when `readdir-glob` asks for `minimatch` ≥ 11.0.25 itself.
+
 Epic 51.0 also forced three patched versions through the root
 `package.json` `resolutions` block. Yarn 1 does not allow comments there, so
 the reason for each one, and when it can go, lives here.

@@ -186,7 +186,7 @@ describe('/communications/reminders', () => {
     await screen.findByText('Dear Rahima Begum, Arif Hossain has dues.');
     expect(screen.getByText(`Will receive (${n(1)})`)).toBeTruthy();
     expect(
-      screen.getByText(`SMS · ${formatPhone(GUARDIAN_MOTHER.phone as string, REGION_BD_EN)}`),
+      screen.getByText(`SMS · ${formatPhone(GUARDIAN_MOTHER.phone, REGION_BD_EN)}`),
     ).toBeTruthy();
 
     // The rendered body is what the network charges for — its count sits
@@ -525,7 +525,7 @@ describe('/communications/reminders', () => {
     await pickStudent(user);
     const row = screen.getByRole('checkbox', { name: /Rahima Begum \(Mother\)/ }).closest('label');
     expect(row?.textContent).toContain(
-      `Prefers SMS · ${formatPhone(GUARDIAN_MOTHER.phone as string, REGION_BD_EN)}`,
+      `Prefers SMS · ${formatPhone(GUARDIAN_MOTHER.phone, REGION_BD_EN)}`,
     );
 
     await user.click(screen.getByRole('textbox', { name: 'Message' }));

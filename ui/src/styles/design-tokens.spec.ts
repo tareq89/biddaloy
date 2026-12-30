@@ -67,7 +67,7 @@ describe('border roles (design contract §4)', () => {
     // as a comparison with no overlap. Widening to `string` keeps this a
     // runtime assertion that still fails the moment someone adds the pair.
     const subtleValues: string[] = [light.borderSubtle, dark.borderSubtle];
-    const subtlePairs = CONTRAST_PAIRS.filter((pair) => subtleValues.includes(pair.fg as string));
+    const subtlePairs = CONTRAST_PAIRS.filter((pair) => subtleValues.includes(pair.fg));
 
     expect(subtlePairs).toEqual([]);
   });

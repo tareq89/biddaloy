@@ -132,6 +132,10 @@ describe('Study plans E2E (66.2.01)', () => {
   });
 
   beforeEach(async () => {
+    // Whole-year plans resolve the year as one range, and the seed year is over the 400-day cap.
+    await dataSource.query(`UPDATE academic_years SET end_date = '2026-12-31' WHERE id = $1`, [
+      SEED_ACADEMIC_YEAR_ID,
+    ]);
     // Transactional tables are reset between tests: rebuild the fixture.
     subjectId = (
       await dataSource.query(

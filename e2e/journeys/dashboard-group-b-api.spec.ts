@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 
-import { adminApiSession, apiSession, get, type ApiSession } from '../api';
+import { adminApiSession, apiSession, currentAcademicYear, get, type ApiSession } from '../api';
 import { expect, loggedIn, test } from '../fixtures/test';
 
 /**
@@ -167,12 +167,26 @@ test.describe('dashboard widgets API: accountant', () => {
       expect(today.groups.find((g) => g.group === group)?.net, group).toBeGreaterThan(0);
     }
 
-    const months = await widget<{ year_to_date_net: number; months: unknown[] }>(
-      request,
-      accountant,
-      'collection-by-month',
+    const months = await widget<{
+      year_to_date_net: number;
+      months: { year: number; month: number }[];
+    }>(request, accountant, 'collection-by-month');
+    // One entry per month of the academic year, or of the calendar year when it does not
+    // contain today (`currentYearBounds` in collections-report.service.ts).
+    const year = await currentAcademicYear(request, accountant);
+    const dhakaToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(
+      new Date(),
     );
-    expect(months.months).toHaveLength(12);
+    let [start, end] = [year.start_date.slice(0, 10), year.end_date.slice(0, 10)];
+    if (dhakaToday < start || dhakaToday > end) {
+      [start, end] = [`${dhakaToday.slice(0, 4)}-01-01`, `${dhakaToday.slice(0, 4)}-12-31`];
+    }
+    const monthIndex = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1;
+    const expected = Array.from({ length: monthIndex(end) - monthIndex(start) + 1 }, (_, i) => {
+      const m = monthIndex(start) + i;
+      return { year: Math.floor(m / 12), month: (m % 12) + 1 };
+    });
+    expect(months.months.map(({ year, month }) => ({ year, month }))).toEqual(expected);
     expect(months.year_to_date_net).toBeGreaterThan(0);
 
     const recent = await widget<{ total_of_shown: number; items: unknown[] }>(
