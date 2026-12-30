@@ -2,6 +2,7 @@ import { adminApiSession, createStudentWithDues, createUnacceptedAdmin, get, pos
 import { expect, loggedIn, test } from '../fixtures/test';
 import { t } from '../i18n';
 import { ApprovalModalPage } from '../pages';
+import { dhakaDay } from './dashboard-reconciliation.helpers';
 
 /**
  * [16.6.5] Journey: reverse a recorded payment through the real dialog
@@ -35,6 +36,8 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
   const name = `Reversal Student ${Date.now()}`;
   const { studentId } = await createStudentWithDues(request, session, name, { amount: 1000 });
 
+  // Read before paying and after reversing, so midnight cannot push either out of the report.
+  const from = dhakaDay();
   const payment = await recordFullPayment(request, session, studentId);
   // A second admin approves: self-approval is refused once the school has another fee
   // approver, and other specs in the run add admins ([78 D1]).
@@ -63,6 +66,7 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
   await new ApprovalModalPage(page).complete(approver.email);
 
   await expect(page.getByText(t('payments.detail.reversedBanner'))).toBeVisible();
+  const to = dhakaDay();
 
   await test.step('dues are restored', async () => {
     await page.goto('/fees/dues');
@@ -88,12 +92,10 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
   });
 
   await test.step('collections report nets out the reversed amount', async () => {
-    // The payment and its reversal were both made just now.
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const report = await get<{ totals: Record<string, number> }>(
       request,
       session,
-      `/reports/collections?from=${today}&to=${today}`,
+      `/reports/collections?from=${from}&to=${to}`,
     );
     expect(report.totals.reversed).toBeGreaterThanOrEqual(1000);
     expect(report.totals.net).toBeLessThan(report.totals.collected);
