@@ -109,7 +109,7 @@ export function SearchableRoot({
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen ?? false);
   const [query, setQueryState] = React.useState('');
   const [active, setActive] = React.useState<string | undefined>(
-    () => controlled || items.find((item) => !item.disabled)?.value,
+    () => (controlled ?? defaultValue) || items.find((item) => !item.disabled)?.value,
   );
   const listId = React.useId();
   const value = controlled ?? ownValue;

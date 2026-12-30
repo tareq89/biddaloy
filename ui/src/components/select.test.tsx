@@ -191,6 +191,27 @@ describe('Select with more than five options', () => {
     expect(onValueChange).toHaveBeenCalledWith('Four');
   });
 
+  it('starts on the default value when rendered already open', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Select defaultOpen defaultValue="v3" onValueChange={onValueChange}>
+        <SelectTrigger aria-label="Class">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: 8 }, (_, i) => (
+            <SelectItem key={i} value={`v${i}`}>{`Item ${i}`}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+    screen.getByRole('searchbox').focus();
+    await user.keyboard('{Enter}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('combobox', { name: 'Class' }).textContent).toBe('Item 3');
+  });
+
   it('is axe clean open', async () => {
     const user = userEvent.setup();
     render(<Long />);
