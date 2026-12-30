@@ -77,7 +77,7 @@ test.describe('organisation structure', () => {
       await post(setupRequest, adminSession, '/academic-years', {
         name: yearName,
         start_date: '2026-01-01',
-        end_date: '2026-12-31',
+        end_date: '2027-01-31',
       });
 
       // Shifts are added in Routines setup (not Settings); seed two over the API so the

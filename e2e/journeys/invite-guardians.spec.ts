@@ -131,11 +131,15 @@ test('invite guardians in bulk from the guardians list', async ({ page, request 
     expect(finalStatus.sent + finalStatus.failed).toBe(body.queued);
   });
 
-  await test.step('the pending guardians show up on the staff invitation filter', async () => {
+  await test.step('invited guardians stay off the staff list', async () => {
     const staff = new ListShellPage(page, { titleKey: 'staff.list.title' });
-    await page.goto('/staff?invitation_status=PENDING');
+    // Filtered to these guardians: "no matches" only renders after a successful, empty load.
+    await page.goto(
+      `/staff?invitation_status=PENDING&search=${encodeURIComponent(`Guardian ${suffix}`)}`,
+    );
     await staff.expectLoaded();
-    await expect(staff.row(`Shared Guardian ${suffix}`).first()).toBeVisible();
-    await expect(staff.row(`Solo Guardian ${suffix}`).first()).toBeVisible();
+    await staff.expectEmptyState('common.noMatches.title');
+    await expect(staff.row(`Shared Guardian ${suffix}`)).toHaveCount(0);
+    await expect(staff.row(`Solo Guardian ${suffix}`)).toHaveCount(0);
   });
 });

@@ -137,7 +137,7 @@ describe('AbsenceNoticeService (integration)', () => {
     const year = await yearRepo.save({
       name: `Absence Notice Test Year ${Date.now()}`,
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
       tenant_id: TENANT_ID,
     });
     const klass = await classRepo.save({
@@ -650,7 +650,7 @@ describe('AbsenceNoticeService (integration)', () => {
     const otherYear = await otherYearRepo.save({
       name: 'Other Tenant Year',
       start_date: '2026-01-01',
-      end_date: '2026-12-31',
+      end_date: '2027-12-31',
       tenant_id: OTHER_TENANT,
     });
     const otherClass = await otherClassRepo.save({

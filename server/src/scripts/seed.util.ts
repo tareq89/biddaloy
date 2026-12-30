@@ -358,7 +358,9 @@ export async function ensureDevCockpitOwner(
 export const DEMO_ACADEMIC_YEAR = {
   name: '2026-2027',
   start_date: '2026-01-01',
-  end_date: '2026-12-31',
+  // ponytail: a 13-month span (the app caps ranges at 400 days) holding the 2026 fixtures; runs out 2027-01-31,
+  // make the seed dates relative before then.
+  end_date: '2027-01-31',
 } as const;
 
 /** [33.5.1] The tenant's `settings.organisation` vocabulary for demo/seed
@@ -1397,7 +1399,7 @@ export async function ensureCalendarDemoSeed(
   const termSeeds: readonly { seq: number; name: string; start: string; end: string }[] = [
     { seq: 1, name: 'First Term', start: '2026-01-01', end: '2026-04-30' },
     { seq: 2, name: 'Second Term', start: '2026-05-01', end: '2026-08-31' },
-    { seq: 3, name: 'Third Term', start: '2026-09-01', end: '2026-12-31' },
+    { seq: 3, name: 'Third Term', start: '2026-09-01', end: '2027-01-31' },
   ];
   for (const termSeed of termSeeds) {
     const existing = await findLivePreferred(repos.academicTermRepository, {

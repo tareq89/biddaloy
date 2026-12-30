@@ -59,6 +59,10 @@ test('keyboard-only: palette to the import page, choose a file, Save, Esc back',
   });
 
   await test.step('Esc returns to the grid', async () => {
+    // "Saved" shows a beat before the page stops being dirty; Cancel turns into Close when it has.
+    await expect(
+      page.getByRole('button', { name: t('common.actions.cancel'), exact: true }),
+    ).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(new RegExp(`${scene.subjectId}$`));
   });
