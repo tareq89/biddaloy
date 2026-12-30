@@ -172,15 +172,18 @@ export class SubjectImportService {
     }
 
     const rows: { row: number; values: Record<Header, string> }[] = [];
-    for (let row = 2; row <= sheet.rowCount; row++) {
+    // Only rows the file really holds: `getRow()` would create every blank row
+    // between two far-apart ones.
+    sheet.eachRow((sheetRow, row) => {
+      if (row < 2 || rows.length > MAX_ROWS) return;
       const values = {} as Record<Header, string>;
       for (const header of HEADERS) {
         const column = columnOf.get(header);
         values[header] =
-          column === undefined ? '' : cellToString(sheet.getRow(row).getCell(column).value).trim();
+          column === undefined ? '' : cellToString(sheetRow.getCell(column).value).trim();
       }
       if (HEADERS.some((header) => values[header] !== '')) rows.push({ row, values });
-    }
+    });
     if (rows.length === 0) {
       throw new ImportFileError(ImportFileErrorCode.NO_ROWS, 'File contains no data rows');
     }

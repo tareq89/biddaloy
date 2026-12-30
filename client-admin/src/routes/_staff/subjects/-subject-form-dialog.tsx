@@ -78,6 +78,7 @@ export function SubjectFormDialog({ subject, onOpenChange, onSaved }: SubjectFor
     id: `subject-${key}`,
     value: values[key],
     maxLength: max,
+    'aria-required': key !== 'name_bn',
     'aria-invalid': missing,
     'aria-describedby': missing ? `subject-${key}-error` : undefined,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -113,7 +114,12 @@ export function SubjectFormDialog({ subject, onOpenChange, onSaved }: SubjectFor
               required
               helpId="academics.subjects.field.code"
             >
-              <Input {...text('code', CODE_MAX, codeMissing)} />
+              <Input
+                {...text('code', CODE_MAX, codeMissing)}
+                {...(isDuplicate && !codeMissing
+                  ? { 'aria-invalid': true, 'aria-describedby': 'subject-code-duplicate' }
+                  : {})}
+              />
               {codeMissing && (
                 <div id="subject-code-error">
                   <ErrorText>{t('codeRequired')}</ErrorText>
@@ -132,7 +138,9 @@ export function SubjectFormDialog({ subject, onOpenChange, onSaved }: SubjectFor
             </label>
 
             {mutation.isError && (
-              <ErrorText>{isDuplicate ? t('duplicateCode') : t('saveError')}</ErrorText>
+              <div id={isDuplicate ? 'subject-code-duplicate' : undefined}>
+                <ErrorText>{isDuplicate ? t('duplicateCode') : t('saveError')}</ErrorText>
+              </div>
             )}
 
             <DialogFooter>

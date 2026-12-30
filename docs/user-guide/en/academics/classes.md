@@ -210,7 +210,7 @@ When the shift or version differs, two classes with the same name can exist in t
 
 2. Press **Add subject**.
 
-   → The **Add subject** dialog opens. The **Subject** list shows the school's active subjects with name and code; ones already attached do not show. If the subject is not in the list, first [add it to the school's subjects](subjects.md#task-main).
+   → The **Add subject** dialog opens. The **Subject** list shows the school's active subjects with name and code; ones already attached do not show. If the subject is not in the list, check the school's subjects: if it is there but not active, [turn it back on](subjects.md#task-edit). Only if it is not there, [add it](subjects.md#task-main).
 
 3. Pick the **Subject**. If not everyone studies it, tick **Optional subject**.
 

@@ -49,30 +49,36 @@ function ImportSubjectsPage() {
   const { mutateAsync: validateAsync } = useValidateSubjectUpload();
   const { mutateAsync: commitAsync } = useCommitSubjectUpload();
 
+  // The tenant is read before the request starts: the user may switch schools
+  // while it runs.
   const notifyFailed = React.useCallback(
-    () =>
+    (tenantId: ReturnType<typeof captureNotificationTenant>) =>
       notifyOutcome({
-        tenantId: captureNotificationTenant(),
+        tenantId,
         variant: 'error',
         message: t('import.failed'),
       }),
     [t],
   );
   const validate = React.useCallback(
-    (file: File, onProgress: (percent: number) => void) =>
-      validateAsync({ file, onProgress }).catch((err: unknown) => {
-        notifyFailed();
+    (file: File, onProgress: (percent: number) => void) => {
+      const tenantId = captureNotificationTenant();
+      return validateAsync({ file, onProgress }).catch((err: unknown) => {
+        notifyFailed(tenantId);
         const fileKey = importFileErrorKey(err);
         throw fileKey ? new Error(tCommon(`importFileErrors.${fileKey}`), { cause: err }) : err;
-      }),
+      });
+    },
     [validateAsync, notifyFailed, tCommon],
   );
   const commit = React.useCallback(
-    (stagingId: string) =>
-      commitAsync(stagingId).catch((err: unknown) => {
-        notifyFailed();
+    (stagingId: string) => {
+      const tenantId = captureNotificationTenant();
+      return commitAsync(stagingId).catch((err: unknown) => {
+        notifyFailed(tenantId);
         throw err;
-      }),
+      });
+    },
     [commitAsync, notifyFailed],
   );
 
@@ -90,14 +96,17 @@ function ImportSubjectsPage() {
   const guardedClose = () => {
     if (!committing) close();
   };
-  const counted = (count: number) => ({ count, n: formatNumber(count, regionConfig) });
+  const num = (value: number) => formatNumber(value, regionConfig);
 
   const primary =
     status === 'done'
       ? { label: t('import.result.back'), onClick: backToList }
       : previewing
         ? {
-            label: t('import.confirm', counted(summary?.rows_to_create ?? 0)),
+            label: t('import.confirm', {
+              count: summary?.rows_to_create ?? 0,
+              n: num(summary?.rows_to_create ?? 0),
+            }),
             onClick: () => controller?.confirm(),
             busy: committing,
             disabled: controller?.confirmDisabled ?? true,
@@ -167,7 +176,10 @@ function ImportSubjectsPage() {
                   {t('import.preview.title')}
                 </h2>
                 <p className="font-medium">
-                  {t('import.preview.willCreate', counted(summary.rows_to_create))}
+                  {t('import.preview.willCreate', {
+                    count: summary.rows_to_create,
+                    n: num(summary.rows_to_create),
+                  })}
                 </p>
               </div>
               <div className="w-full overflow-x-auto">
@@ -207,7 +219,10 @@ function ImportSubjectsPage() {
                 {t('import.result.title')}
               </h2>
               <p role="status">
-                {t('import.result.created', counted(controller.commitResult.success_count))}
+                {t('import.result.created', {
+                  count: controller.commitResult.success_count,
+                  n: num(controller.commitResult.success_count),
+                })}
               </p>
               <div>
                 <Button type="button" variant="ghost" onClick={controller.reset}>
