@@ -61,6 +61,16 @@ function SlowDetailPage() {
   return loaded ? <h1>Slow Detail</h1> : <p>Loading…</p>;
 }
 
+// Its <h1> arrives only after the hook has given up and focused the landmark.
+function VerySlowPage() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLoaded(true), ROUTE_FOCUS_MAX_PENDING_RETRIES * 100 + 600);
+    return () => clearTimeout(id);
+  }, []);
+  return loaded ? <h1>Very Slow</h1> : <p>Loading…</p>;
+}
+
 function OtherListPage() {
   return <h1>List</h1>;
 }
@@ -124,6 +134,11 @@ const stuckPendingRoute = createRoute({
   path: '/stuck-pending',
   component: StuckPendingPage,
 });
+const verySlowRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/very-slow',
+  component: VerySlowPage,
+});
 const formRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/form',
@@ -137,6 +152,7 @@ const routeTree = rootRoute.addChildren([
   blankRoute,
   slowDetailRoute,
   stuckPendingRoute,
+  verySlowRoute,
 ]);
 
 describe('useRouteFocus', () => {
@@ -329,4 +345,29 @@ describe('useRouteFocus', () => {
       );
     },
   );
+
+  it('moves focus from the landmark to an <h1> that mounts after the retries ran out', async () => {
+    const { router, container } = renderWithRouter(routeTree, {
+      initialEntries: ['/list'],
+      tenantId: 'tenant-1',
+    });
+    await waitFor(() => screen.getByRole('heading', { name: 'List' }));
+
+    act(() => {
+      void router.navigate({ to: '/very-slow' });
+    });
+    const landmark = document.getElementById(MAIN_ID);
+    await waitFor(() => expect(document.activeElement).toBe(landmark), {
+      timeout: ROUTE_FOCUS_MAX_PENDING_RETRIES * 100 + 500,
+    });
+    const heading = await screen.findByRole(
+      'heading',
+      { name: 'Very Slow' },
+      { timeout: ROUTE_FOCUS_MAX_PENDING_RETRIES * 100 + 2000 },
+    );
+
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const announcer = container.querySelector('[data-slot="route-announcer"]');
+    await within(announcer as HTMLElement).findByText('Very Slow');
+  });
 });
