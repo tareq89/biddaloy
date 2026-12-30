@@ -337,13 +337,17 @@ describe('Application decisions E2E', () => {
     });
 
     // Cancelling keeps days already taken (today included), so the leave must start after today.
-    // Balances count the current calendar year only, so it must also end by 31 December —
-    // which leaves no such day on the 31st itself.
+    // Balances count the current calendar year only, so it must also end by 31 December,
+    // and hold a working day (the seed school's weekly off is Friday).
     const daysLeft = Math.round(
       (Date.UTC(Number(day(0).slice(0, 4)), 11, 31) - Date.parse(day(0))) / 86_400_000,
     );
 
-    it.skipIf(daysLeft < 1)(
+    const hasWorkingDay = [1, 2].some(
+      (o) => o <= daysLeft && new Date(`${day(o)}T00:00:00Z`).getUTCDay() !== 5,
+    );
+
+    it.skipIf(!hasWorkingDay)(
       'approval drops the balance by the working days; cancel gives it back',
       async () => {
         expect(await casualBalance()).toBe(10);
@@ -376,26 +380,30 @@ describe('Application decisions E2E', () => {
   });
 
   describe('STAFF_LEAVE revoke_taken_days (leave approved by mistake)', () => {
-    it('ADMIN revokes an ended leave: 200, balance restored; without the flag it stays 409', async () => {
-      const id = await fileStaffLeave(-5, -3);
-      await approve(id, adminToken).expect(200);
-      const days = (await row(id)).effect_result.days as number;
-      expect(days).toBeGreaterThan(0);
-      expect(await casualBalance()).toBe(10 - days);
+    // In the first days of January the ended leave falls in last year's balance.
+    it.skipIf(day(-5).slice(0, 4) !== day(0).slice(0, 4))(
+      'ADMIN revokes an ended leave: 200, balance restored; without the flag it stays 409',
+      async () => {
+        const id = await fileStaffLeave(-5, -3);
+        await approve(id, adminToken).expect(200);
+        const days = (await row(id)).effect_result.days as number;
+        expect(days).toBeGreaterThan(0);
+        expect(await casualBalance()).toBe(10 - days);
 
-      // Plain cancel is still refused once the leave has ended.
-      const plain = await call('post', `${API}/${id}/cancel`, adminToken)
-        .send({ reason: 'Wrong person' })
-        .expect(409);
-      expect(codeOf(plain.body)).toBe('LEAVE_ALREADY_ENDED');
-      expect(await casualBalance()).toBe(10 - days);
+        // Plain cancel is still refused once the leave has ended.
+        const plain = await call('post', `${API}/${id}/cancel`, adminToken)
+          .send({ reason: 'Wrong person' })
+          .expect(409);
+        expect(codeOf(plain.body)).toBe('LEAVE_ALREADY_ENDED');
+        expect(await casualBalance()).toBe(10 - days);
 
-      const res = await call('post', `${API}/${id}/cancel`, adminToken)
-        .send({ reason: 'Wrong person', revoke_taken_days: true })
-        .expect(200);
-      expect(res.body.status).toBe('CANCELLED');
-      expect(await casualBalance()).toBe(10);
-    });
+        const res = await call('post', `${API}/${id}/cancel`, adminToken)
+          .send({ reason: 'Wrong person', revoke_taken_days: true })
+          .expect(200);
+        expect(res.body.status).toBe('CANCELLED');
+        expect(await casualBalance()).toBe(10);
+      },
+    );
 
     it('#2381: revoke unmarks the leave days; a manual ABSENT the leave turned into LEAVE is ABSENT again', async () => {
       // Admin had marked these days ABSENT before the leave was approved.

@@ -88,10 +88,12 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
   });
 
   await test.step('collections report nets out the reversed amount', async () => {
+    // The payment and its reversal were both made just now.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const report = await get<{ totals: Record<string, number> }>(
       request,
       session,
-      `/reports/collections?from=2026-01-01&to=2026-12-31`,
+      `/reports/collections?from=${today}&to=${today}`,
     );
     expect(report.totals.reversed).toBeGreaterThanOrEqual(1000);
     expect(report.totals.net).toBeLessThan(report.totals.collected);
