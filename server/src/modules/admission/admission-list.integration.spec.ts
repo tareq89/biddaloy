@@ -6,6 +6,7 @@ import { ALL_ENTITIES } from '@test/all-entities';
 import { AdmissionStage } from './entities/admission-stage.entity';
 import { AdmissionStageService } from './admission-stage.service';
 import { AdmissionListService } from './admission-list.service';
+import { AdmissionStageResultService } from './admission-stage-result.service';
 
 const actor = { userId: '00000000-0000-4000-8000-000000000001' };
 const SEATS = 5;
@@ -161,6 +162,65 @@ describe('AdmissionListService (integration)', () => {
     expect(list).toMatchObject({ kind: 'MERIT', capacity: 3, active: true });
     expect(list.activated_at).not.toBeNull();
     expect(audits.map((a) => a.op)).toEqual(['ADMISSION_LIST_CREATED']);
+  });
+
+  it('FIRST_COME round: the merit list offers the earliest applicants, with no results recorded', async () => {
+    await ds.query(`DELETE FROM admission_stage_results WHERE tenant_id = $1`, [tenant]);
+    await ds.query(
+      `UPDATE admission_stages SET kind = 'FIRST_COME', config = '{}' WHERE tenant_id = $1`,
+      [tenant],
+    );
+    // people[7] applied first, people[0] last.
+    for (const [k, id] of people.entries())
+      await ds.query(`UPDATE admission_applicants SET created_at = $2 WHERE id = $1`, [
+        id,
+        `2026-01-0${8 - k}T00:00:00Z`,
+      ]);
+    const res = await service.createMerit(
+      intake,
+      { capacity: 3, act_by_date: '2026-02-10' },
+      tenant,
+      actor,
+    );
+    expect(res.affected).toBe(3);
+    const offered = await ds.query(
+      `SELECT applicant_id FROM admission_list_members WHERE list_id = $1 ORDER BY position`,
+      [res.id],
+    );
+    expect(offered.map((m: { applicant_id: string }) => m.applicant_id)).toEqual([
+      people[7],
+      people[6],
+      people[5],
+    ]);
+  });
+
+  it('FIRST_COME after WRITTEN: the written pass still gates the merit list', async () => {
+    await ds.query(
+      `INSERT INTO admission_stages (tenant_id, intake_id, position, kind, config)
+       VALUES ($1, $2, 2, 'FIRST_COME', '{}')`,
+      [tenant, intake],
+    );
+    await ds.query(`UPDATE admission_stage_results SET passed = false WHERE applicant_id = $1`, [
+      people[0],
+    ]);
+    await service.createMerit(intake, { capacity: 5, act_by_date: '2026-02-10' }, tenant, actor);
+    expect(await statusOf(people[0])).toBe('PENDING');
+    expect(await count('OFFERED')).toBe(5);
+  });
+
+  it('a stage after FIRST_COME is not emptied by it', async () => {
+    await ds.query(`DELETE FROM admission_stage_results WHERE tenant_id = $1`, [tenant]);
+    await ds.query(
+      `UPDATE admission_stages SET kind = 'FIRST_COME', config = '{}' WHERE tenant_id = $1`,
+      [tenant],
+    );
+    const [viva] = await ds.query(
+      `INSERT INTO admission_stages (tenant_id, intake_id, position, kind, config)
+       VALUES ($1, $2, 2, 'VIVA', '{"total_marks": 10}') RETURNING *`,
+      [tenant, intake],
+    );
+    const results = new AdmissionStageResultService(ds, stages, {} as never);
+    await expect(results.eligible(ds.manager, viva, tenant)).resolves.toHaveLength(8);
   });
 
   it('capacity above the open seats is refused; a second merit list is a 409', async () => {

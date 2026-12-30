@@ -130,13 +130,13 @@ export class AdmissionListService {
    * filter, so a list build never overwrites it.)
    * Applicants who can go on a list: PENDING or SHORTLISTED (so never FEE_PENDING, rejected, expired,
    * offered or waiting), not already a member of a list of this round, and, when the round has a real
-   * stage, passed the last one. A LOTTERY last stage has no cut-off, so a drawn score is enough.
+   * stage, passed the last one (FIRST_COME has no test, so it gates nothing). A LOTTERY last stage has no cut-off, so a drawn score is enough.
    * Own SQL: `eligible()` answers a different question (who sits the NEXT stage).
    */
   private async candidates(manager: EntityManager, intake: AdmissionIntake) {
     const [stage] = (await manager.query(
       `SELECT id, kind, config FROM admission_stages
-        WHERE tenant_id = $1 AND intake_id = $2 AND deleted_at IS NULL AND kind <> 'NONE'
+        WHERE tenant_id = $1 AND intake_id = $2 AND deleted_at IS NULL AND kind NOT IN ('NONE', 'FIRST_COME')
         ORDER BY position DESC LIMIT 1`,
       [intake.tenant_id, intake.id],
     )) as { id: string; kind: string; config: Record<string, unknown> }[];

@@ -170,7 +170,7 @@ function StageBody({ roundId, stage }: { roundId: string; stage: Stage }) {
         ) : null}
       </div>
 
-      {!wide ? (
+      {stage.kind === 'FIRST_COME' ? null : !wide ? ( // no test, so nothing to mark
         <p role="note">{t('grid.desktopOnly')}</p>
       ) : roster.isError || results.isError ? (
         <p role="alert">{t('grid.loadError')}</p>
@@ -225,7 +225,9 @@ function StageBody({ roundId, stage }: { roundId: string; stage: Stage }) {
         </>
       )}
 
-      {passFail ? null : <CutoffPreview key={saves} stageId={stage.id} />}
+      {passFail || stage.kind === 'FIRST_COME' ? null : (
+        <CutoffPreview key={saves} stageId={stage.id} />
+      )}
     </div>
   );
 }
