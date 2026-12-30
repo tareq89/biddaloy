@@ -3756,7 +3756,7 @@ export async function ensureStaffHrSeed(
 export const DEMO_NEXT_ACADEMIC_YEAR = {
   name: '2027-2028',
   start_date: '2027-01-01',
-  end_date: '2027-01-31',
+  end_date: '2027-12-31',
 } as const;
 
 /** The class the demo's promotion run moves "Class 6" students into, seeded
