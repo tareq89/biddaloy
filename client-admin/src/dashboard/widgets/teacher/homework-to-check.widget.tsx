@@ -19,7 +19,7 @@ export type HomeworkToCheckDto = components['schemas']['HomeworkToCheckDto'];
 
 const K = widgetKey;
 
-function useHomeworkToCheck() {
+export function useHomeworkToCheck() {
   return useQuery({
     queryKey: ['dashboard', 'widget', 'homework-to-check'],
     queryFn: async () =>

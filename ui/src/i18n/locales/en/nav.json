@@ -62,7 +62,7 @@
     "routineBuilder": "Class routine",
     "routineReview": "Routine review",
     "routineSubstitutions": "Substitute teachers",
-    "myRoutine": "My routine",
+    "myRoutine": "Today",
     "portalRoutine": "Routine",
     "section": "Section",
     "rolesAccess": "Roles & access",
@@ -350,6 +350,7 @@
     "fees": "Fees",
     "results": "Results",
     "schools": "Schools",
-    "holidays": "Holidays"
+    "holidays": "Holidays",
+    "today": "Today"
   }
 }

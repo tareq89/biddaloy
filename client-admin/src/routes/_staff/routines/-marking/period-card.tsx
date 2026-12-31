@@ -8,7 +8,7 @@ import {
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatTime } from '@biddaloy/ui/utils';
 import { Link } from '@tanstack/react-router';
-import { Trash2Icon } from 'lucide-react';
+import { BookOpenIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
 import { NotTaughtDialog } from './not-taught-dialog';
@@ -22,6 +22,8 @@ export interface PeriodCardProps {
   roomLabel: string | null;
   coveringLabel?: string | undefined;
   canMakePlan: boolean;
+  /** Prefill for the Give homework form; omitted when the viewer cannot assign. */
+  homeworkSearch?: { class_id: string; section_id: string; subject_id: string } | undefined;
 }
 
 export function PeriodCard({
@@ -32,6 +34,7 @@ export function PeriodCard({
   roomLabel,
   coveringLabel,
   canMakePlan,
+  homeworkSearch,
 }: PeriodCardProps) {
   const { t } = useTranslation('routines');
   const config = useRegionConfig();
@@ -193,6 +196,15 @@ export function PeriodCard({
             </Button>
           )}
         </div>
+      )}
+
+      {homeworkSearch && !period.cancelled && (
+        <Button variant="outline" className="h-11 w-full md:w-fit" asChild>
+          <Link to="/academics/homework/new" search={homeworkSearch}>
+            <BookOpenIcon aria-hidden />
+            {t('marking.giveHomework')}
+          </Link>
+        </Button>
       )}
 
       {delivery && (

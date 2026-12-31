@@ -10,12 +10,14 @@
  * year — rather than re-deriving it from an empty `resolveRoutine`
  * response, which is also empty on an ordinary holiday.
  */
-import { Permission, teacherLabel } from '@biddaloy/shared';
+import { ModuleKey, Permission, teacherLabel } from '@biddaloy/shared';
 import { EmptyState, ErrorState, RoutePending, Skeleton } from '@biddaloy/ui/components';
 import {
+  useActiveRole,
   useCalendarSettings,
   useAcademicYears,
   useActiveTenant,
+  useModuleState,
   useCurrentUserId,
   useHasPermission,
   useMarkTodayAllTaught,
@@ -47,6 +49,7 @@ import { DaySummaryCard } from './-marking/day-summary-card';
 import { DueBanner } from './-marking/due-banner';
 import { NextDays, type NextDay } from './-marking/next-days';
 import { PeriodCard } from './-marking/period-card';
+import { ToCheck } from './-marking/to-check';
 
 const searchSchema = z.object({
   date: z
@@ -122,6 +125,13 @@ function MyRoutinePage() {
   const studyPlans = useSchoolSettings(useActiveTenant() ?? '', { enabled: canReadSettings }).data
     ?.studyPlans;
   const canMakePlan = useHasPermission(Permission.SYLLABUS_MANAGE);
+  const homeworkOn = useModuleState(ModuleKey.homework).on;
+  const canAssign = useHasPermission(Permission.HOMEWORK_ASSIGN) && homeworkOn;
+  // The to-check endpoint is offered to teachers only.
+  const isTeacher = useActiveRole() === 'TEACHER';
+  const canCheck = useHasPermission(Permission.HOMEWORK_GRADE) && isTeacher && homeworkOn;
+
+  const toCheck = canCheck ? <ToCheck /> : null;
 
   const frame = (body: React.ReactNode) => (
     <PageContainer size="narrow">
@@ -168,11 +178,14 @@ function MyRoutinePage() {
 
   if (!routine) {
     return frame(
-      <EmptyState
-        icon={<CalendarClockIcon aria-hidden="true" />}
-        title={t('myRoutine.noRoutineTitle')}
-        explanation={t('myRoutine.noRoutineExplanation')}
-      />,
+      <div className="flex flex-col gap-4">
+        <EmptyState
+          icon={<CalendarClockIcon aria-hidden="true" />}
+          title={t('myRoutine.noRoutineTitle')}
+          explanation={t('myRoutine.noRoutineExplanation')}
+        />
+        {toCheck}
+      </div>,
     );
   }
 
@@ -267,6 +280,7 @@ function MyRoutinePage() {
         <p className="rounded-lg border border-border-subtle bg-surface p-4 text-text-secondary">
           {t('myRoutine.noLessonAccess')}
         </p>
+        {toCheck}
         <NextDays days={nextDays} subjectLabel={subjectLabel} />
         {weekSection}
       </div>,
@@ -301,6 +315,7 @@ function MyRoutinePage() {
           const slot = slots.find(
             (s) => s.routine_slot_id === period.routine_slot_id && s.date === date,
           );
+          const classId = sectionLookupQuery.data?.[period.section.id]?.classId;
           return (
             <PeriodCard
               key={period.routine_slot_id}
@@ -317,10 +332,20 @@ function MyRoutinePage() {
                   : undefined
               }
               canMakePlan={canMakePlan}
+              homeworkSearch={
+                canAssign && classId
+                  ? {
+                      class_id: classId,
+                      section_id: period.section.id,
+                      subject_id: period.subject.id,
+                    }
+                  : undefined
+              }
             />
           );
         })
       )}
+      {toCheck}
       <NextDays days={nextDays} subjectLabel={subjectLabel} />
       {weekSection}
     </div>,

@@ -105,6 +105,9 @@ function setup({ periods = [], due = NO_DUE, dayPeriods = {} }: Setup = {}) {
   seen.dayRequests = [];
   seen.resolve = [];
   server.use(
+    http.get('/api/v1/dashboard/widgets/homework-to-check', () =>
+      HttpResponse.json({ total_submitted: 0, assignment_count: 0, items: [] }),
+    ),
     http.get('/api/v1/subjects', () =>
       HttpResponse.json(
         page([{ id: 'subject-en', name_en: 'English', name_bn: 'ইংরেজি', code: 'ENG' }]),
@@ -216,6 +219,49 @@ describe('/routines/my marking', () => {
     expect(
       document.querySelectorAll('[data-help-id="academics.myRoutine.field.lessonStatus"]'),
     ).toHaveLength(1);
+  });
+
+  it('Give homework links to the form with class, subject and section filled', async () => {
+    setup({ periods: [OPEN] });
+    server.use(
+      http.get('/api/v1/classes', () => HttpResponse.json(page([{ id: 'class-7', name: '7' }]))),
+      http.get('/api/v1/classes/class-7/sections', () =>
+        HttpResponse.json([{ id: 'section-1', section_name: 'B' }]),
+      ),
+    );
+    render();
+    const link = await screen.findByRole('link', { name: 'Give homework' });
+    expect(link.getAttribute('href')).toBe(
+      '/academics/homework/new?class_id=class-7&section_id=section-1&subject_id=subject-en',
+    );
+  });
+
+  it('lists homework to check with a link to the assignment', async () => {
+    setup({ periods: [OPEN] });
+    server.use(
+      http.get('/api/v1/dashboard/widgets/homework-to-check', () =>
+        HttpResponse.json({
+          total_submitted: 4,
+          assignment_count: 1,
+          items: [
+            {
+              homework_id: 'hw-1',
+              assignment_id: 'as-1',
+              title: 'Exercise 3.2',
+              class_name: '6',
+              section_name: 'A',
+              subject_name_en: 'Maths',
+              subject_name_bn: 'গণিত',
+              submitted_count: 4,
+            },
+          ],
+        }),
+      ),
+    );
+    render();
+    const link = await screen.findByRole('link', { name: 'View Exercise 3.2' });
+    expect(link.getAttribute('href')).toBe('/academics/homework/hw-1?assignment=as-1');
+    expect(screen.getByText(/4 submitted/)).toBeTruthy();
   });
 
   it('a planned period shows its lesson; picking taught / partly sends the status', async () => {

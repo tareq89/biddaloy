@@ -29,6 +29,20 @@ test.describe('teacher: My routine, phone viewport', () => {
     await expect(periodCard.or(emptyDay).first()).toBeVisible();
   });
 
+  test('give homework and see what is left to check', async ({ page }) => {
+    await page.goto('/routines/my');
+    const main = page.getByRole('main');
+    await expect(
+      main.getByRole('heading', { level: 2, name: t('routines.toCheck.title') }),
+    ).toBeVisible({ timeout: 60_000 });
+
+    const give = main.getByRole('link', { name: t('routines.marking.giveHomework') }).first();
+    // No period today: nothing to give homework from (see the file docblock).
+    test.skip(!(await give.isVisible().catch(() => false)), 'no period today');
+    await give.click();
+    await expect(page).toHaveURL(/homework\/new\?.*class_id=.*section_id=.*subject_id=/);
+  });
+
   test('marking a period taught persists after a reload', async ({ page }) => {
     await page.goto('/routines/my');
     // Wait out the loading skeleton before deciding whether to skip.

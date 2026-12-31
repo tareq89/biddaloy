@@ -281,7 +281,7 @@ export const STAFF_NAV_ITEMS = {
     to: '/routines/my',
     permission: Permission.ROUTINE_READ,
     label: { key: 'myRoutine' },
-    synonyms: ['routine', 'timetable', 'agenda'],
+    synonyms: ['routine', 'my routine', 'রুটিন', 'timetable', 'agenda'],
   },
   // [47.4.2] TEACHER-only (`MY_CLASS_VIEW`): the class teacher's one-screen
   // view of their own homeroom section(s).
@@ -790,7 +790,7 @@ export const STAFF_BOTTOM_NAV: Record<StaffRole, readonly BottomNavCellDef[]> = 
   TEACHER: [
     cell('dashboard', 'dashboard'),
     cell('attendance.attendance', 'attendance'),
-    cell('academics.myRoutine', 'routine'),
+    cell('academics.myRoutine', 'today'),
     cell('academics.homework', 'homework'),
   ],
   OFFICE_STAFF: [
