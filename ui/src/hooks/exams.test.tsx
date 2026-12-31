@@ -6,14 +6,19 @@ import { server } from '../test/msw/server';
 import { renderHookWithProviders } from '../test/render-hook-with-providers';
 
 import {
+  analysisKey,
   examKeys,
   examProgressQueryOptions,
   markGridKey,
   studentResultCardKey,
   useCommitMarksSheet,
+  useCopyExamComponents,
+  useCreateExamComponent,
   useDeleteExam,
+  useDeleteExamComponent,
   useDownloadMarksSheet,
   usePublishResults,
+  useUpdateExamComponent,
   useValidateMarksSheet,
 } from './exams';
 
@@ -229,5 +234,38 @@ describe('marks sheet hooks [81.2.2]', () => {
     await result.current.mutateAsync();
     expect(name).toBe(bnName);
     click.mockRestore();
+  });
+});
+
+describe('exam component changes', () => {
+  const cached = (examId: string) => [
+    markGridKey(examId, 'sec1', 'sub1'),
+    [...examKeys.all, 'progress', examId],
+    analysisKey('merit', examId, 'sec1'),
+    analysisKey('pass-fail', examId),
+  ];
+
+  it.each([
+    ['create', () => useCreateExamComponent('e1'), {}],
+    ['update', () => useUpdateExamComponent('e1'), { id: 'c1', input: {} }],
+    ['delete', () => useDeleteExamComponent('e1'), 'c1'],
+    ['copy', () => useCopyExamComponents('e1'), {}],
+  ])("%s marks only that exam's marks grid and analysis stale", async (_name, hook, input) => {
+    server.use(http.all('/api/v1/exams/e1/components*', () => HttpResponse.json({})));
+    server.use(http.all('/api/v1/exams/e1/components/*', () => HttpResponse.json({})));
+    const { result, queryClient } = renderHookWithProviders(
+      hook as () => { mutateAsync: (v: unknown) => Promise<unknown> },
+      { tenantId: 'tenant-1' },
+    );
+    for (const key of [...cached('e1'), ...cached('e2')]) queryClient.setQueryData(key, {});
+
+    await result.current.mutateAsync(input);
+
+    await waitFor(() => {
+      for (const key of cached('e1'))
+        expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    });
+    for (const key of cached('e2'))
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
   });
 });
