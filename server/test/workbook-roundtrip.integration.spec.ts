@@ -2742,12 +2742,23 @@ describe('workbook round trip (integration)', () => {
         [tenant],
       );
       await dataSource.query(`UPDATE homework SET deleted_at = now() WHERE id = $1`, [live.id]);
+      // The preview counts the retained assignment and submission as rows that already exist.
+      const checked = await validationService.validate(buffer, tenant, dataSource.manager);
+      const preview = await diffService.diff(checked, tenant, dataSource.manager);
+      for (const name of ['homework_assignments', 'homework_submissions']) {
+        expect(preview.tabs.find((t) => t.name === name)?.creates, name).toBe(0);
+      }
       expect((await restoreInto(tenant, buffer, admin.id)).status).toBe(WorkbookJobStatus.DONE);
       const after = await dataSource.query(
         `SELECT id FROM homework WHERE tenant_id = $1 AND deleted_at IS NULL`,
         [tenant],
       );
       expect(after).toEqual([{ id: live.id }]);
+
+      // With a newer live twin under the same key, the restore lands on the twin and finishes.
+      await dataSource.query(`UPDATE homework SET deleted_at = now() WHERE id = $1`, [live.id]);
+      await mk(null);
+      expect((await restoreInto(tenant, buffer, admin.id)).status).toBe(WorkbookJobStatus.DONE);
     }, 90_000);
 
     // ---- #2687. Each test below seeds a school of its own with `seedT(tenant)`

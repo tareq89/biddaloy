@@ -39,6 +39,9 @@ export class DiffService {
     let presentNonSchoolTabsHaveRows = false;
     const diffErrors: RowError[] = [];
 
+    // Ids earlier tabs will revive, for `loadRevived` on their child tabs.
+    const revivedIds = new Set<string>();
+
     for (const tabSpec of tabSpecs) {
       const validatedTab = validated.tabs[tabSpec.name];
 
@@ -55,13 +58,17 @@ export class DiffService {
         continue;
       }
 
-      const existing: any[] = await tabSpec.load(tenantId, manager);
+      const existing: any[] = [
+        ...(await tabSpec.load(tenantId, manager)),
+        ...((await tabSpec.loadRevived?.(revivedIds, tenantId, manager)) ?? []),
+      ];
       if (tabSpec.name !== 'school' && existing.length > 0) {
         presentNonSchoolTabsHaveRows = true;
       }
 
       // [#688] A row naming a soft-deleted row of this school is revived by the restore: an update.
       const revivable = await softDeletedRowIds(tabSpec, validatedTab.rows, tenantId, manager);
+      for (const id of revivable) revivedIds.add(id);
       const existingById = new Map<string, any>();
       const existingByKey = new Map<string, any>();
       for (const entity of existing) {
