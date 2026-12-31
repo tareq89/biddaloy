@@ -75,6 +75,8 @@
     "InvitationBatch": "আমন্ত্রণের দফা",
     "RefreshToken": "সেশন",
     "SchoolHoliday": "স্কুলের ছুটি",
+    "Homework": "বাড়ির কাজ",
+    "HomeworkAssignment": "বাড়ির কাজ বণ্টন",
     "unknown": "রেকর্ড"
   },
   "summaries": {
@@ -158,6 +160,9 @@
     "end_date": "শেষের তারিখ",
     "is_current": "চলমান বছর",
     "enrollment_status": "ভর্তির অবস্থা",
+    "title": "শিরোনাম",
+    "description": "বিবরণ",
+    "grading_mode": "মূল্যায়ন পদ্ধতি",
     "performedBy": "যিনি করেছেন"
   },
   "help": {

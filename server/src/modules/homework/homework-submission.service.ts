@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository, IsNull } from 'typeorm';
+import { EntityManager, In, Repository, IsNull } from 'typeorm';
 import {
   HomeworkAssignmentStatus,
   HomeworkGradingMode,
@@ -71,6 +71,32 @@ function assertStatusFitsMode(
       'Partial can only be set when the homework grading mode is PARTIAL',
     );
   }
+}
+
+/** Marks exist only in MARKS mode, PARTIAL only in PARTIAL mode. */
+function assertFitsMode(
+  mode: HomeworkGradingMode,
+  items: { status?: HomeworkSubmissionStatus; marks?: number | null }[],
+): void {
+  if (mode !== HomeworkGradingMode.MARKS && items.some((i) => i.marks !== undefined)) {
+    throw new BadRequestException('Marks can only be set when the homework grading mode is MARKS');
+  }
+  for (const item of items) assertStatusFitsMode(mode, item.status);
+}
+
+/**
+ * Share lock on the homework, the first lock of every submission write: it blocks a delete or a
+ * grading-mode change until this write commits, and returns the row as it is now.
+ */
+async function lockHomework(
+  manager: EntityManager,
+  homeworkId: string,
+  tenantId: string,
+): Promise<Homework | null> {
+  return manager.findOne(Homework, {
+    where: { id: homeworkId, tenant_id: tenantId, deleted_at: IsNull() },
+    lock: { mode: 'pessimistic_read' },
+  });
 }
 
 /**
@@ -221,6 +247,9 @@ export class HomeworkSubmissionService {
     let saved: HomeworkSubmission;
     try {
       saved = await this.submissionRepo.manager.transaction(async (m) => {
+        if (!(await lockHomework(m, assignment.homework_id, ctx.tenantId))) {
+          throw new NotFoundException('Homework assignment not found');
+        }
         await m
           .createQueryBuilder()
           .insert()
@@ -286,16 +315,15 @@ export class HomeworkSubmissionService {
       },
     );
 
-    if (dto.marks !== undefined && homework.grading_mode !== HomeworkGradingMode.MARKS) {
-      throw new BadRequestException(
-        'Marks can only be set when the homework grading mode is MARKS',
-      );
-    }
-    assertStatusFitsMode(homework.grading_mode, dto.status);
+    assertFitsMode(homework.grading_mode, [dto]);
 
     // Re-read under the row lock: saving the row read above could write back `attachments`
     // that a concurrent upload has replaced (and whose objects it has deleted).
     const saved = await this.submissionRepo.manager.transaction(async (m) => {
+      // Again on the locked row: the mode may have changed since the read above.
+      const current = await lockHomework(m, homework.id, ctx.tenantId);
+      if (!current) throw miss();
+      assertFitsMode(current.grading_mode, [dto]);
       const locked = await m.findOne(HomeworkSubmission, {
         where: { id: submissionId, tenant_id: ctx.tenantId },
         lock: { mode: 'pessimistic_write' },
@@ -467,21 +495,16 @@ export class HomeworkSubmissionService {
     if (dto.items.some((i) => i.status === undefined && i.marks === undefined)) {
       throw new BadRequestException('Nothing to change');
     }
-    if (
-      homework.grading_mode !== HomeworkGradingMode.MARKS &&
-      dto.items.some((i) => i.marks !== undefined)
-    ) {
-      throw new BadRequestException(
-        'Marks can only be set when the homework grading mode is MARKS',
-      );
-    }
-    for (const item of dto.items) assertStatusFitsMode(homework.grading_mode, item.status);
+    assertFitsMode(homework.grading_mode, dto.items);
     const onList = new Set((await this.roster(assignment, ctx.tenantId)).map((r) => r.student_id));
     if (ids.some((id) => !onList.has(id))) {
       throw new BadRequestException('A student in this list is not on this homework');
     }
 
     await this.submissionRepo.manager.transaction(async (m) => {
+      const current = await lockHomework(m, homework.id, ctx.tenantId);
+      if (!current) throw new NotFoundException('Homework assignment not found');
+      assertFitsMode(current.grading_mode, dto.items);
       await m
         .createQueryBuilder()
         .insert()

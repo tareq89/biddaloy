@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { createTestModule } from '@test/helpers/module.helper';
@@ -166,7 +166,10 @@ describe('HomeworkSubmissionService lock (integration)', () => {
     expect([...bucket]).toEqual(after);
   });
 
-  async function expectCheckedRefusesReplace(checked: Partial<HomeworkSubmission>) {
+  async function expectCheckedRefusesReplace(checked: {
+    status?: HomeworkSubmissionStatus;
+    marks?: number;
+  }) {
     const { id } = await upload();
     await dataSource.getRepository(HomeworkSubmission).update({ id }, checked);
     const before = await keys();
@@ -199,6 +202,31 @@ describe('HomeworkSubmissionService lock (integration)', () => {
     await expect(upload()).rejects.toBeInstanceOf(ConflictException);
     expect(await keys()).toEqual(before);
     expect([...bucket]).toEqual(before);
+  });
+
+  const hwId = async () =>
+    (await dataSource.getRepository(HomeworkAssignment).findOneByOrFail({ id: assignmentId }))
+      .homework_id;
+  const setHomework = async (values: { grading_mode?: HomeworkGradingMode; deleted_at?: Date }) =>
+    dataSource.getRepository(Homework).update({ id: await hwId() }, values);
+
+  it('a mode change landing during update(): PARTIAL is re-checked and refused', async () => {
+    await setHomework({ grading_mode: HomeworkGradingMode.PARTIAL });
+    const { id } = await upload();
+    onScope = () => setHomework({ grading_mode: HomeworkGradingMode.TICK });
+    await expect(
+      service.update(id, { status: HomeworkSubmissionStatus.PARTIAL }, teacher),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect((await row()).status).toBe(HomeworkSubmissionStatus.SUBMITTED);
+  });
+
+  it('a delete landing during upload(): 404, no row, no stored file', async () => {
+    onPut = () => setHomework({ deleted_at: new Date() });
+    await expect(upload()).rejects.toBeInstanceOf(NotFoundException);
+    expect(
+      await dataSource.getRepository(HomeworkSubmission).countBy({ assignment_id: assignmentId }),
+    ).toBe(0);
+    expect([...bucket]).toEqual([]);
   });
 
   it('a replace landing during update(): the grade keeps the new files, not deleted ones', async () => {

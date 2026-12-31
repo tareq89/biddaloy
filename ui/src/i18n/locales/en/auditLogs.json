@@ -75,6 +75,8 @@
     "InvitationBatch": "Invitation round",
     "RefreshToken": "Session",
     "SchoolHoliday": "School holiday",
+    "Homework": "Homework",
+    "HomeworkAssignment": "Homework assignment",
     "unknown": "Record"
   },
   "summaries": {
@@ -158,6 +160,9 @@
     "end_date": "End date",
     "is_current": "Current year",
     "enrollment_status": "Enrollment status",
+    "title": "Title",
+    "description": "Description",
+    "grading_mode": "Grading mode",
     "performedBy": "Performed by"
   },
   "help": {

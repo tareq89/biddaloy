@@ -116,6 +116,8 @@ describe('HomeworkSubmissionService', () => {
       transaction: async (fn: (m: unknown) => unknown) =>
         fn({
           createQueryBuilder: () => insertChain,
+          // The homework share lock.
+          findOne: async () => HOMEWORK_ROW(),
           findOneOrFail: tx.findOneOrFail,
           save: tx.save,
         }),
@@ -149,6 +151,9 @@ describe('HomeworkSubmissionService', () => {
       scan as never,
     );
   });
+
+  /** What the homework share lock reads: the same row `homeworkRepo` serves. */
+  const HOMEWORK_ROW = () => (homeworkRepo.findOne as unknown as () => Promise<typeof HOMEWORK>)();
 
   describe('upload', () => {
     it('accepts an upload before the due date and marks the submission SUBMITTED', async () => {
@@ -308,7 +313,17 @@ describe('HomeworkSubmissionService', () => {
       // update() re-reads the row under a lock and saves it in the same transaction.
       (submissionRepo as unknown as { manager: unknown }).manager = {
         transaction: async (fn: (m: unknown) => unknown) =>
-          fn({ findOne: submissionRepo.findOne, save: tx.save }),
+          fn({
+            // Homework = the share lock; anything else is the locked submission row.
+            findOne: (entity: { name: string }, options: unknown) =>
+              entity.name === 'Homework'
+                ? HOMEWORK_ROW()
+                : (submissionRepo.findOne as unknown as (...a: unknown[]) => unknown)(
+                    entity,
+                    options,
+                  ),
+            save: tx.save,
+          }),
       };
       submissionRepo.findOne.mockResolvedValue({
         id: 'sub-1',

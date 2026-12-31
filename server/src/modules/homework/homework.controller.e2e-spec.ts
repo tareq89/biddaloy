@@ -908,6 +908,182 @@ describe('Homework E2E', () => {
       }, 20000); // ten requests, each with its own login
     });
 
+    describe('PATCH and DELETE /homework/:id (#4463)', () => {
+      const url = (id: string) => `/api/v1/homework/${id}`;
+      const http = () => supertest(app.getHttpServer());
+      const rename = { title: 'Renamed' };
+
+      it('the section teacher reads the flags, edits, deletes; then 404', async () => {
+        const h = await mkAssigned('Edit me', { section_id: MAPPED_SECTION_ID });
+        const detail = await asTeacher(http().get(url(h))).expect(200);
+        expect(detail.body).toMatchObject({
+          can_edit_all: true,
+          submitted_count: 0,
+          grading_locked: false,
+        });
+        const edited = await asTeacher(http().patch(url(h)))
+          .send(rename)
+          .expect(200);
+        expect(edited.body.title).toBe('Renamed');
+        await asTeacher(http().delete(url(h))).expect(200);
+        await asTeacher(http().get(url(h))).expect(404);
+        await asTeacher(http().delete(url(h))).expect(404);
+      });
+
+      it('shared with another section is 403; outside scope is 404', async () => {
+        const h = await mkAssigned('Shared', { section_id: MAPPED_SECTION_ID });
+        await assignAsAdmin(h, { section_id: await mkSectionB() });
+        await asTeacher(http().patch(url(h)))
+          .send(rename)
+          .expect(403);
+        await asTeacher(http().delete(url(h))).expect(403);
+        await unassignTeacher();
+        await asTeacher(http().patch(url(h)))
+          .send(rename)
+          .expect(404);
+        await asTeacher(http().delete(url(h))).expect(404);
+      });
+
+      it('rejects a non-UUID id and empty or null bodies with 400', async () => {
+        const h = await mkHomework('Bad bodies');
+        const token = await adminToken();
+        await withAdmin(http().patch(url('not-a-uuid')), token)
+          .send(rename)
+          .expect(400);
+        await withAdmin(http().delete(url('not-a-uuid')), token).expect(400);
+        await withAdmin(http().patch(url(h)), token)
+          .send({})
+          .expect(400);
+        await withAdmin(http().patch(url(h)), token)
+          .send({ title: null })
+          .expect(400);
+        await withAdmin(http().patch(url(h)), token)
+          .send({ grading_mode: null })
+          .expect(400);
+      });
+
+      it('a closed year is 409 on every write and still readable', async () => {
+        const [{ id: yearId }] = await dataSource.query(
+          `INSERT INTO academic_years (id, name, start_date, end_date, is_current, closed_at, tenant_id, created_at, updated_at)
+           VALUES (gen_random_uuid(), $2, '2019-01-01', '2019-12-31', false, NOW(), $1, NOW(), NOW()) RETURNING id`,
+          [TENANT_ID, `HW Closed ${randomUUID().slice(0, 8)}`],
+        );
+        const [{ id: classId }] = await dataSource.query(
+          `INSERT INTO classes (id, name, academic_year_id, tenant_id, created_at, updated_at)
+           VALUES (gen_random_uuid(), 'HW Closed Class', $1, $2, NOW(), NOW()) RETURNING id`,
+          [yearId, TENANT_ID],
+        );
+        const [{ id: sectionId }] = await dataSource.query(
+          `INSERT INTO class_sections (id, section_name, class_id, tenant_id, created_at, updated_at)
+           VALUES (gen_random_uuid(), 'C', $1, $2, NOW(), NOW()) RETURNING id`,
+          [classId, TENANT_ID],
+        );
+        const [{ id: h }] = await dataSource.query(
+          `INSERT INTO homework (id, tenant_id, subject_id, class_id, title, grading_mode, created_at, updated_at)
+           VALUES (gen_random_uuid(), $1, $2, $3, 'Old year', 'TICK', NOW(), NOW()) RETURNING id`,
+          [TENANT_ID, subjectId, classId],
+        );
+        const [{ id: a }] = await dataSource.query(
+          `INSERT INTO homework_assignments (id, tenant_id, homework_id, section_id, assigned_date, due_date, status, created_at, updated_at)
+           VALUES (gen_random_uuid(), $1, $2, $3, '2019-01-01', '2019-01-08', 'ACTIVE', NOW(), NOW()) RETURNING id`,
+          [TENANT_ID, h, sectionId],
+        );
+        const token = await adminToken();
+        const res = await withAdmin(http().patch(url(h)), token)
+          .send(rename)
+          .expect(409);
+        expect(res.body.details).toEqual({ code: 'ACADEMIC_YEAR_CLOSED' });
+        await withAdmin(http().delete(url(h)), token).expect(409);
+        await withAdmin(http().patch(`/api/v1/homework-assignments/${a}`), token)
+          .send({ status: 'DEACTIVATED' })
+          .expect(409);
+        await withAdmin(http().get(url(h)), token).expect(200);
+      });
+
+      it('PATCH without or with an invalid X-Tenant-ID is 401', async () => {
+        const h = await mkHomework('Tenant header patch');
+        const auth = `Bearer ${await adminToken()}`;
+        await http().patch(url(h)).set('Authorization', auth).send(rename).expect(401);
+        await http()
+          .patch(url(h))
+          .set('Authorization', auth)
+          .set('X-Tenant-ID', 'not-a-uuid')
+          .send(rename)
+          .expect(401);
+      });
+
+      it('DELETE without or with an invalid X-Tenant-ID is 401', async () => {
+        const h = await mkHomework('Tenant header delete');
+        const auth = `Bearer ${await adminToken()}`;
+        await http().delete(url(h)).set('Authorization', auth).expect(401);
+        await http()
+          .delete(url(h))
+          .set('Authorization', auth)
+          .set('X-Tenant-ID', 'not-a-uuid')
+          .expect(401);
+      });
+
+      it('a role without HOMEWORK_ASSIGN gets 403 on edit and delete', async () => {
+        const h = await mkHomework('No permission');
+        await dataSource.query(
+          `INSERT INTO user_tenants (user_id, tenant_id, role, created_at, updated_at)
+           VALUES ($1, $2, $3, NOW(), NOW()) ON CONFLICT DO NOTHING`,
+          [SEED_ADMIN_USER_ID, TENANT_ID, UserRole.ACCOUNTANT],
+        );
+        try {
+          const auth = `Bearer ${await freshAdminToken()}`; // token carries memberships
+          const asAccountant = (req: supertest.Test) =>
+            req
+              .set('Authorization', auth)
+              .set('X-Tenant-ID', TENANT_ID)
+              .set('X-Role', UserRole.ACCOUNTANT);
+          await asAccountant(http().patch(url(h)))
+            .send(rename)
+            .expect(403);
+          await asAccountant(http().delete(url(h))).expect(403);
+        } finally {
+          await dataSource.query(
+            `DELETE FROM user_tenants WHERE user_id = $1 AND tenant_id = $2 AND role = $3`,
+            [SEED_ADMIN_USER_ID, TENANT_ID, UserRole.ACCOUNTANT],
+          );
+        }
+      });
+
+      it('another tenant gets 404 on edit and delete', async () => {
+        const h = await mkHomework('Other tenant');
+        const OTHER_TENANT = '00000000-0000-4000-8000-000000000096';
+        await dataSource.query(
+          `INSERT INTO schools (id, name, slug, created_at, updated_at)
+           VALUES ($1, 'Other', 'other-hw-edit', NOW(), NOW()) ON CONFLICT DO NOTHING`,
+          [OTHER_TENANT],
+        );
+        await dataSource.query(
+          `INSERT INTO user_tenants (user_id, tenant_id, role, created_at, updated_at)
+           VALUES ($1, $2, $3, NOW(), NOW()) ON CONFLICT DO NOTHING`,
+          [SEED_ADMIN_USER_ID, OTHER_TENANT, UserRole.ADMIN],
+        );
+        try {
+          const auth = `Bearer ${await freshAdminToken()}`;
+          await http()
+            .patch(url(h))
+            .set('Authorization', auth)
+            .set('X-Tenant-ID', OTHER_TENANT)
+            .send(rename)
+            .expect(404);
+          await http()
+            .delete(url(h))
+            .set('Authorization', auth)
+            .set('X-Tenant-ID', OTHER_TENANT)
+            .expect(404);
+        } finally {
+          await dataSource.query(`DELETE FROM user_tenants WHERE user_id = $1 AND tenant_id = $2`, [
+            SEED_ADMIN_USER_ID,
+            OTHER_TENANT,
+          ]);
+        }
+      });
+    });
+
     describe('check work: GET/PATCH /homework-assignments/:id/submissions (#2899)', () => {
       const MISS = 'Homework assignment not found';
       const assignRow = async (

@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
 import { Permission, UserRole, hasTenantDataScope, roleHasPermission } from '@biddaloy/shared';
 import { TeacherClassSection } from '../academics/entities/teacher-class-section.entity';
 import {
@@ -237,6 +237,37 @@ export class HomeworkAccessService {
     });
     if (!student) throw this.studentMiss(role);
     await this.assertCanViewSection(role, userId, student.class_section_id, tenantId);
+  }
+
+  /**
+   * May the caller change every section's copy of this homework (edit, delete)? Rights are
+   * needed on every ACTIVE target; with none active, on every withdrawn or superseded one (so
+   * one teacher cannot delete another section's work). Never assigned: `findOne`'s
+   * class/subject gate already answered. Runs on the caller's `manager` (its transaction).
+   */
+  async canManageEveryTarget(
+    manager: EntityManager,
+    homework: { id: string; subject_id: string },
+    ctx: { role: string; userId: string; tenantId: string },
+  ): Promise<boolean> {
+    if (canManageTenantWide(ctx.role)) return true;
+    if (ctx.role !== UserRole.TEACHER) return false;
+    const targets: { status: string; section_id: string | null }[] = await manager.query(
+      `SELECT ha.status, COALESCE(ha.section_id, st.class_section_id) AS section_id
+         FROM homework_assignments ha
+         LEFT JOIN students st ON st.id = ha.student_id AND st.tenant_id = $1
+        WHERE ha.tenant_id = $1 AND ha.homework_id = $2`,
+      [ctx.tenantId, homework.id],
+    );
+    const active = targets.filter((t) => t.status === 'ACTIVE');
+    const rows = await teacherAssignments(manager, ctx);
+    return (active.length ? active : targets).every((t) =>
+      rows.some(
+        (r) =>
+          r.section_id === t.section_id &&
+          (r.subject_id === null || r.subject_id === homework.subject_id),
+      ),
+    );
   }
 
   /** `Homework.create` takes class_id/subject_id straight from the DTO —

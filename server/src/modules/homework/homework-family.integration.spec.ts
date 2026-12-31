@@ -15,6 +15,7 @@ import { localToday } from '../../common/time';
 import { HomeworkService } from './homework.service';
 import { HomeworkAccessService } from './homework-access.service';
 import { HomeworkNoticeService } from './homework-notice.service';
+import { AuditService } from '../audit/audit.service';
 import { School } from '../schools/entities/school.entity';
 import { AcademicYear } from '../academics/entities/academic-year.entity';
 import { Class } from '../academics/entities/class.entity';
@@ -52,6 +53,7 @@ describe('HomeworkService.findForStudent (integration)', () => {
         useValue: { canManageTenantWide: () => true, assertCanManageClass: async () => {} },
       },
       { provide: HomeworkNoticeService, useValue: {} },
+      { provide: AuditService, useValue: {} },
     ]);
     service = module.get(HomeworkService);
     dataSource = module.get<DataSource>(getDataSourceToken());

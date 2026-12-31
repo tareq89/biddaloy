@@ -1,16 +1,20 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { requestContext } from '../../common/request-context.util';
 import { Permission, UserRole, ModuleKey } from '@biddaloy/shared';
 import { ContextGuard, RolesGuard } from '../auth/guards/context.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -33,6 +37,8 @@ import {
   HomeworkResponseDto,
   QueryHomeworkDto,
   UpdateHomeworkAssignmentDto,
+  UpdateHomeworkDto,
+  HomeworkDetailResponseDto,
 } from './dto/homework.dto';
 import { RequiresModule } from '../auth/decorators/require-module.decorator';
 
@@ -185,17 +191,55 @@ export class HomeworkController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @RequirePermissions(Permission.HOMEWORK_READ)
   @ApiOperation({ summary: 'One Homework by id.' })
-  @ApiOkResponse({ type: HomeworkResponseDto })
+  @ApiOkResponse({ type: HomeworkDetailResponseDto })
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentTenant() tenant: { id: string; role: string },
     @CurrentUser() user: { sub: string },
   ) {
-    return this.homeworkService.findOne(id, {
+    return this.homeworkService.findDetail(id, {
       role: tenant.role,
       userId: user.sub,
       tenantId: tenant.id,
     });
+  }
+
+  @Patch('homework/:id')
+  @RequirePermissions(Permission.HOMEWORK_ASSIGN)
+  @ApiOperation({
+    summary: "Edit title, description or grading mode. Changes every section's copy.",
+  })
+  @ApiOkResponse({ type: HomeworkResponseDto })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHomeworkDto,
+    @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: { sub: string },
+    @Req() request: Request,
+  ) {
+    return this.homeworkService.update(
+      id,
+      dto,
+      { role: tenant.role, userId: user.sub, tenantId: tenant.id },
+      requestContext(request),
+    );
+  }
+
+  @Delete('homework/:id')
+  @RequirePermissions(Permission.HOMEWORK_ASSIGN)
+  @ApiOperation({ summary: 'Soft-delete a homework for every section.' })
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: { sub: string },
+    @Req() request: Request,
+  ): Promise<{ deleted: true }> {
+    await this.homeworkService.remove(
+      id,
+      { role: tenant.role, userId: user.sub, tenantId: tenant.id },
+      requestContext(request),
+    );
+    return { deleted: true };
   }
 
   @Get('homework/:id/assignments')
@@ -264,11 +308,13 @@ export class HomeworkController {
     @Body() dto: UpdateHomeworkAssignmentDto,
     @CurrentTenant() tenant: { id: string; role: string },
     @CurrentUser() user: { sub: string },
+    @Req() request: Request,
   ) {
-    return this.homeworkService.updateAssignment(id, dto, {
-      role: tenant.role,
-      userId: user.sub,
-      tenantId: tenant.id,
-    });
+    return this.homeworkService.updateAssignment(
+      id,
+      dto,
+      { role: tenant.role, userId: user.sub, tenantId: tenant.id },
+      requestContext(request),
+    );
   }
 }

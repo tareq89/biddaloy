@@ -1,7 +1,15 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Not, Repository, SelectQueryBuilder, IsNull } from 'typeorm';
 import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Brackets, EntityManager, Not, Repository, SelectQueryBuilder, IsNull } from 'typeorm';
+import {
+  AuditAction,
   HomeworkAssignmentStatus,
   isSubmissionChecked,
   HomeworkSubmissionStatus,
@@ -12,6 +20,9 @@ import { HomeworkAccessService } from './homework-access.service';
 import { teacherAssignments, type TeacherAssignmentRow } from '../classes/teacher-scope.service';
 import { HomeworkNoticeService } from './homework-notice.service';
 import { homeworkTargetTaken } from '../../common/filters/known-errors';
+import { assertYearOpen } from '../../common/utils/year-open.guard';
+import { AuditService } from '../audit/audit.service';
+import type { RequestContext } from '../../common/request-context.util';
 import { HomeworkToCheckDto } from './dto/homework-dashboard.dto';
 import { attentionEvents } from '../attention/attention.constants';
 import { emitRecheck } from '../attention/engine/attention-events';
@@ -22,6 +33,8 @@ import {
   HomeworkAssignmentListItemDto,
   QueryHomeworkDto,
   UpdateHomeworkAssignmentDto,
+  UpdateHomeworkDto,
+  HomeworkDetailResponseDto,
 } from './dto/homework.dto';
 
 interface CallerContext {
@@ -29,6 +42,10 @@ interface CallerContext {
   userId: string;
   tenantId: string;
 }
+
+const NOT_EVERY_SECTION =
+  'This homework is shared with sections you do not teach. You can only remove it from your own section.';
+const NO_REQUEST: RequestContext = { ip: null, userAgent: null };
 
 /**
  * [22.3.1] Homework CRUD + assign/reassign. `HomeworkAccessService` is the
@@ -46,7 +63,177 @@ export class HomeworkService {
     private readonly assignmentRepo: Repository<HomeworkAssignment>,
     private readonly access: HomeworkAccessService,
     private readonly notice: HomeworkNoticeService,
+    private readonly audit: AuditService,
   ) {}
+
+  /** First two locks of every write here, in the one order: year, then homework (then
+   * assignment, submission). A homework deleted meanwhile is the usual 404. */
+  private async lockOpenHomework(
+    manager: EntityManager,
+    homework: Homework,
+    tenantId: string,
+    mode: 'pessimistic_read' | 'pessimistic_write',
+  ): Promise<Homework> {
+    const [klass]: { academic_year_id: string }[] = await manager.query(
+      `SELECT academic_year_id FROM classes WHERE id = $1 AND tenant_id = $2`,
+      [homework.class_id, tenantId],
+    );
+    await assertYearOpen(manager, tenantId, klass.academic_year_id);
+    const locked = await manager.findOne(Homework, {
+      where: { id: homework.id, tenant_id: tenantId, deleted_at: IsNull() },
+      lock: { mode },
+    });
+    if (!locked) throw new NotFoundException('Homework not found');
+    return locked;
+  }
+
+  /** Submitted and checked work on one homework, over every assignment whatever its status.
+   * `sectionIds` narrows the count only; the grading lock is about the whole homework. */
+  private async submissionStats(
+    manager: EntityManager,
+    homeworkId: string,
+    tenantId: string,
+    sectionIds: string[] | null,
+  ): Promise<{ submitted_count: number; grading_locked: boolean }> {
+    // The `grading_locked` condition is `isSubmissionChecked` in SQL.
+    const [stats] = await manager.query(
+      `SELECT COUNT(DISTINCT hs.student_id) FILTER (WHERE hs.status <> 'NOT_SUBMITTED'
+                AND ($3::uuid[] IS NULL
+                     OR COALESCE(ha.section_id, st.class_section_id) = ANY($3::uuid[])))::int
+                AS submitted_count,
+              COALESCE(BOOL_OR(hs.status IN ('PARTIAL', 'DONE') OR hs.marks IS NOT NULL), false)
+                AS grading_locked
+         FROM homework_submissions hs
+         JOIN homework_assignments ha ON ha.id = hs.assignment_id AND ha.tenant_id = $1
+         LEFT JOIN students st ON st.id = ha.student_id AND st.tenant_id = $1
+        WHERE hs.tenant_id = $1 AND ha.homework_id = $2`,
+      [tenantId, homeworkId, sectionIds],
+    );
+    return stats;
+  }
+
+  private async assertCanChangeEverywhere(
+    manager: EntityManager,
+    homework: Homework,
+    ctx: CallerContext,
+  ): Promise<void> {
+    if (!(await this.access.canManageEveryTarget(manager, homework, ctx))) {
+      throw new ForbiddenException(NOT_EVERY_SECTION);
+    }
+  }
+
+  /** `GET /homework/:id`: the homework plus what the edit and delete controls need. */
+  async findDetail(id: string, ctx: CallerContext): Promise<HomeworkDetailResponseDto> {
+    const rows = this.access.canManageTenantWide(ctx.role)
+      ? undefined
+      : await this.teacherScopeRows(ctx);
+    const homework = await this.findOne(id, ctx, rows);
+    const manager = this.homeworkRepo.manager;
+    const canEditAll = await this.access.canManageEveryTarget(manager, homework, ctx);
+    // Rule 2: without rights everywhere, only the caller's own sections are counted.
+    const own = canEditAll
+      ? null
+      : (rows ?? [])
+          .filter((r) => r.subject_id === null || r.subject_id === homework.subject_id)
+          .map((r) => r.section_id);
+    const stats = await this.submissionStats(manager, homework.id, ctx.tenantId, own);
+    return { ...homework, can_edit_all: canEditAll, ...stats };
+  }
+
+  async update(
+    id: string,
+    dto: UpdateHomeworkDto,
+    ctx: CallerContext,
+    context: RequestContext = NO_REQUEST,
+  ): Promise<Homework> {
+    const keys = (['title', 'description', 'grading_mode'] as const).filter(
+      (key) => dto[key] !== undefined,
+    );
+    if (keys.length === 0) throw new BadRequestException('Nothing to change');
+    const found = await this.findOne(id, ctx);
+
+    return this.homeworkRepo.manager.transaction(async (manager) => {
+      const homework = await this.lockOpenHomework(
+        manager,
+        found,
+        ctx.tenantId,
+        'pessimistic_write',
+      );
+      await this.assertCanChangeEverywhere(manager, homework, ctx);
+      const changed = keys.filter((key) => dto[key] !== homework[key]);
+      if (changed.length === 0) return homework;
+      if (
+        changed.includes('grading_mode') &&
+        (await this.submissionStats(manager, homework.id, ctx.tenantId, null)).grading_locked
+      ) {
+        throw new ConflictException(
+          'The grading mode cannot be changed after homework has been checked',
+        );
+      }
+      const patch = Object.fromEntries(changed.map((key) => [key, dto[key]]));
+      await manager.update(Homework, { id: homework.id, tenant_id: ctx.tenantId }, patch);
+      await this.audit.record(
+        {
+          action: AuditAction.UPDATE,
+          entity_type: 'Homework',
+          entity_id: homework.id,
+          tenant_id: ctx.tenantId,
+          performed_by_user_id: ctx.userId,
+          ip_address: context.ip,
+          user_agent: context.userAgent,
+          old_values: Object.fromEntries(changed.map((key) => [key, homework[key]])),
+          new_values: patch,
+        },
+        manager,
+      );
+      return Object.assign(homework, patch);
+    });
+  }
+
+  /** Soft delete: submissions and files stay (readers already filter `deleted_at`). */
+  async remove(
+    id: string,
+    ctx: CallerContext,
+    context: RequestContext = NO_REQUEST,
+  ): Promise<void> {
+    const found = await this.findOne(id, ctx);
+
+    await this.homeworkRepo.manager.transaction(async (manager) => {
+      const homework = await this.lockOpenHomework(
+        manager,
+        found,
+        ctx.tenantId,
+        'pessimistic_write',
+      );
+      await this.assertCanChangeEverywhere(manager, homework, ctx);
+      await manager.update(
+        Homework,
+        { id: homework.id, tenant_id: ctx.tenantId },
+        { deleted_at: new Date() },
+      );
+      await this.audit.record(
+        {
+          action: AuditAction.DELETE,
+          entity_type: 'Homework',
+          entity_id: homework.id,
+          tenant_id: ctx.tenantId,
+          performed_by_user_id: ctx.userId,
+          ip_address: context.ip,
+          user_agent: context.userAgent,
+          old_values: {
+            title: homework.title,
+            description: homework.description,
+            grading_mode: homework.grading_mode,
+          },
+          new_values: null,
+        },
+        manager,
+      );
+    });
+    for (const ruleKey of ['homework.not_submitted', 'homework.to_grade'] as const) {
+      emitRecheck(attentionEvents, { tenantId: ctx.tenantId, ruleKey, actorUserId: ctx.userId });
+    }
+  }
 
   /** Shared by assign/reassign/updateAssignment — the section-or-student
    * access check, dispatched on whichever target the row actually has. */
@@ -82,8 +269,9 @@ export class HomeworkService {
     target: { section_id?: string | null; student_id?: string | null },
     tenantId: string,
     exceptId?: string,
+    repo: Repository<HomeworkAssignment> = this.assignmentRepo,
   ): Promise<void> {
-    const live = await this.assignmentRepo.exists({
+    const live = await repo.exists({
       where: {
         tenant_id: tenantId,
         homework_id: homeworkId,
@@ -484,18 +672,23 @@ export class HomeworkService {
     const homework = await this.findOne(homeworkId, ctx);
 
     await this.assertValidNewTarget(dto, homework, ctx);
-    await this.assertNoLiveRow(homework.id, dto, ctx.tenantId);
-
-    const assignment = this.assignmentRepo.create({
-      homework_id: homework.id,
-      section_id: dto.section_id ?? null,
-      student_id: dto.student_id ?? null,
-      assigned_date: dto.assigned_date,
-      due_date: dto.due_date,
-      status: HomeworkAssignmentStatus.ACTIVE,
-      tenant_id: ctx.tenantId,
+    // Share lock: a delete running now either waits for this insert or makes it a 404.
+    const saved = await this.assignmentRepo.manager.transaction(async (manager) => {
+      await this.lockOpenHomework(manager, homework, ctx.tenantId, 'pessimistic_read');
+      const repo = manager.getRepository(HomeworkAssignment);
+      await this.assertNoLiveRow(homework.id, dto, ctx.tenantId, undefined, repo);
+      return repo.save(
+        repo.create({
+          homework_id: homework.id,
+          section_id: dto.section_id ?? null,
+          student_id: dto.student_id ?? null,
+          assigned_date: dto.assigned_date,
+          due_date: dto.due_date,
+          status: HomeworkAssignmentStatus.ACTIVE,
+          tenant_id: ctx.tenantId,
+        }),
+      );
     });
-    const saved = await this.assignmentRepo.save(assignment);
 
     await this.tryNotice(saved.id, () => this.notice.notifyAssignment(saved, homework));
 
@@ -560,6 +753,12 @@ export class HomeworkService {
     // deactivate) for the same assignmentId must not both pass the earlier status
     // checks — whichever loses the race gets 0 affected rows here and aborts instead.
     const created = await this.assignmentRepo.manager.transaction(async (manager) => {
+      // Homework before assignment (the one lock order); a delete running now is a miss.
+      await this.lockOpenHomework(manager, homework, ctx.tenantId, 'pessimistic_read').catch(
+        (e: unknown) => {
+          throw e instanceof NotFoundException ? miss() : e;
+        },
+      );
       const repo = manager.getRepository(HomeworkAssignment);
       const result = await repo.update(
         { id: old.id, tenant_id: ctx.tenantId, status: HomeworkAssignmentStatus.ACTIVE },
@@ -604,6 +803,7 @@ export class HomeworkService {
     assignmentId: string,
     dto: UpdateHomeworkAssignmentDto,
     ctx: CallerContext,
+    context: RequestContext = NO_REQUEST,
   ): Promise<HomeworkAssignment> {
     if (dto.status === undefined && dto.due_date === undefined) {
       throw new BadRequestException('Nothing to change');
@@ -627,27 +827,67 @@ export class HomeworkService {
     if (dto.due_date !== undefined && dto.due_date < assignment.assigned_date) {
       throw new BadRequestException('due_date must be on or after assigned_date');
     }
-    // Reactivating must not leave two live rows for one target.
-    if (
-      dto.status === HomeworkAssignmentStatus.ACTIVE &&
-      assignment.status !== HomeworkAssignmentStatus.ACTIVE
-    ) {
-      await this.assertNoLiveRow(assignment.homework_id, assignment, ctx.tenantId, assignment.id);
-    }
     const patch: Pick<Partial<HomeworkAssignment>, 'due_date' | 'status'> = {
       ...(dto.due_date !== undefined ? { due_date: dto.due_date } : {}),
       ...(dto.status !== undefined ? { status: dto.status } : {}),
     };
-    // Conditional on the status read above: a reassign, or a second PATCH (two tabs, a double
-    // click), that got there first wins and this one changes nothing and tells no one
-    // (0 rows = lost race).
-    const result = await this.assignmentRepo.update(
-      { id: assignment.id, tenant_id: ctx.tenantId, status: assignment.status },
-      patch,
-    );
-    if (!result.affected) {
-      throw new BadRequestException('This assignment has changed. Reload and try again.');
-    }
+    const before = await this.assignmentRepo.manager.transaction(async (manager) => {
+      await this.lockOpenHomework(manager, homework, ctx.tenantId, 'pessimistic_read').catch(
+        (e: unknown) => {
+          throw e instanceof NotFoundException ? miss() : e;
+        },
+      );
+      const repo = manager.getRepository(HomeworkAssignment);
+      // Locked re-read: the audit old values and the notice compare against what is really there.
+      const current = await repo.findOne({
+        where: { id: assignment.id, tenant_id: ctx.tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!current) throw miss();
+      // Reactivating must not leave two live rows for one target.
+      if (
+        dto.status === HomeworkAssignmentStatus.ACTIVE &&
+        assignment.status !== HomeworkAssignmentStatus.ACTIVE
+      ) {
+        await this.assertNoLiveRow(
+          assignment.homework_id,
+          assignment,
+          ctx.tenantId,
+          assignment.id,
+          repo,
+        );
+      }
+      // Conditional on the status read above: a reassign, or a second PATCH (two tabs, a double
+      // click), that got there first wins and this one changes nothing and tells no one
+      // (0 rows = lost race).
+      const result = await repo.update(
+        { id: assignment.id, tenant_id: ctx.tenantId, status: assignment.status },
+        patch,
+      );
+      if (!result.affected) {
+        throw new BadRequestException('This assignment has changed. Reload and try again.');
+      }
+      const changed = (['status', 'due_date'] as const).filter(
+        (key) => patch[key] !== undefined && patch[key] !== current[key],
+      );
+      if (changed.length) {
+        await this.audit.record(
+          {
+            action: AuditAction.UPDATE,
+            entity_type: 'HomeworkAssignment',
+            entity_id: assignment.id,
+            tenant_id: ctx.tenantId,
+            performed_by_user_id: ctx.userId,
+            ip_address: context.ip,
+            user_agent: context.userAgent,
+            old_values: Object.fromEntries(changed.map((key) => [key, current[key]])),
+            new_values: Object.fromEntries(changed.map((key) => [key, patch[key]])),
+          },
+          manager,
+        );
+      }
+      return current;
+    });
     // The not-submitted alert keys on status + due_date: a deactivate or date move clears it now.
     emitRecheck(attentionEvents, {
       tenantId: ctx.tenantId,
@@ -658,14 +898,14 @@ export class HomeworkService {
     // reactivating puts it back (they were told it no longer needed submitting), with its due
     // date; a moved due date on a live row is news. A repeated PATCH that changes nothing sends
     // nothing, and one change sends one notice.
-    const updated = Object.assign({}, assignment, patch);
+    const updated = Object.assign({}, before, patch);
     const deactivated =
       updated.status === HomeworkAssignmentStatus.DEACTIVATED &&
-      assignment.status !== HomeworkAssignmentStatus.DEACTIVATED;
+      before.status !== HomeworkAssignmentStatus.DEACTIVATED;
     const reactivated =
       updated.status === HomeworkAssignmentStatus.ACTIVE &&
-      assignment.status === HomeworkAssignmentStatus.DEACTIVATED;
-    const dueMoved = updated.due_date.slice(0, 10) !== assignment.due_date.slice(0, 10);
+      before.status === HomeworkAssignmentStatus.DEACTIVATED;
+    const dueMoved = updated.due_date.slice(0, 10) !== before.due_date.slice(0, 10);
     const kind = deactivated
       ? 'WITHDRAWN'
       : reactivated
@@ -676,6 +916,6 @@ export class HomeworkService {
     if (kind) {
       await this.tryNotice(assignment.id, () => this.notice.notifyChange(updated, homework, kind));
     }
-    return Object.assign(assignment, patch);
+    return Object.assign(before, patch);
   }
 }

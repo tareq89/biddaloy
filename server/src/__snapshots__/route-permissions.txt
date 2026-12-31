@@ -29,6 +29,7 @@ DELETE /fees/schedules/:id/exclusions/:studentId | RecurringSchedulesController 
 DELETE /final-results/:id | FinalResultsController | perm: RESULT_PROCESS
 DELETE /grading/scales/:id | GradingController | perm: GRADING_SCALE_MANAGE
 DELETE /guardians/:id | StudentController | perm: GUARDIAN_DELETE
+DELETE /homework/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 DELETE /invoices/:id/share/:tokenId | InvoicesController | perm: INVOICE_SEND
 DELETE /me/push/subscriptions | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
 DELETE /me/push/subscriptions/:id | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
@@ -573,6 +574,7 @@ PATCH /guardians/mine | StudentController | identity | roles: PARENT
 PATCH /homework-assignments/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 PATCH /homework-assignments/:id/submissions | HomeworkSubmissionController | perm: HOMEWORK_GRADE
 PATCH /homework-submissions/:id | HomeworkSubmissionController | perm: HOMEWORK_GRADE
+PATCH /homework/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 PATCH /notices/:id | NoticesController | perm: NOTICE_POST
 PATCH /notices/:id/sms/recipients | NoticeSmsController | perm: NOTICE_SMS_APPROVE
 PATCH /onboarding | OnboardingController | identity | roles: ADMIN,SUPER_ADMIN

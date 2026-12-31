@@ -46,9 +46,6 @@ const PENDING_EPIC_100_ENTRIES = new Set([
   'SmsStockEntry',
 ]);
 
-// first written by #4463 — delete this set then
-const PENDING_EPIC_103_ENTRIES = new Set(['Homework', 'HomeworkAssignment']);
-
 function collectServerSourceFiles(dir: string): string[] {
   const files: string[] = [];
   for (const name of readdirSync(dir)) {
@@ -96,8 +93,7 @@ describe('audit entity-type catalog contract', () => {
         !PENDING_EPIC_67_ENTRIES.has(type) &&
         !PENDING_EPIC_68_ENTRIES.has(type) &&
         !PENDING_EPIC_99_ENTRIES.has(type) &&
-        !PENDING_EPIC_100_ENTRIES.has(type) &&
-        !PENDING_EPIC_103_ENTRIES.has(type),
+        !PENDING_EPIC_100_ENTRIES.has(type),
     );
     expect(deadEntries).toEqual([]);
   });
