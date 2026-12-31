@@ -6,7 +6,7 @@
 import { apiClient } from '@biddaloy/ui/api';
 import type { components } from '@biddaloy/ui/api';
 import { shouldRetryQuery } from '@biddaloy/ui/hooks';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type FamilyHomeworkList = components['schemas']['FamilyHomeworkListDto'];
 
@@ -22,4 +22,23 @@ export function familyHomeworkQueryOptions(studentId: string | undefined) {
 
 export function useFamilyHomework(studentId: string | undefined) {
   return useQuery(familyHomeworkQueryOptions(studentId));
+}
+
+/** `POST /homework-assignments/:id/submissions`: replaces whatever was sent before (D1). */
+export function useSendHomework(studentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async ({ assignmentId, files }: { assignmentId: string; files: File[] }) => {
+      const form = new FormData();
+      form.append('student_id', studentId);
+      for (const file of files) form.append('files', file);
+      await apiClient.post(`/homework-assignments/${assignmentId}/submissions`, form);
+    },
+    // Also on error: a 409 means the card is out of date.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: familyHomeworkQueryOptions(studentId).queryKey,
+      }),
+  });
 }

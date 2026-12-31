@@ -524,7 +524,20 @@
     "colDue": "Due",
     "emptyTitle": "No homework due",
     "emptyBody": "Homework the teachers give will show up here.",
-    "error": "Homework could not load."
+    "error": "Homework could not load.",
+    "notSent": "Not sent",
+    "sendPhoto": "Send photo",
+    "changePhoto": "Change photo",
+    "photoNumber": "Photo {{n}}",
+    "pdfNumber": "PDF {{n}}",
+    "sent": "{{list}} sent",
+    "checked": "Teacher checked",
+    "checkedNote": "Once checked, the photo cannot be changed.",
+    "pastDue": "The due date has passed.",
+    "replaceHint": "{{title}}. The new photos replace the earlier ones.",
+    "send": "Send",
+    "sentToast": "Sent.",
+    "sendFailed": "Could not send. Try again."
   },
   "helpLabels": {
     "pickDay": "Pick a day",

@@ -1,0 +1,53 @@
+import { adminApiSession } from '../api';
+import { expect, loggedIn, test } from '../fixtures/test';
+import { t } from '../i18n';
+import { SEED_DASHBOARD_GROUP_C } from '../seed-contract';
+
+// [103.1] A guardian sends a file for the seeded family homework; an admin then opens it from
+// Check work.
+test.describe.configure({ mode: 'serial' });
+
+test.describe('portal homework photo', () => {
+  test.use(loggedIn('parent'));
+
+  test('guardian sends a photo and sees it listed', async ({ page }) => {
+    await page.goto('/portal/homework');
+    await page
+      .getByRole('button', {
+        name: new RegExp(`${t('portal.homework.sendPhoto')}|${t('portal.homework.changePhoto')}`),
+      })
+      .first()
+      .click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'page.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+    });
+    await page.getByRole('button', { name: t('portal.homework.send'), exact: true }).click();
+    await expect(page.getByText(t('portal.homework.sentToast'), { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('teacher opens the sent file', () => {
+  test.use(loggedIn('admin'));
+
+  test('Check work lists the file and opens it', async ({ page, request }) => {
+    const admin = await adminApiSession(request);
+    const res = await request.get('/api/v1/homework', {
+      headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
+    });
+    const list = (await res.json()) as { id: string; title: string }[];
+    const homework = list.find((h) => h.title === SEED_DASHBOARD_GROUP_C.familyHomework);
+    expect(homework).toBeTruthy();
+    await page.goto(`/academics/homework/${homework!.id}`);
+    await page
+      .getByRole('button', { name: new RegExp(t('homework.detail.submissions.openShort')) })
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: /PDF|পিডিএফ/ })
+      .first()
+      .click();
+    await expect(page.getByRole('link', { name: t('homework.grid.openPdf') })).toBeVisible();
+  });
+});

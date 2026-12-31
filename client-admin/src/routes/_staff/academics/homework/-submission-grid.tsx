@@ -10,13 +10,19 @@ import { HomeworkGradingMode, HomeworkSubmissionStatus } from '@biddaloy/shared'
 import {
   Button,
   Checkbox,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   Input,
   RadioGroup,
   RadioGroupItem,
   StatusBadge,
 } from '@biddaloy/ui/components';
+import { useHomeworkSubmissionFile } from '@biddaloy/ui/hooks';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatNumber } from '@biddaloy/ui/utils';
+import { FileTextIcon, ImageIcon } from 'lucide-react';
 import * as React from 'react';
 
 /** Mirrors server `HOMEWORK_MARKS_MAX` (dto/homework-submission.dto.ts). */
@@ -42,6 +48,9 @@ export interface SubmissionRow {
   roll_number?: number;
   status: HomeworkSubmissionStatus;
   marks: number | null;
+  submissionId?: string | null;
+  /** Stored file names, in file-route order. Omit to hide the files line. */
+  fileNames?: string[];
 }
 
 export interface SubmissionUpdate {
@@ -89,6 +98,7 @@ export function SubmissionGrid({
 }: SubmissionGridProps) {
   const { t } = useTranslation('homework');
   const regionConfig = useRegionConfig();
+  const [viewing, setViewing] = React.useState<ViewedFile | null>(null);
   const savingRef = React.useRef(false);
   const [draft, setDraft] = React.useState<Draft>(() => draftFromRows(rows));
   const [saving, setSaving] = React.useState(false);
@@ -196,7 +206,42 @@ export function SubmissionGrid({
                 <span className="w-10 shrink-0 text-sm text-muted-foreground">
                   {row.roll_number ?? ''}
                 </span>
-                <span className="flex-1 font-medium">{row.student_name}</span>
+                <span className="flex flex-1 flex-col">
+                  <span className="font-medium">{row.student_name}</span>
+                  {row.fileNames?.length === 0 && (
+                    <span className="text-caption text-text-secondary">{t('grid.noFiles')}</span>
+                  )}
+                </span>
+                {row.submissionId &&
+                  row.fileNames?.map((fileName, index) => {
+                    const isPdf = /\.pdf$/i.test(fileName);
+                    const label = t(isPdf ? 'grid.pdfNumber' : 'grid.photoNumber', {
+                      n: formatNumber(index + 1, regionConfig),
+                    });
+                    return (
+                      <Button
+                        key={index}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={t('grid.openFile', { file: label, name: row.student_name })}
+                        onClick={() =>
+                          setViewing({
+                            submissionId: row.submissionId as string,
+                            index,
+                            title: `${row.student_name} · ${label}`,
+                          })
+                        }
+                      >
+                        {isPdf ? (
+                          <FileTextIcon aria-hidden="true" />
+                        ) : (
+                          <ImageIcon aria-hidden="true" />
+                        )}
+                        {label}
+                      </Button>
+                    );
+                  })}
                 <StatusBadge
                   tone={STATUS_TONE[row.status]}
                   label={t(`grid.status.${row.status}`)}
@@ -296,6 +341,43 @@ export function SubmissionGrid({
           {t('grid.save')}
         </Button>
       </div>
+      {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
     </div>
+  );
+}
+
+interface ViewedFile {
+  submissionId: string;
+  index: number;
+  title: string;
+}
+
+/** Fetched through the API client: a plain link would not carry the sign-in token. */
+function FileViewer({ file, onClose }: { file: ViewedFile; onClose: () => void }) {
+  const { t } = useTranslation('homework');
+  const { t: tCommon } = useTranslation('common');
+  const { status, url, type } = useHomeworkSubmissionFile(file.submissionId, file.index);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent size="lg" closeLabel={tCommon('actions.close')}>
+        <DialogHeader>
+          <DialogTitle>{file.title}</DialogTitle>
+        </DialogHeader>
+        {status === 'loading' && <p aria-live="polite">{t('grid.fileLoading')}</p>}
+        {status === 'error' && (
+          <p role="alert" className="text-destructive">
+            {t('grid.fileError')}
+          </p>
+        )}
+        {status === 'ready' &&
+          (type === 'application/pdf' ? (
+            <a href={url} target="_blank" rel="noreferrer" className="text-primary underline">
+              {t('grid.openPdf')}
+            </a>
+          ) : (
+            <img src={url} alt={file.title} className="max-h-[70vh] w-full object-contain" />
+          ))}
+      </DialogContent>
+    </Dialog>
   );
 }

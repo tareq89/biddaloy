@@ -130,6 +130,8 @@ function HomeworkDetailPage() {
         roll_number: r.roll_number,
         status: r.status,
         marks: r.marks,
+        submissionId: r.submission_id,
+        fileNames: r.file_names,
       })),
     [submissionsQuery.data],
   );

@@ -160,7 +160,14 @@
       "PARTIAL": "Partial",
       "DONE": "Done"
     },
-    "marksInvalid": "Marks must be a whole number from 0 to {{max}}."
+    "marksInvalid": "Marks must be a whole number from 0 to {{max}}.",
+    "noFiles": "No photo sent (check the notebook)",
+    "photoNumber": "Photo {{n}}",
+    "pdfNumber": "PDF {{n}}",
+    "openFile": "Open {{file}} from {{name}}",
+    "openPdf": "Open PDF",
+    "fileLoading": "Loading…",
+    "fileError": "Could not open this file."
   },
   "import": {
     "title": "Import homework",

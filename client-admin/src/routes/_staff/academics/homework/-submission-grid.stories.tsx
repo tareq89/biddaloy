@@ -56,3 +56,14 @@ export const MarksError: Story = {
     await expect(await canvas.findByRole('alert')).toBeTruthy();
   },
 };
+
+/** Sent files per student, and the line for a student who sent nothing. */
+export const WithFiles: Story = {
+  args: {
+    gradingMode: HomeworkGradingMode.TICK,
+    rows: [
+      { ...rows[1]!, submissionId: 'sub-2', fileNames: ['page-1.jpg', 'page-2.pdf'] },
+      { ...rows[0]!, submissionId: null, fileNames: [] },
+    ],
+  },
+};
