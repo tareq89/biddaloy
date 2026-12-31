@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../../app.module';
 import { configureApiVersioning } from '@test/helpers/e2e-app.helper';
 import { buildValidationPipeOptions } from '../../validation-pipe';
+import { AllExceptionsFilter } from '../../common/filters/http-exception.filter';
 import { UserRole } from '@biddaloy/shared';
 import {
   SEED_TENANT_ID,
@@ -42,6 +43,7 @@ describe('Subjects E2E', () => {
     app = moduleFixture.createNestApplication();
     configureApiVersioning(app);
     app.useGlobalPipes(new ValidationPipe(buildValidationPipeOptions()));
+    app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
     await app.listen(0);
 
@@ -404,6 +406,136 @@ describe('Subjects E2E', () => {
         .set('X-Tenant-ID', TENANT_ID)
         .send({ subject_id: otherSubjectRes.body.id, academic_year_id: SEED_ACADEMIC_YEAR_ID })
         .expect(404);
+    });
+  });
+
+  describe('POST /subjects/import', () => {
+    function validate(csv: string, headers: Record<string, string> = {}, name = 'subjects.csv') {
+      return supertest(app.getHttpServer())
+        .post('/api/v1/subjects/import/validate')
+        .set({ Authorization: `Bearer ${adminToken}`, 'X-Tenant-ID': TENANT_ID, ...headers })
+        .attach('file', Buffer.from(csv, 'utf8'), name);
+    }
+    function commit(stagingId: string, headers: Record<string, string> = {}) {
+      return supertest(app.getHttpServer())
+        .post('/api/v1/subjects/import/commit')
+        .set({ Authorization: `Bearer ${adminToken}`, 'X-Tenant-ID': TENANT_ID, ...headers })
+        .send({ staging_id: stagingId });
+    }
+    function addSubject(code: string, tenantId = TENANT_ID) {
+      return supertest(app.getHttpServer())
+        .post('/api/v1/subjects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', tenantId)
+        .send({ name_en: 'Existing', code })
+        .expect(201);
+    }
+    const saved = (tenantId = TENANT_ID): Promise<Record<string, unknown>[]> =>
+      dataSource.query(
+        `SELECT name_en, name_bn, code, is_active FROM subjects
+         WHERE tenant_id = $1 AND deleted_at IS NULL ORDER BY code`,
+        [tenantId],
+      );
+
+    it('checks without writing, then saves every row once', async () => {
+      // BOM first, as Excel's "CSV UTF-8" writes it; the blank line is skipped.
+      const checked = await validate(
+        '\uFEFFname_en,name_bn,code\nArabic,আরবি,ARA\n,,\nCivics,,CIV\n',
+      ).expect(201);
+      expect(checked.body).toMatchObject({ rows_to_create: 2, hard_error_count: 0, errors: [] });
+      expect(await saved()).toEqual([]);
+
+      const done = await commit(checked.body.staging_id).expect(201);
+      expect(done.body).toEqual({ success_count: 2 });
+      expect(await saved()).toEqual([
+        { name_en: 'Arabic', name_bn: 'আরবি', code: 'ARA', is_active: true },
+        { name_en: 'Civics', name_bn: null, code: 'CIV', is_active: true },
+      ]);
+      await commit(checked.body.staging_id).expect(404);
+    });
+
+    it('reports each problem row and refuses to save the file', async () => {
+      await addSubject('TAKEN');
+      // Another school's code is free here.
+      await addSubject('OTHER', OTHER_TENANT_ID);
+      const checked = await validate(
+        [
+          'name_en,code',
+          'Fine,OTHER',
+          'Again,OTHER',
+          'Clash,TAKEN',
+          ',NONAME',
+          `Long,${'X'.repeat(21)}`,
+        ].join('\n'),
+      ).expect(201);
+      expect(
+        checked.body.errors.map((e: { row: number; column: string; code: string }) => [
+          e.row,
+          e.column,
+          e.code,
+        ]),
+      ).toEqual([
+        [3, 'code', 'SUBJECT_CODE_REPEATED'],
+        [4, 'code', 'SUBJECT_CODE_TAKEN'],
+        [5, 'name_en', 'MISSING_FIELD'],
+        [6, 'code', 'TOO_LONG'],
+      ]);
+      await commit(checked.body.staging_id).expect(409);
+      expect(await saved()).toHaveLength(1);
+    });
+
+    it('saves nothing when a code is taken between the check and the save', async () => {
+      const checked = await validate('name_en,code\nArabic,ARA\nCivics,CIV').expect(201);
+      await addSubject('CIV');
+      await commit(checked.body.staging_id).expect(409);
+      expect((await saved()).map((s) => s.code)).toEqual(['CIV']);
+    });
+
+    it('takes the code of a deleted subject again', async () => {
+      const old = await addSubject('ARA');
+      await supertest(app.getHttpServer())
+        .delete(`/api/v1/subjects/${old.body.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .expect(200);
+      const checked = await validate('name_en,code\nArabic,ARA').expect(201);
+      expect(checked.body.hard_error_count).toBe(0);
+      await commit(checked.body.staging_id).expect(201);
+    });
+
+    it('refuses a file without the code column, and a wrong file type', async () => {
+      await validate('name_en\nArabic').expect(400);
+      await validate('name_en,code\nArabic,ARA', {}, 'subjects.txt').expect(400);
+    });
+
+    it('refuses a file with more than 500 subjects', async () => {
+      const rows = Array.from({ length: 501 }, (_, i) => `Subject ${i},S${i}`);
+      await validate(['name_en,code', ...rows].join('\n')).expect(400);
+    });
+
+    it('needs a school the caller belongs to, and CLASS_MANAGE', async () => {
+      const csv = 'name_en,code\nArabic,ARA';
+      const { staging_id } = (await validate(csv).expect(201)).body as { staging_id: string };
+      const noSchool = { 'X-Tenant-ID': '00000000-0000-4000-8000-000000000098' };
+      await validate(csv, noSchool).expect(401);
+      await commit(staging_id, noSchool).expect(401);
+      // A file checked in one school cannot be saved into another.
+      await commit(staging_id, { 'X-Tenant-ID': OTHER_TENANT_ID }).expect(404);
+
+      for (const path of ['validate', 'commit']) {
+        await supertest(app.getHttpServer())
+          .post(`/api/v1/subjects/import/${path}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(401);
+      }
+
+      const asTeacher = {
+        Authorization: `Bearer ${await teacherToken()}`,
+        'X-Role': UserRole.TEACHER,
+      };
+      await validate(csv, asTeacher).expect(403);
+      await commit(staging_id, asTeacher).expect(403);
+      expect(await saved()).toEqual([]);
     });
   });
 });

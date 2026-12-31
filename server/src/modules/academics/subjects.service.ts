@@ -14,7 +14,6 @@ import { SurveyTarget } from '../surveys/entities/survey-target.entity';
 import { SurveyResponse } from '../surveys/entities/survey-response.entity';
 import { Mark } from '../exams/entities/mark.entity';
 import { assertNoLiveDependents } from '../../common/utils/live-dependents';
-import { TeacherClassSection } from './entities/teacher-class-section.entity';
 import { ClassSubject } from './entities/class-subject.entity';
 import { Class } from './entities/class.entity';
 import { AcademicYear } from './entities/academic-year.entity';
@@ -88,7 +87,7 @@ export class SubjectService {
 
     const entity = this.repo.create({
       name_en: dto.name_en,
-      name_bn: dto.name_bn ?? null,
+      name_bn: dto.name_bn || null,
       code: dto.code,
       is_active: dto.is_active ?? true,
       tenant_id: tenantId,
@@ -138,7 +137,11 @@ export class SubjectService {
       }
     }
 
-    await this.repo.update({ id, tenant_id: tenantId }, dto);
+    await this.repo.update(
+      { id, tenant_id: tenantId },
+      // An empty Bangla name means "none": readers fall back to English on null.
+      dto.name_bn === undefined ? dto : { ...dto, name_bn: dto.name_bn || null },
+    );
     return this.findOne(id, tenantId);
   }
 
@@ -151,9 +154,9 @@ export class SubjectService {
     this.assertNotProgramSubject(await this.findOne(id, tenantId));
     await this.repo.manager.transaction(async (manager) => {
       // Lock the subject row first — without this, a concurrent
-      // attachToClass() could read the subject as active between this
-      // transaction's two soft deletes and insert a ClassSubject pointing
-      // at a subject we're in the middle of removing. Locking here
+      // attachToClass() could read the subject as active after the link
+      // check below and insert a ClassSubject pointing at a subject
+      // we're in the middle of removing. Locking here
       // serializes with attachToClass()'s own lock on the same row.
       const locked = await manager
         .createQueryBuilder(Subject, 'subject')
@@ -175,17 +178,13 @@ export class SubjectService {
           details: { code: 'SUBJECT_IN_USE', exam_components_count, marks_count },
         });
       }
-      // [2678] Attendance, schedules, homework etc. that point at the subject block the delete.
-      // Teacher assignments are config: removed with it.
+      // [2678] Anything that points at the subject blocks the delete: attendance, schedules and
+      // homework, but also the classes that offer it and the teachers assigned to it. Only a
+      // subject nothing is linked to can go, so no closed-year offering is ever touched (#4045).
       await assertNoLiveDependents(manager, Subject, id, {
         code: 'SUBJECT_IN_USE',
         message: 'This subject is still used by other records. Remove or reassign them first.',
-        exclude: [
-          'ExamComponent.subject',
-          'Mark.subject',
-          'ClassSubject.subject',
-          'TeacherClassSection.subject',
-        ],
+        exclude: ['ExamComponent.subject', 'Mark.subject'],
       });
       // [2702] survey_targets / survey_responses carry a real FK to subjects with no
       // relation decorator, so assertNoLiveDependents cannot see them (no deleted_at).
@@ -199,49 +198,6 @@ export class SubjectService {
           details: { code: 'SUBJECT_IN_USE', survey_targets_count, survey_responses_count },
         });
       }
-      // [#4045] A closed year is read-only (Rule 28): its offerings would be soft-deleted by the
-      // cascade below. Refuse instead; the offering stays and so does the subject.
-      // The years of the offerings are share-locked first: a year close needs the row FOR UPDATE,
-      // so it cannot commit between this check and the soft-delete below. Lock order is subject
-      // (FOR UPDATE), then years (FOR SHARE); a close takes only the year, so no deadlock.
-      await manager.query(
-        `SELECT y.id FROM academic_years y
-          WHERE y.tenant_id = $2 AND y.deleted_at IS NULL
-            AND y.id IN (SELECT cs.academic_year_id FROM class_subjects cs
-                          WHERE cs.subject_id = $1 AND cs.tenant_id = $2 AND cs.deleted_at IS NULL)
-          FOR SHARE`,
-        [id, tenantId],
-      );
-      const closedOfferings = await manager
-        .createQueryBuilder(ClassSubject, 'cs')
-        .innerJoin(
-          AcademicYear,
-          'y',
-          'y.id = cs.academic_year_id AND y.tenant_id = cs.tenant_id AND y.closed_at IS NOT NULL AND y.deleted_at IS NULL',
-        )
-        .where('cs.subject_id = :id AND cs.tenant_id = :tenantId', { id, tenantId })
-        .getCount();
-      if (closedOfferings > 0) {
-        throw new ConflictException({
-          message: 'This subject is offered in a closed academic year. It cannot be removed.',
-          details: { code: 'SUBJECT_IN_USE', closed_year_offerings_count: closedOfferings },
-        });
-      }
-      const removedAssignments = await manager.delete(TeacherClassSection, {
-        subject_id: id,
-        tenant_id: tenantId,
-      });
-      const offerings = await manager.find(ClassSubject, {
-        where: { subject_id: id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (offerings.length > 0) {
-        await manager.delete(StudentSubjectChoice, {
-          class_subject_id: In(offerings.map((o) => o.id)),
-          tenant_id: tenantId,
-        });
-      }
-      await manager.softDelete(ClassSubject, { subject_id: id, tenant_id: tenantId });
       await manager.softDelete(Subject, { id, tenant_id: tenantId });
       await this.auditService.record(
         {
@@ -252,11 +208,7 @@ export class SubjectService {
           performed_by_user_id: userId,
           ip_address: context.ip,
           user_agent: context.userAgent,
-          old_values: {
-            name_en: locked.name_en,
-            code: locked.code,
-            teacher_assignments_removed: removedAssignments.affected ?? 0,
-          },
+          old_values: { name_en: locked.name_en, code: locked.code },
           new_values: null,
         },
         manager,

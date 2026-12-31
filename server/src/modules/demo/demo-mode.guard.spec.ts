@@ -46,6 +46,7 @@ describe('DemoModeGuard', () => {
       ['POST', '/api/v1/students/photos/bulk'],
       ['POST', '/api/v1/users/bulk-upload/validate'],
       ['POST', '/api/v1/homework/bulk/commit'],
+      ['POST', '/api/v1/subjects/import/commit'],
       ['POST', '/api/v1/calendar-import/commit'],
       ['POST', '/api/v1/study-plans/import/commit'],
     ])('lets the opened route %s %s through', (method, path) => {

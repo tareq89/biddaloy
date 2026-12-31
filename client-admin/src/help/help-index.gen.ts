@@ -1249,6 +1249,54 @@ export const HELP_INDEX: HelpIndex = {
     anchor: 'task-main',
     knownIssues: 0,
   },
+  'academics.subjects': {
+    title: { bn: 'স্কুলের বিষয় যোগ করা', en: "Adding the school's subjects" },
+    summary: {
+      bn: 'স্কুলে যেসব বিষয় পড়ানো হয় সেগুলো যোগ করুন, নাম বা কোড বদলান, আর অব্যবহৃত বিষয় মুছুন।',
+      en: 'Add the subjects your school teaches, change their name or code, and delete a subject nothing uses.',
+    },
+    path: 'academics/subjects',
+    anchor: '',
+    knownIssues: 0,
+  },
+  'academics.subjects.action.add': {
+    title: { bn: 'স্কুলের বিষয় যোগ করা', en: "Adding the school's subjects" },
+    summary: {
+      bn: 'স্কুলে যেসব বিষয় পড়ানো হয় সেগুলো যোগ করুন, নাম বা কোড বদলান, আর অব্যবহৃত বিষয় মুছুন।',
+      en: 'Add the subjects your school teaches, change their name or code, and delete a subject nothing uses.',
+    },
+    path: 'academics/subjects',
+    anchor: 'task-main',
+    knownIssues: 0,
+  },
+  'academics.subjects.action.import': {
+    title: { bn: 'স্কুলের বিষয় যোগ করা', en: "Adding the school's subjects" },
+    summary: {
+      bn: 'স্কুলে যেসব বিষয় পড়ানো হয় সেগুলো যোগ করুন, নাম বা কোড বদলান, আর অব্যবহৃত বিষয় মুছুন।',
+      en: 'Add the subjects your school teaches, change their name or code, and delete a subject nothing uses.',
+    },
+    path: 'academics/subjects',
+    anchor: 'task-import',
+    knownIssues: 0,
+  },
+  'academics.subjects.action.delete': {
+    title: { bn: 'স্কুলের বিষয় যোগ করা', en: "Adding the school's subjects" },
+    summary: {
+      bn: 'স্কুলে যেসব বিষয় পড়ানো হয় সেগুলো যোগ করুন, নাম বা কোড বদলান, আর অব্যবহৃত বিষয় মুছুন।',
+      en: 'Add the subjects your school teaches, change their name or code, and delete a subject nothing uses.',
+    },
+    path: 'academics/subjects',
+    anchor: 'task-delete',
+    knownIssues: 0,
+  },
+  'academics.subjects.field.code': {
+    title: { bn: 'স্কুলের বিষয় যোগ করা', en: "Adding the school's subjects" },
+    summary: { bn: '', en: '' },
+    path: 'academics/subjects',
+    anchor: 'more',
+    knownIssues: 0,
+    field: { ns: 'subjects', key: 'code' },
+  },
   'academics.routineSetup': {
     title: {
       bn: 'রুটিনের শিফট, পিরিয়ড, কক্ষ ও নিয়ম ঠিক করা',
@@ -5353,6 +5401,8 @@ export const HELP_ROUTES = {
   '/academic-years/$academicYearId/next': 'academics.academicYears',
   '/classes': 'academics.classes',
   '/classes/$classId': 'academics.classes',
+  '/subjects': 'academics.subjects',
+  '/subjects/import': 'academics.subjects',
   '/routines/setup': 'academics.routineSetup',
   '/routines': 'academics.routineBuilder',
   '/routines/$sectionId': 'academics.routineBuilder',

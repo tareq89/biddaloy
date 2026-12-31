@@ -1,0 +1,9 @@
+%% title: From the school's list to a class
+%% desc: The Admin adds a subject to the school's list. A class picks it. Then it is used in teacher duties, the routine, homework and exams.
+flowchart LR
+  S["Subjects<br/>school's list"]:::admin --> K["Class"]:::teacher
+  K --> T["Teacher duties"]
+  K --> R["Routine, homework"]
+  K --> X["Exams"]
+  classDef teacher fill:#e7f5ff,stroke:#1c7ed6,color:#0b3d66
+  classDef admin fill:#fff4e6,stroke:#e8590c,color:#7a2e05

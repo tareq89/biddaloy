@@ -11,11 +11,13 @@ import {
   RoutineState,
   SeatOrderMode,
   SlotRecurrence,
+  TeacherAssignmentType,
 } from '@biddaloy/shared';
 import { AcademicYear } from '../src/modules/academics/entities/academic-year.entity';
 import { Class } from '../src/modules/academics/entities/class.entity';
 import { ClassSection } from '../src/modules/academics/entities/class-section.entity';
 import { Subject } from '../src/modules/academics/entities/subject.entity';
+import { TeacherClassSection } from '../src/modules/academics/entities/teacher-class-section.entity';
 import { Student } from '../src/modules/students/entities/student.entity';
 import { Enrollment } from '../src/modules/students/entities/enrollment.entity';
 import { FeeStructure } from '../src/modules/fees/entities/fee-structure.entity';
@@ -687,6 +689,22 @@ export const GUARDED: Guarded[] = [
   auto('AttendanceSession.section -> ClassSection', 'ClassSection'),
   auto('AttendanceSession.subject -> Subject', 'Subject'),
   auto('ExamSchedule.subject -> Subject', 'Subject'),
+  auto('ClassSubject.subject -> Subject', 'Subject'),
+  {
+    key: 'TeacherClassSection.subject -> Subject',
+    parent: 'Subject',
+    softDeletable: false,
+    async makeChild(ctx, subjectId) {
+      const row = await ctx.ds.getRepository(TeacherClassSection).save({
+        tenant_id: ctx.tenantId,
+        teacher_id: await teacher(ctx),
+        section_id: (await host(ctx)).section.id,
+        subject_id: subjectId,
+        assignment_type: TeacherAssignmentType.SUBJECT_TEACHER,
+      });
+      return { release: hardDelete(ctx, TeacherClassSection, row.id) };
+    },
+  },
   auto('ExamSchedule.room -> Room', 'Room'),
   auto('Exam.class -> Class', 'Class'),
   auto('MarkGrid.section -> ClassSection', 'ClassSection'),
@@ -740,11 +758,6 @@ export const ALLOWED: Allowed[] = [
       "GradingService.remove soft-deletes the scale's bands in the same transaction (grading.service.ts).",
   },
   {
-    key: 'ClassSubject.subject -> Subject',
-    reason:
-      "SubjectService.remove soft-deletes the subject's ClassSubject rows in the same transaction (subjects.service.ts).",
-  },
-  {
     key: 'ClassSubject.class -> Class',
     reason:
       "ClassSubject rows are offering config: ClassService.remove deletes the students' choices and soft-deletes them in the same transaction (drop-class-subjects.ts).",
@@ -758,11 +771,6 @@ export const ALLOWED: Allowed[] = [
     key: 'TeacherClassSection.section -> ClassSection',
     reason:
       'Teacher assignments are config: SectionService.remove deletes them in the same transaction (classes.service.ts).',
-  },
-  {
-    key: 'TeacherClassSection.subject -> Subject',
-    reason:
-      'Teacher assignments are config: SubjectService.remove deletes them in the same transaction (subjects.service.ts).',
   },
   {
     key: 'CoordinatorAssignment.class -> Class',

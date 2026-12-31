@@ -493,7 +493,8 @@ HTTP 409
 
 (`missing` is capped at 50 entries; `total` is the real count.)
 
-Deleting or detaching a subject also deletes its 4th-subject picks.
+Detaching a subject from a class also deletes its 4th-subject picks. A subject that a class
+still offers cannot be deleted (409 `SUBJECT_IN_USE`).
 
 ## 7. Exam templates
 

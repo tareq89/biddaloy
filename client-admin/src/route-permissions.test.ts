@@ -120,6 +120,7 @@ const NAV_PATH_TO_ROUTE_ID: Record<string, string> = {
   '/communications/message-log': '/_staff/communications/message-log/',
   '/academic-years': '/_staff/academic-years/',
   '/classes': '/_staff/classes/',
+  '/subjects': '/_staff/subjects/',
   '/academics/homework': '/_staff/academics/homework/',
   '/academics/syllabus': '/_staff/academics/syllabus/',
   '/exams': '/_staff/exams/',

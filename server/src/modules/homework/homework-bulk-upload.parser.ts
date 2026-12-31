@@ -40,7 +40,7 @@ export interface ParsedRow {
  * locale-dependent, unparseable format. Normalized to `YYYY-MM-DD` here,
  * same for a plain `Date` value and for a formula whose `result` is a
  * `Date`. */
-function cellToString(value: ExcelJS.CellValue): string {
+export function cellToString(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value === 'object') {

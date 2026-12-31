@@ -51,6 +51,7 @@ export class UpdateSubjectDto {
   name_bn?: string;
 
   @IsOptional()
+  @IsNotEmpty()
   @IsString()
   @MaxLength(20)
   @SanitizeText()

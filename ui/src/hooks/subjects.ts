@@ -10,8 +10,10 @@ import * as React from 'react';
 import { apiClient } from '../api/client';
 import type { components } from '../api/schema';
 
+import { withHttpStatusShape } from './bulk-upload';
 import { createEntityKeys, fetchAllPages } from './query-keys';
 import { shouldRetryQuery } from './retry';
+import type { BulkImportError, PreviewResult } from './use-bulk-upload-preview';
 
 export type Subject = components['schemas']['Subject'];
 export type ClassSubject = components['schemas']['ClassSubject'];
@@ -195,6 +197,74 @@ export function useDetachClassSubject(classId: string, academicYearId: string | 
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: classSubjectsKey(classId, academicYearId) });
+    },
+  });
+}
+
+export interface SubjectUploadSummary {
+  rows_to_create: number;
+  /** The first 20 accepted rows. */
+  preview: { row: number; name_en: string; name_bn: string | null; code: string }[];
+}
+
+export interface SubjectUploadResult {
+  success_count: number;
+}
+
+/** `POST /subjects/import/validate`, multipart field `file`. Writes nothing. */
+export function useValidateSubjectUpload() {
+  return useMutation({
+    mutationFn: async ({
+      file,
+      onProgress,
+    }: {
+      file: File;
+      onProgress?: (percent: number) => void;
+    }): Promise<PreviewResult<SubjectUploadSummary>> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const { data } = await apiClient.post<
+          SubjectUploadSummary & {
+            staging_id: string;
+            expires_at: string;
+            errors: BulkImportError[];
+            hard_error_count: number;
+          }
+        >('/subjects/import/validate', formData, {
+          onUploadProgress: (event) => {
+            if (onProgress && event.total) {
+              onProgress(Math.round((event.loaded / event.total) * 100));
+            }
+          },
+        });
+        const { rows_to_create, preview, ...rest } = data;
+        return { ...rest, summary: { rows_to_create, preview } };
+      } catch (error) {
+        throw withHttpStatusShape(error);
+      }
+    },
+    retry: false,
+  });
+}
+
+/** `POST /subjects/import/commit`: saves the checked file, all rows or none. */
+export function useCommitSubjectUpload() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (stagingId: string) => {
+      try {
+        const res = await apiClient.post<SubjectUploadResult>('/subjects/import/commit', {
+          staging_id: stagingId,
+        });
+        return res.data;
+      } catch (error) {
+        throw withHttpStatusShape(error);
+      }
+    },
+    retry: false,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: subjectKeys.lists() });
     },
   });
 }

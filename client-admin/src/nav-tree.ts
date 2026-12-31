@@ -179,6 +179,13 @@ export const STAFF_NAV_ITEMS = {
     permission: Permission.CLASS_MANAGE,
     label: { entity: 'class' },
   },
+  'academics.subjects': {
+    id: 'academics.subjects',
+    to: '/subjects',
+    permission: Permission.CLASS_MANAGE,
+    label: { key: 'subjects' },
+    synonyms: ['subject list', 'course'],
+  },
   'academics.homework': {
     id: 'academics.homework',
     module: ModuleKey.homework,
@@ -648,6 +655,7 @@ export const STAFF_NAV_GROUPS: readonly StaffNavGroupDef[] = [
     items: [
       STAFF_NAV_ITEMS['academics.academicYears'],
       STAFF_NAV_ITEMS['academics.classes'],
+      STAFF_NAV_ITEMS['academics.subjects'],
       STAFF_NAV_ITEMS['academics.routineSetup'],
       STAFF_NAV_ITEMS['academics.routineBuilder'],
       STAFF_NAV_ITEMS['academics.routineReview'],

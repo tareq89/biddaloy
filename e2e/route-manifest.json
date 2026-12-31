@@ -235,6 +235,16 @@
       "archetype": "wizard"
     },
     {
+      "path": "/subjects",
+      "role": "admin",
+      "archetype": "list"
+    },
+    {
+      "path": "/subjects/import",
+      "role": "admin",
+      "archetype": "bespoke"
+    },
+    {
       "path": "/classes",
       "role": "admin",
       "archetype": "list"

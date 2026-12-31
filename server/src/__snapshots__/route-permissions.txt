@@ -947,6 +947,8 @@ POST /study-plans/:id/copy-to-section | StudyPlansController | perm: SYLLABUS_MA
 POST /study-plans/import/commit | StudyPlansController | perm: SYLLABUS_READ
 POST /study-plans/import/validate | StudyPlansController | perm: SYLLABUS_READ
 POST /subjects | SubjectController | perm: CLASS_MANAGE
+POST /subjects/import/commit | SubjectImportController | perm: CLASS_MANAGE
+POST /subjects/import/validate | SubjectImportController | perm: CLASS_MANAGE
 POST /support-access/confirm | SupportAccessSettingsController | perm: SETTINGS_MANAGE
 POST /support-access/requests/:id/approve | SupportRequestsController | perm: SETTINGS_MANAGE
 POST /support-access/requests/:id/deny | SupportRequestsController | perm: SETTINGS_MANAGE

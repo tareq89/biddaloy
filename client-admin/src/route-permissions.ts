@@ -120,6 +120,8 @@ export const STAFF_ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/_staff/academic-years/$academicYearId_/next': Permission.ACADEMIC_YEAR_MANAGE,
   '/_staff/classes/': Permission.CLASS_MANAGE,
   '/_staff/classes/$classId': Permission.CLASS_MANAGE,
+  '/_staff/subjects/': Permission.CLASS_MANAGE,
+  '/_staff/subjects/import': Permission.CLASS_MANAGE,
   // [22.4.1] ADMIN/TEACHER only. EXECUTIVE lacks HOMEWORK_READ
   // (`shared/src/enums/permissions.ts:423+`) despite `15-ux-principles.md`
   // §3.1 listing Homework as `A E T` — a doc/code gap flagged for a

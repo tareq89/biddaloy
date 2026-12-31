@@ -39,7 +39,10 @@
       "SUBJECT_NOT_FOUND": "এই নামে কোনো বিষয় নেই।",
       "DUE_BEFORE_ASSIGNED": "জমার তারিখ দেওয়ার তারিখের আগে।",
       "NO_ACCESS": "এই $t(common:entities.class_one), $t(common:entities.section_one) ও বিষয়ে আপনার অনুমতি নেই।",
-      "ROW_INVALID": "এই সারিটি সঠিক নয়।"
+      "ROW_INVALID": "এই সারিটি সঠিক নয়।",
+      "TOO_LONG": "লেখাটি বেশি বড়।",
+      "SUBJECT_CODE_TAKEN": "এই কোডের একটি বিষয় আগে থেকেই আছে।",
+      "SUBJECT_CODE_REPEATED": "ফাইলে এই কোড একাধিকবার আছে।"
     },
     "columnRowData": "সারির তথ্য"
   },

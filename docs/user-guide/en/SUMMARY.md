@@ -54,6 +54,7 @@
 - [Academics](academics/classes.md)
   - [Creating and managing academic years](academics/academic-years.md)
   - [Arranging classes, sections and subjects](academics/classes.md)
+  - [Adding the school's subjects](academics/subjects.md)
   - [Seeing your own class on one page](academics/my-class.md)
   - [Seeing what is still not done in the classes you coordinate](academics/my-coordination.md)
   - [Giving homework](academics/homework.md)

@@ -9,6 +9,8 @@ import { FeeStructure } from '../fees/entities/fee-structure.entity';
 import { AcademicYearService } from './academic-year.service';
 import { AcademicYearController } from './academic-year.controller';
 import { SubjectService } from './subjects.service';
+import { SubjectImportService } from './subject-import.service';
+import { SubjectImportController } from './subject-import.controller';
 import { SubjectController, ClassSubjectController } from './subjects.controller';
 import { SchoolsModule } from '../schools/schools.module';
 import { AuditModule } from '../audit/audit.module';
@@ -40,10 +42,11 @@ import { YearRolloverController } from './year-rollover.controller';
     GradingModule,
     CalendarModule,
   ],
-  providers: [AcademicYearService, SubjectService, YearRolloverService],
+  providers: [AcademicYearService, SubjectService, SubjectImportService, YearRolloverService],
   controllers: [
     AcademicYearController,
     YearRolloverController,
+    SubjectImportController,
     SubjectController,
     ClassSubjectController,
   ],
