@@ -12,7 +12,7 @@
  * never a full-list resequence, so a big syllabus doesn't send N rows to
  * move one topic one place.
  */
-import { SyllabusTopicStatus } from '@biddaloy/shared';
+import { Permission, SyllabusTopicStatus } from '@biddaloy/shared';
 import { ApiError, captureNotificationTenant, notifyOutcome } from '@biddaloy/ui/api';
 import {
   Button,
@@ -46,6 +46,7 @@ import {
   useCreateSyllabusTopic,
   useDeleteSyllabusTopic,
   useCanWriteSyllabus,
+  useHasPermission,
   useReorderSyllabusTopics,
   useSubjects,
   useSyllabusTopicList,
@@ -55,11 +56,12 @@ import {
 import { useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatNumber } from '@biddaloy/ui/utils';
 import { Link } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, BookOpen, ListOrdered, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, ListOrdered, Pencil, Trash2, Upload } from 'lucide-react';
 import * as React from 'react';
 
 import { subjectName } from '../homework/-subject-name';
 
+import { TopicImportDialog } from './-topic-import-dialog';
 import { SyllabusTopicFormDialog, type SyllabusTopicFormPayload } from './-syllabus-topic-form';
 
 /** One plan from the 409 `details.plans` of a topic delete (#4476). */
@@ -146,6 +148,10 @@ export function TopicsTab({
     hasSelection,
   } = useTopicsSelection(search);
   const canManage = useCanWriteSyllabus(classId, subjectId);
+  // The file names its own classes and subjects, so no picked pair is needed (the server
+  // checks each row).
+  const canUpload = useHasPermission(Permission.SYLLABUS_MANAGE);
+  const [uploadOpen, setUploadOpen] = React.useState(false);
 
   const topicsQuery = useSyllabusTopicList(
     hasSelection ? { class_id: classId, subject_id: subjectId } : {},
@@ -508,6 +514,26 @@ export function TopicsTab({
           </Select>
         </div>
       </div>
+
+      {canUpload && (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full md:h-9 md:w-fit md:self-end"
+          onClick={() => setUploadOpen(true)}
+        >
+          <Upload aria-hidden="true" />
+          {t('import.open')}
+        </Button>
+      )}
+
+      {uploadOpen && (
+        <TopicImportDialog
+          onClose={() => setUploadOpen(false)}
+          className={selectedClass?.name}
+          subjectName={selectedSubject?.name_en}
+        />
+      )}
 
       {blocked && blocked.topic.class_id === classId && blocked.topic.subject_id === subjectId && (
         <div

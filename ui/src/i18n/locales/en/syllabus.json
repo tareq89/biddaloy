@@ -84,5 +84,16 @@
     "open": "Open plan",
     "openLabel": "Open plan: {{plan}}",
     "wholeYear": "Whole year"
+  },
+  "import": {
+    "open": "Upload topics",
+    "title": "Upload topics",
+    "explanation": "A .csv or .xlsx file with the columns class, subject, name and description. The file is checked first; nothing is saved until you confirm.",
+    "sample": "Download sample file",
+    "willAdd_one": "{{n}} topic will be added",
+    "willAdd_other": "{{n}} topics will be added",
+    "added_one": "{{n}} topic added",
+    "added_other": "{{n}} topics added",
+    "failed": "Couldn't save the topics. Check the file again."
   }
 }

@@ -38,11 +38,13 @@
       "SUBJECT_AMBIGUOUS": "More than one subject has this name. Use a unique name.",
       "SUBJECT_NOT_FOUND": "No subject with this name.",
       "DUE_BEFORE_ASSIGNED": "The due date is before the assigned date.",
-      "NO_ACCESS": "You do not have access to this class, section and subject.",
+      "NO_ACCESS": "You do not have access to this class or subject.",
       "ROW_INVALID": "This row is not valid.",
       "TOO_LONG": "This text is too long.",
       "SUBJECT_CODE_TAKEN": "A subject with this code already exists.",
-      "SUBJECT_CODE_REPEATED": "This code is used more than once in the file."
+      "SUBJECT_CODE_REPEATED": "This code is used more than once in the file.",
+      "DUPLICATE_TOPIC": "This topic is already there for this class and subject, or appears twice in the file.",
+      "CLASS_AMBIGUOUS": "More than one class has this name. Use a unique name."
     },
     "columnRowData": "Row contents"
   },

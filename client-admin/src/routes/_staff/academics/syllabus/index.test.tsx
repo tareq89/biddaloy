@@ -332,6 +332,29 @@ describe('/academics/syllabus', () => {
     expect(link.getAttribute('href')).toBe('/academics/study-plans/plan-1');
   });
 
+  it('offers Upload topics only with SYLLABUS_MANAGE', async () => {
+    server.use(...classesAndSubjectsHandlers());
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    expect(await screen.findByRole('button', { name: 'Upload topics' })).toBeTruthy();
+  });
+
+  it('hides Upload topics from a read-only role', async () => {
+    server.use(...classesAndSubjectsHandlers());
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'EXECUTIVE',
+      locale: 'en',
+    });
+    await screen.findByText('Pick a Class and a subject');
+    expect(screen.queryByRole('button', { name: 'Upload topics' })).toBeNull();
+  });
+
   it('counts DONE topics in the progress line', async () => {
     server.use(
       ...classesAndSubjectsHandlers(),
@@ -430,7 +453,7 @@ describe('/academics/syllabus', () => {
     renderWithRouter(routeTree, {
       initialEntries: ['/academics/syllabus'],
       tenantId: 'tenant-1',
-      role: 'ACCOUNTANT',
+      role: 'EXECUTIVE',
       locale: 'en',
     });
 
