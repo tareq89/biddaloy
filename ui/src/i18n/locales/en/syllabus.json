@@ -77,5 +77,24 @@
     "term": "Yes",
     "lessonTitle": "Yes",
     "periods": "Yes"
+  },
+  "blocked": {
+    "title": "\"{{name}}\" can't be deleted. These study plans use it:",
+    "body": "Remove the topic from the lessons in each plan, then delete it. If you cannot edit a plan, ask its owner or an admin.",
+    "open": "Open plan",
+    "openLabel": "Open plan: {{plan}}",
+    "wholeYear": "Whole year",
+    "hidden": "\"{{name}}\" can't be deleted. A study plan of a section you don't teach uses it. Ask an admin."
+  },
+  "import": {
+    "open": "Upload topics",
+    "title": "Upload topics",
+    "explanation": "A .csv or .xlsx file with the columns class, subject, name and description. The file is checked first; nothing is saved until you confirm.",
+    "sample": "Download sample file",
+    "willAdd_one": "{{n}} topic will be added",
+    "willAdd_other": "{{n}} topics will be added",
+    "added_one": "{{n}} topic added",
+    "added_other": "{{n}} topics added",
+    "failed": "Couldn't save the topics. Check the file again."
   }
 }

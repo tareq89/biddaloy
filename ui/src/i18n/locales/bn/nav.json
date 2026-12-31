@@ -62,7 +62,7 @@
     "routineBuilder": "শ্রেণির রুটিন",
     "routineReview": "রুটিন পর্যালোচনা",
     "routineSubstitutions": "বদলি শিক্ষক",
-    "myRoutine": "আমার রুটিন",
+    "myRoutine": "আজ",
     "portalRoutine": "রুটিন",
     "section": "শাখা",
     "rolesAccess": "ভূমিকা ও অনুমতি",
@@ -350,6 +350,7 @@
     "fees": "ফি ও চালান",
     "results": "ফলাফল",
     "schools": "স্কুল",
-    "holidays": "ছুটি"
+    "holidays": "ছুটি",
+    "today": "আজ"
   }
 }

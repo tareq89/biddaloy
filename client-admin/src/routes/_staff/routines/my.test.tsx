@@ -28,6 +28,9 @@ const ROUTINE = { id: 'routine-1', academic_year_id: 'year-1', created_at: '2026
 
 function mockCommonLookups() {
   server.use(
+    http.get('/api/v1/dashboard/widgets/homework-to-check', () =>
+      HttpResponse.json({ total_submitted: 0, assignment_count: 0, items: [] }),
+    ),
     http.get('/api/v1/subjects', () =>
       HttpResponse.json({
         data: [
@@ -93,7 +96,7 @@ describe('/routines/my', () => {
       locale: 'en',
     });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'My routine' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'No routine for you' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'See class routines' })).toBeTruthy();
   });

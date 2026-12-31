@@ -2,12 +2,15 @@ import { hasTenantScope, Permission, UserRole, type SyllabusTopicStatus } from '
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiClient } from '../api/client';
+import type { components } from '../api/schema';
 
 import { useActiveRole, useCurrentUserId } from './auth-state';
+import { withHttpStatusShape } from './bulk-upload';
 import { useHasPermission } from './permissions';
 import { createEntityKeys } from './query-keys';
 import { shouldRetryQuery } from './retry';
 import { teachersQueryOptions, useTeacherAssignments } from './teachers';
+import type { PreviewResult } from './use-bulk-upload-preview';
 
 // TODO(schema): swap for components['schemas'][...] once schema.d.ts is
 // regenerated for 22.3.4 — same reasoning as ui/src/hooks/homework.ts.
@@ -157,4 +160,68 @@ export function useCanWriteSyllabus(classId: string, subjectId: string): boolean
       a.class_id === classId &&
       a.subject_id === subjectId,
   );
+}
+
+type SyllabusUploadValidation = components['schemas']['SyllabusBulkUploadValidateResultDto'];
+export type SyllabusUploadResult = components['schemas']['SyllabusBulkUploadResultDto'];
+export type SyllabusUploadSummary = Pick<SyllabusUploadValidation, 'rows_to_create' | 'preview'>;
+
+/** [103.8] `POST /syllabus-topics/bulk/validate`, multipart field `file`. Writes nothing. */
+export function useValidateSyllabusUpload() {
+  return useMutation({
+    retry: false,
+    mutationFn: async ({
+      file,
+      onProgress,
+    }: {
+      file: File;
+      onProgress?: (percent: number) => void;
+    }): Promise<PreviewResult<SyllabusUploadSummary>> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const { data } = await apiClient.post<SyllabusUploadValidation>(
+          '/syllabus-topics/bulk/validate',
+          formData,
+          {
+            onUploadProgress: (event) => {
+              if (onProgress && event.total) {
+                onProgress(Math.round((event.loaded / event.total) * 100));
+              }
+            },
+          },
+        );
+        return {
+          staging_id: data.staging_id,
+          expires_at: data.expires_at,
+          errors: data.errors,
+          hard_error_count: data.hard_error_count,
+          summary: { rows_to_create: data.rows_to_create, preview: data.preview },
+        };
+      } catch (error) {
+        throw withHttpStatusShape(error);
+      }
+    },
+  });
+}
+
+/** [103.8] `POST /syllabus-topics/bulk/commit`. */
+export function useCommitSyllabusUpload() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (stagingId: string): Promise<SyllabusUploadResult> => {
+      try {
+        const res = await apiClient.post<SyllabusUploadResult>('/syllabus-topics/bulk/commit', {
+          staging_id: stagingId,
+        });
+        return res.data;
+      } catch (error) {
+        throw withHttpStatusShape(error);
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: syllabusTopicKeys.lists() });
+    },
+  });
 }

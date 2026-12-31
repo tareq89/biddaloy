@@ -478,9 +478,7 @@ describe('/routines/review', () => {
     mockRoutine('PUBLISHED');
     mockTeachers();
     const { router } = renderReview('TEACHER');
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('button', { name: 'Back to my routine' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Back to Today' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/routines/my'));
   });
 

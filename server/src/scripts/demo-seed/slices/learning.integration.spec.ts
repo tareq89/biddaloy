@@ -150,6 +150,31 @@ describe('learning slice (integration, 2 years, scale 0.05)', () => {
       Number((await q(`SELECT count(*) AS n FROM homework_submissions`))[0].n),
     ).toBeGreaterThan(0);
 
+    // [103] per school: an unchecked uploaded file, an edited and a deleted homework, a removed
+    // lesson record and a section with its own homework defaults.
+    const gaps = await q<Record<string, string>>(
+      `SELECT s.slug,
+              (SELECT count(*) FROM homework_submissions x
+                WHERE x.tenant_id = s.id AND x.status = 'SUBMITTED' AND x.marks IS NULL
+                  AND jsonb_array_length(x.attachments) > 0) AS files,
+              (SELECT count(*) FROM homework h
+                WHERE h.tenant_id = s.id AND h.deleted_at IS NOT NULL) AS deleted,
+              (SELECT count(*) FROM homework h
+                WHERE h.tenant_id = s.id AND h.updated_at > h.created_at) AS edited,
+              (SELECT count(*) FROM lesson_deliveries d
+                WHERE d.tenant_id = s.id AND d.deleted_at IS NOT NULL) AS removed,
+              (SELECT count(*) FROM class_sections c
+                WHERE c.tenant_id = s.id AND c.homework_overrides IS NOT NULL) AS overrides
+         FROM schools s WHERE s.id IN (SELECT tenant_id FROM homework)`,
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const { slug, ...counts } of gaps) {
+      expect(
+        Object.entries(counts).map(([k, v]) => [k, Number(v)]),
+        slug,
+      ).toEqual(['files', 'deleted', 'edited', 'removed', 'overrides'].map((k) => [k, 1]));
+    }
+
     // Syllabus and plans: every plan has lessons that point at real topics.
     expect(Number((await q(`SELECT count(*) AS n FROM syllabus_topics`))[0].n)).toBeGreaterThan(0);
     const [{ n: orphans }] = await q<{ n: string }>(

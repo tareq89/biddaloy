@@ -41,6 +41,22 @@ export const UNREGISTERED_ACTIONS: readonly UnregisteredAction[] = [
 
 export const PALETTE_ALLOW_LIST: readonly PaletteAllowListEntry[] = [
   {
+    file: 'client-admin/src/routes/portal/-homework-submit.tsx',
+    reason: 'Portal-only upload for one homework item; the palette is a staff surface.',
+  },
+  {
+    file: 'client-admin/src/routes/_staff/academics/homework/-edit-homework-dialog.tsx',
+    reason: 'Edits the homework open on its detail page; there is no target without that row.',
+  },
+  {
+    file: 'client-admin/src/routes/_staff/academics/homework/-submission-grid.tsx',
+    reason: 'File viewer for one student row in Check work.',
+  },
+  {
+    file: 'client-admin/src/routes/_staff/academics/syllabus/-topic-import-dialog.tsx',
+    reason: 'Needs a class and subject picked on the syllabus page first.',
+  },
+  {
     file: `${R}_staff/staff/-add-user-dialog.tsx`,
     reason:
       'the same form as the /staff/new page; the palette action `staff.add` opens that page, the staff list button opens this dialog',

@@ -27,6 +27,7 @@ import { StudyPlanTemplate } from '../../../study-plans/entities/study-plan-temp
 import { toCell } from '../../codec/cell-format';
 import type { ExportContext, ImportContext, TabSpec } from '../../codec/tab-spec';
 import { sectionsTab } from './sections.tab';
+import { syllabusTopicTab } from './syllabus-topic.tab';
 import { periodSlotsTab } from '../routines/period-slots.tab';
 import { studyPlansTab } from './study-plans.tab';
 import { lessonDeliveriesTab } from './lesson-deliveries.tab';
@@ -361,6 +362,57 @@ describe('study plan tabs (round trip, integration)', () => {
     entity!.deleted_at = new Date();
     await lessonDeliveriesTab.remove(entity!, ds.manager);
     expect(await ds.getRepository(LessonDelivery).countBy({ id: entity!.id })).toBe(1);
+  });
+
+  describe('a topic a study plan links', () => {
+    async function setup(suffix: string) {
+      const w = await seed(TENANT, suffix);
+      const topic = await ds.getRepository(SyllabusTopic).findOneByOrFail({ id: w.topic.id });
+      return { w, topic };
+    }
+
+    it('is refused by checkRemove; soft-deleted and other-school plans do not count', async () => {
+      const { topic } = await setup('i');
+      await expect(syllabusTopicTab.checkRemove!([topic], TENANT, ds.manager)).resolves.toEqual([
+        expect.stringContaining(topic.name),
+      ]);
+      await expect(syllabusTopicTab.checkRemove!([topic], OTHER, ds.manager)).resolves.toEqual([]);
+      await ds.getRepository(StudyPlan).softDelete({ tenant_id: TENANT });
+      await expect(syllabusTopicTab.checkRemove!([topic], TENANT, ds.manager)).resolves.toEqual([]);
+    });
+
+    it('is not deleted by remove, and is once no plan links it', async () => {
+      const { topic } = await setup('j');
+      const { id } = topic; // `m.remove` clears the entity's id
+      await expect(ds.transaction((m) => syllabusTopicTab.remove(topic, m))).rejects.toThrow(
+        'used by a study plan lesson',
+      );
+      expect(await ds.getRepository(SyllabusTopic).countBy({ id })).toBe(1);
+      await ds.getRepository(StudyPlan).softDelete({ tenant_id: TENANT });
+      await ds.transaction((m) => syllabusTopicTab.remove(topic, m));
+      expect(await ds.getRepository(SyllabusTopic).countBy({ id })).toBe(0);
+    });
+
+    it('is locked by a restoring study plan until its transaction ends', async () => {
+      const { w, topic } = await setup('k');
+      const { ex, im } = await contexts(w);
+      const plan = (await studyPlansTab.load(TENANT, ds.manager)).find((p) =>
+        p.lessons.some((l) => l.topic_id === topic.id),
+      )!;
+      const row = studyPlansTab.toRow(plan, ex);
+      const cells = Object.fromEntries(
+        studyPlansTab.columns.map((c) => [c.key, String(toCell(c.type, row[c.key]) ?? '')]),
+      );
+      const parsed = studyPlansTab.fromRow(cells, 2, im);
+      if ('errors' in parsed) throw new Error(JSON.stringify(parsed.errors));
+      await ds.transaction(async (m) => {
+        await studyPlansTab.upsert(parsed.row, plan, TENANT, m);
+        // A second connection cannot take the delete's lock.
+        await expect(
+          ds.query(`SELECT id FROM syllabus_topics WHERE id = $1 FOR UPDATE NOWAIT`, [topic.id]),
+        ).rejects.toThrow(/could not obtain lock/);
+      });
+    });
   });
 
   it('study plan templates survive', async () => {

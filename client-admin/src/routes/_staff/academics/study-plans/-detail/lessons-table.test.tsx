@@ -105,7 +105,7 @@ describe('LessonsTable', () => {
     release();
   });
 
-  it('shows a span as a date range and flags an extra class', () => {
+  it('shows a span as a date range and flags an extra class', async () => {
     renderTable({
       schedule: scheduleFactory([
         scheduleLesson('l1', 'UPCOMING', {
@@ -117,6 +117,7 @@ describe('LessonsTable', () => {
       ]),
     });
 
+    await screen.findByText('Lesson 1'); // translations load lazily
     expect(within(rowFor('Lesson 1')).getByText(/2nd.*4th March/)).toBeTruthy();
     expect(within(rowFor('Lesson 2')).getByText('in an extra class')).toBeTruthy();
     expect(within(rowFor('Lesson 3')).getByText("Won't fit this term")).toBeTruthy();
@@ -187,6 +188,38 @@ describe('LessonsTable', () => {
 
     expect(within(rowFor('Lesson 1')).getAllByText('—')).toBeTruthy();
     expect(within(rowFor('Lesson 2')).getByText('Decimals')).toBeTruthy();
+  });
+
+  it('lists lesson records (extras too) and removes one after a confirm', async () => {
+    const removed: string[] = [];
+    server.use(
+      http.delete('/api/v1/lesson-deliveries/:id', ({ params }) => {
+        removed.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderTable({
+      schedule: {
+        ...scheduleFactory([scheduleLesson('l1', 'DONE')]),
+        today: '2026-03-10',
+        periods: [
+          {
+            date: '2026-03-09',
+            period_slot_id: 'ps1',
+            kind: 'EXTRA',
+            status: 'TAUGHT',
+            lesson_id: null,
+            delivery_id: 'd1',
+          },
+        ],
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Remove record: .*Extra class/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(removed).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove record' }));
+    await waitFor(() => expect(removed).toEqual(['d1']));
   });
 
   it('read-only: no reorder or row actions', () => {

@@ -42,7 +42,8 @@ export type ScheduleLesson = ScheduleLessonDto;
 export type DeliveryInput = Pick<
   LessonDelivery,
   'date' | 'period_slot_id' | 'subject_id' | 'status' | 'reason' | 'is_extra'
->;
+> &
+  Partial<Pick<LessonDelivery, 'id'>>;
 
 export interface MapInput {
   lessons: StudyPlanLesson[];
@@ -161,6 +162,8 @@ export function mapLessonsToPeriods(input: MapInput): MapResult {
       date,
       period_slot_id: slot,
       kind,
+      // So the plan detail can remove this record (#4475).
+      ...(d?.id ? { delivery_id: d.id } : {}),
       ...(o ? { routine_slot_id: o.routine_slot_id } : {}),
       ...(o?.substitute_teacher_id ? { substitute_teacher_id: o.substitute_teacher_id } : {}),
     } as const;

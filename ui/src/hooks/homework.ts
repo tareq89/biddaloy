@@ -3,9 +3,17 @@ import type {
   HomeworkGradingMode,
   HomeworkSubmissionStatus,
 } from '@biddaloy/shared';
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import * as React from 'react';
 
 import { apiClient } from '../api/client';
+import type { components } from '../api/schema';
 
 import { withHttpStatusShape } from './bulk-upload';
 import { createEntityKeys } from './query-keys';
@@ -307,6 +315,8 @@ export interface HomeworkSubmissionRosterRow {
   status: HomeworkSubmissionStatus;
   marks: number | null;
   attachment_count: number;
+  /** In array order: the position is the `index` of `useHomeworkSubmissionFile`. */
+  file_names: string[];
 }
 
 export interface GradeSubmissionItem {
@@ -460,4 +470,137 @@ export function useCommitHomeworkUpload() {
       }
     },
   });
+}
+
+export type UpdateHomeworkInput = components['schemas']['UpdateHomeworkDto'];
+export type HomeworkSectionSettings = components['schemas']['HomeworkSectionSettingsResponseDto'];
+export type HomeworkSectionOverridesInput = components['schemas']['HomeworkOverridesDto'];
+
+/** Everything a homework edit or delete can move. */
+function invalidateHomeworkViews(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: homeworkKeys.lists() });
+  void queryClient.invalidateQueries({ queryKey: homeworkAssignmentsKeyRoot });
+  void queryClient.invalidateQueries({ queryKey: ['dashboard', 'widget'] });
+}
+
+/** `PATCH /homework/:id`: title, description or grading mode, for every section. */
+export function useUpdateHomework() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async ({ id, input }: { id: string; input: UpdateHomeworkInput }) =>
+      (await apiClient.patch<Homework>(`/homework/${id}`, input)).data,
+    onSettled: (_data, _error, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: homeworkKeys.detail(id) });
+      invalidateHomeworkViews(queryClient);
+    },
+  });
+}
+
+/** `DELETE /homework/:id` (soft delete). */
+export function useDeleteHomework() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/homework/${id}`);
+    },
+    onSuccess: (_data, id) => {
+      // Removed, not invalidated: an open page must not refetch a 404.
+      queryClient.removeQueries({ queryKey: homeworkKeys.detail(id) });
+      queryClient.removeQueries({ queryKey: assignmentsKey(id) });
+      // The rollups leave deleted homework out.
+      void queryClient.invalidateQueries({ queryKey: [...homeworkKeys.all, 'analytics'] });
+      invalidateHomeworkViews(queryClient);
+    },
+  });
+}
+
+const sectionOverridesKey = (sectionId: string) =>
+  [...homeworkKeys.all, 'section-overrides', sectionId] as const;
+
+export function homeworkSectionOverridesQueryOptions(sectionId: string) {
+  return queryOptions({
+    queryKey: sectionOverridesKey(sectionId),
+    queryFn: async ({ signal }) =>
+      (
+        await apiClient.get<HomeworkSectionSettings>(`/homework/sections/${sectionId}/overrides`, {
+          signal,
+        })
+      ).data,
+    retry: shouldRetryQuery,
+  });
+}
+
+export function useHomeworkSectionOverrides(sectionId: string | undefined) {
+  return useQuery({
+    ...homeworkSectionOverridesQueryOptions(sectionId ?? ''),
+    enabled: sectionId !== undefined,
+  });
+}
+
+/** `PUT /homework/sections/:sectionId/overrides`: the whole object; an absent key inherits. */
+export function useSetHomeworkSectionOverrides() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async ({
+      sectionId,
+      input,
+    }: {
+      sectionId: string;
+      input: HomeworkSectionOverridesInput;
+    }) =>
+      (
+        await apiClient.put<HomeworkSectionSettings>(
+          `/homework/sections/${sectionId}/overrides`,
+          input,
+        )
+      ).data,
+    onSuccess: (data, { sectionId }) => {
+      queryClient.setQueryData(sectionOverridesKey(sectionId), data);
+    },
+  });
+}
+
+export interface HomeworkSubmissionFile {
+  status: 'loading' | 'ready' | 'error';
+  url?: string;
+  /** MIME type of the stored file; decides image vs PDF. */
+  type?: string;
+}
+
+/** `GET /homework-submissions/:id/files/:index` as an object URL, revoked when the file changes
+ * or the viewer closes. Stays `loading` while `submissionId` is undefined. */
+export function useHomeworkSubmissionFile(
+  submissionId: string | undefined,
+  index: number,
+): HomeworkSubmissionFile {
+  const query = useQuery({
+    queryKey: [...homeworkKeys.all, 'submission-file', submissionId, index] as const,
+    queryFn: async ({ signal }) =>
+      (
+        await apiClient.get<Blob>(`/homework-submissions/${submissionId}/files/${index}`, {
+          responseType: 'blob',
+          signal,
+        })
+      ).data,
+    enabled: submissionId !== undefined,
+    gcTime: 0, // a child's private file: never kept in the cache after the viewer closes
+    retry: false,
+  });
+  const blob = query.data;
+  const [url, setUrl] = React.useState<string | undefined>();
+  React.useEffect(() => {
+    if (!blob) return;
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+      setUrl(undefined);
+    };
+  }, [blob]);
+  if (query.isError) return { status: 'error' };
+  if (!blob || !url) return { status: 'loading' };
+  return { status: 'ready', url, type: blob.type };
 }

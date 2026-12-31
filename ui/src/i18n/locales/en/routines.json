@@ -345,7 +345,7 @@
       "startsOn": "From {{date}}"
     },
     "backAction": "Back to class routine",
-    "backToMineAction": "Back to my routine"
+    "backToMineAction": "Back to Today"
   },
   "changeRequestDialog": {
     "title": "Request a change",
@@ -447,7 +447,7 @@
     "weeklyOffReason": "Weekly off day"
   },
   "myRoutine": {
-    "title": "My routine",
+    "title": "Today",
     "loading": "Loading your routine",
     "notATeacherExplanation": "Your account isn't linked to a teacher, so there are no periods to show.",
     "noLessonAccess": "Your role cannot see lesson details, so only your upcoming periods are shown.",
@@ -549,7 +549,15 @@
     },
     "nextDays": "Next days",
     "nextDayMeta_one": "{{count}} period · first {{section}}",
-    "nextDayMeta_other": "{{count}} periods · first {{section}}"
+    "nextDayMeta_other": "{{count}} periods · first {{section}}",
+    "remove": {
+      "action": "Remove record",
+      "title": "Remove this record?",
+      "body": "{{section}} · {{subject}} · {{period}}: the lesson record will be removed. You can mark it again afterwards.",
+      "confirm": "Remove",
+      "failed": "Couldn't remove the record. Try again."
+    },
+    "giveHomework": "Give homework"
   },
   "edit": {
     "action": "Edit"
@@ -605,5 +613,14 @@
     "tabs": {
       "routine": "Routine"
     }
+  },
+  "toCheck": {
+    "title": "To check",
+    "loading": "Loading homework to check",
+    "error": "Could not load homework to check.",
+    "empty": "Nothing to check.",
+    "submitted": "{{submitted}} submitted",
+    "view": "View",
+    "viewLabel": "View {{title}}"
   }
 }

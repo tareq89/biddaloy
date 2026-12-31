@@ -8,7 +8,6 @@ import { StudyPlan } from '../../../study-plans/entities/study-plan.entity';
 import { ClassSection } from '../../../academics/entities/class-section.entity';
 import { AcademicTerm } from '../../../calendar/entities/academic-term.entity';
 import { Exam } from '../../../exams/entities/exam.entity';
-import { SyllabusTopic } from '../../../homework/entities/syllabus-topic.entity';
 import { fromCell } from '../../codec/cell-format';
 import type {
   ColumnSpec,
@@ -224,8 +223,7 @@ export const studyPlansTab: TabSpec<StudyPlan, StudyPlanRow> = {
     let teacherId: string | null = null;
     if (teacherKey) {
       teacherId = ctx.ref('teachers', teacherKey) ?? null;
-      if (!teacherId)
-        fail('owner_override_teacher', `no teacher was found.`, teacherKey);
+      if (!teacherId) fail('owner_override_teacher', `no teacher was found.`, teacherKey);
     }
 
     if (errors.length > 0) return { errors };
@@ -301,12 +299,15 @@ export const studyPlansTab: TabSpec<StudyPlan, StudyPlanRow> = {
     const topicIds = row.lessons.flatMap((l) => (l.topic_id ? [l.topic_id] : []));
     const examIds = row.exam_markers.map((mk) => mk.exam_id);
     const [topics, exams] = await Promise.all([
+      // FOR KEY SHARE, held to the end of the restore transaction: a concurrent topic delete
+      // waits for it, or wins and the topic is missing here. Raw SQL so it also runs outside one.
       topicIds.length
-        ? m.find(SyllabusTopic, {
-            where: { id: In(topicIds), tenant_id: tenantId },
-            select: { id: true },
-          })
-        : [],
+        ? (m.query(
+            `SELECT id FROM syllabus_topics
+              WHERE tenant_id = $1 AND id::text = ANY($2) ORDER BY id FOR KEY SHARE`,
+            [tenantId, topicIds],
+          ) as Promise<{ id: string }[]>)
+        : ([] as { id: string }[]),
       examIds.length
         ? m.find(Exam, { where: { id: In(examIds), tenant_id: tenantId }, select: { id: true } })
         : [],

@@ -17,7 +17,7 @@ import {
 } from '@biddaloy/ui/components';
 import type { StudyPlanLesson, SyllabusTopic } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, XIcon } from 'lucide-react';
 import * as React from 'react';
 
 export interface LessonFormDialogProps {
@@ -26,6 +26,8 @@ export interface LessonFormDialogProps {
   /** Present: edit (id is kept). Absent: add. */
   lesson?: StudyPlanLesson | undefined;
   topics: SyllabusTopic[];
+  /** Library template lessons never carry a topic. */
+  hideTopic?: boolean;
   isPending: boolean;
   onSubmit: (lesson: StudyPlanLesson) => void;
 }
@@ -37,6 +39,7 @@ export function LessonFormDialog({
   onOpenChange,
   lesson,
   topics,
+  hideTopic,
   isPending,
   onSubmit,
 }: LessonFormDialogProps) {
@@ -131,18 +134,34 @@ export function LessonFormDialog({
             {periodsError && <FieldError id="lesson-periods-error" text={t('lesson.periodsMin')} />}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="lesson-topic" className="text-label text-text-primary">
-              {t('lesson.topic')}
-            </label>
-            <Combobox
-              id="lesson-topic"
-              aria-label={t('lesson.topic')}
-              options={options}
-              value={topicId}
-              onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}
-            />
-          </div>
+          {!hideTopic && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="lesson-topic" className="text-label text-text-primary">
+                {t('lesson.topic')}
+              </label>
+              <Combobox
+                id="lesson-topic"
+                aria-label={t('lesson.topic')}
+                options={options}
+                value={topicId}
+                onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}
+              />
+              {topicId !== NO_TOPIC && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setTopicId(NO_TOPIC);
+                    // This button unmounts: keep focus on the field.
+                    document.getElementById('lesson-topic')?.focus();
+                  }}
+                >
+                  <XIcon aria-hidden />
+                  {t('lesson.clearTopic')}
+                </Button>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="lesson-notes" className="text-label text-text-primary">

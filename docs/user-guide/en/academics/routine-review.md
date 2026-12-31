@@ -102,7 +102,7 @@ This page works on the current academic year's **routine**. A routine has three 
 
 3. At the top, press **Submit for review**.
 
-   → The **Updated** message appears. The state becomes **In review**. Teachers now see their own periods on the [My routine](my-routine.md) page. Students and guardians still do not.
+   → The **Updated** message appears. The state becomes **In review**. Teachers now see their own periods on the [Today](my-routine.md) page. Students and guardians still do not.
 
 4. Ask the teachers to look. If it is right, press **Publish** at the top.
 
@@ -130,7 +130,7 @@ Work on this page happens only when you are online. So there is no **Saved on th
 | **Changed on screen only**      | The **Publish this routine** dialog is open                                         | Press **Publish** in the dialog |
 | **Reached the school's system** | The **Published** or **Updated** message appeared, and the state at the top changed | Done                            |
 
-**To check:** reload the page. If the state at the top says **Published**, the routine is published. Ask a teacher to open their [My routine](my-routine.md) and look.
+**To check:** reload the page. If the state at the top says **Published**, the routine is published. Ask a teacher to open their [Today](my-routine.md) and look.
 
 **If no message appears:** if **Could not update — try again.** or **Could not publish — try again.** appears, the state has not changed; reload to check, then press again. None of the routine's periods is lost.
 
@@ -142,7 +142,7 @@ Work on this page happens only when you are online. So there is no **Saved on th
 
 While the routine is **In review**, press **Withdraw to draft** at the top.
 
-→ The **Updated** message appears and the state becomes **Draft**. Teachers no longer see periods in My routine. The periods are not deleted. A published routine does not have this button.
+→ The **Updated** message appears and the state becomes **Draft**. Teachers no longer see periods on Today. The periods are not deleted. A published routine does not have this button.
 
 ### See all periods <a href="#task-list" id="task-list"></a>
 
@@ -274,7 +274,7 @@ People without permission do not have **Routine review** in their left menu.
 1. **Routine review** — the title, the state, and **Academic year**, **Periods**, **Open requests**.
 2. The buttons at the top — **Copy to another year**, and, depending on the state, **Submit for review**, or **Withdraw to draft** and **Publish**.
 3. **Change requests** — only on a published routine.
-4. **All periods** — one grid per section, with section, teacher and subject filters. A back button at the top takes the Admin to **Class routine** and everyone else to **My routine**.
+4. **All periods** — one grid per section, with section, teacher and subject filters. A back button at the top takes the Admin to **Class routine** and everyone else to **Today**.
 
 ![the Admin's page on a published routine, the four parts](img/routine-review-03.png)
 
@@ -296,7 +296,7 @@ People without permission do not have **Routine review** in their left menu.
 **Related pages**
 
 - [**Arranging a class's weekly routine**](routine-builder.md) — periods are placed and changed there.
-- [**Seeing your routine and reporting periods**](my-routine.md) — teachers see their routine there, during review and after publishing.
+- [**Today — your periods and lesson reports**](my-routine.md) — teachers see their routine there, during review and after publishing.
 
 ---
 

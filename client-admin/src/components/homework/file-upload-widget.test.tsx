@@ -124,3 +124,30 @@ describe('FileUploadWidget', () => {
     );
   });
 });
+
+describe('FileUploadWidget photo shrinking', () => {
+  it('hands on a smaller JPEG for a large photo', async () => {
+    vi.stubGlobal('createImageBitmap', () =>
+      Promise.resolve({ width: 4000, height: 3000, close: vi.fn() }),
+    );
+    const context = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as never);
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((done) => done(new Blob(['small'], { type: 'image/jpeg' })));
+    const onFilesSelected = vi.fn();
+    await renderInEnglish(<FileUploadWidget onFilesSelected={onFilesSelected} />);
+
+    selectFiles([makeFile('photo.png', 'image/png', MAX_FILE_BYTES + 1)]);
+
+    await vi.waitFor(() => expect(onFilesSelected).toHaveBeenCalled());
+    const [sent] = onFilesSelected.mock.calls[0]![0] as File[];
+    expect(sent!.name).toBe('photo.jpg');
+    expect(sent!.type).toBe('image/jpeg');
+
+    context.mockRestore();
+    toBlob.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});

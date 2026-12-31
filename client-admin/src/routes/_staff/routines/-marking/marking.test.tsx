@@ -105,6 +105,9 @@ function setup({ periods = [], due = NO_DUE, dayPeriods = {} }: Setup = {}) {
   seen.dayRequests = [];
   seen.resolve = [];
   server.use(
+    http.get('/api/v1/dashboard/widgets/homework-to-check', () =>
+      HttpResponse.json({ total_submitted: 0, assignment_count: 0, items: [] }),
+    ),
     http.get('/api/v1/subjects', () =>
       HttpResponse.json(
         page([{ id: 'subject-en', name_en: 'English', name_bn: 'ইংরেজি', code: 'ENG' }]),
@@ -216,6 +219,62 @@ describe('/routines/my marking', () => {
     expect(
       document.querySelectorAll('[data-help-id="academics.myRoutine.field.lessonStatus"]'),
     ).toHaveLength(1);
+  });
+
+  it('Give homework links to the form with class, subject and section filled', async () => {
+    setup({ periods: [OPEN] });
+    server.use(
+      http.get('/api/v1/classes', () => HttpResponse.json(page([{ id: 'class-7', name: '7' }]))),
+      http.get('/api/v1/classes/class-7/sections', () =>
+        HttpResponse.json([{ id: 'section-1', section_name: 'B' }]),
+      ),
+    );
+    render();
+    const link = await screen.findByRole('link', { name: 'Give homework' });
+    expect(link.getAttribute('href')).toBe(
+      '/academics/homework/new?class_id=class-7&section_id=section-1&subject_id=subject-en',
+    );
+  });
+
+  it('offers no Give homework on a covered period: the server would refuse it', async () => {
+    setup({ periods: [period({ routine_slot_id: 'slot-cover', substituting: true })] });
+    server.use(
+      http.get('/api/v1/classes', () => HttpResponse.json(page([{ id: 'class-7', name: '7' }]))),
+      http.get('/api/v1/classes/class-7/sections', () =>
+        HttpResponse.json([{ id: 'section-1', section_name: 'B' }]),
+      ),
+    );
+    render();
+    expect((await screen.findAllByText(/7 – B/)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Give homework' })).toBeNull();
+  });
+
+  it('lists homework to check with a link to the assignment', async () => {
+    setup({ periods: [OPEN] });
+    server.use(
+      http.get('/api/v1/dashboard/widgets/homework-to-check', () =>
+        HttpResponse.json({
+          total_submitted: 4,
+          assignment_count: 1,
+          items: [
+            {
+              homework_id: 'hw-1',
+              assignment_id: 'as-1',
+              title: 'Exercise 3.2',
+              class_name: '6',
+              section_name: 'A',
+              subject_name_en: 'Maths',
+              subject_name_bn: 'গণিত',
+              submitted_count: 4,
+            },
+          ],
+        }),
+      ),
+    );
+    render();
+    const link = await screen.findByRole('link', { name: 'View Exercise 3.2' });
+    expect(link.getAttribute('href')).toBe('/academics/homework/hw-1?assignment=as-1');
+    expect(screen.getByText(/4 submitted/)).toBeTruthy();
   });
 
   it('a planned period shows its lesson; picking taught / partly sends the status', async () => {
@@ -418,6 +477,33 @@ describe('/routines/my marking', () => {
 
     expect(await screen.findByText('Only an admin can change this now.')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Taught' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('removes a lesson record after a confirm', async () => {
+    const removed: string[] = [];
+    setup({ periods: [DONE] });
+    server.use(
+      http.delete('/api/v1/lesson-deliveries/:id', ({ params }) => {
+        removed.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove record' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(removed).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(removed).toEqual(['d1']));
+  });
+
+  it('offers no remove outside the window or for an unmarked period', async () => {
+    setup({ periods: [OPEN, { ...DONE, can_mark: false }] });
+    render();
+
+    await screen.findByText('Only an admin can change this now.');
+    expect(screen.queryByRole('button', { name: 'Remove record' })).toBeNull();
   });
 
   it('shows the covering label for a substituted period', async () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   EnrollmentStatus,
   HomeworkAssignmentStatus,
@@ -11,6 +13,8 @@ import {
 import { ClassSection } from '../../../modules/academics/entities/class-section.entity';
 import { School } from '../../../modules/schools/entities/school.entity';
 import { TenantSettingsCache } from '../../../modules/schools/settings/tenant-settings-cache.service';
+import { StorageService } from '../../../modules/storage/storage.service';
+import { tenantObjectKeyNamed } from '../../../modules/storage/storage-key';
 import { Homework } from '../../../modules/homework/entities/homework.entity';
 import { HomeworkAssignment } from '../../../modules/homework/entities/homework-assignment.entity';
 import { HomeworkSubmission } from '../../../modules/homework/entities/homework-submission.entity';
@@ -44,6 +48,7 @@ const addDays = (date: string, n: number) =>
 /** A past date that lands on a school day: Friday moves back to Thursday. */
 const onSchoolDay = (date: string) =>
   new Date(`${date}T00:00:00Z`).getUTCDay() === OFF_DAY ? addDays(date, -1) : date;
+const at = (date: string) => new Date(`${date}T10:00:00Z`);
 const bnNum = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
 
 /** Homework due dates (days from the anchor) of the current year; the first three are "this week". */
@@ -116,6 +121,10 @@ export const slice: DemoSlice = {
     const uuid = () => ctx.rng.string.uuid();
     const repo = (e: Function) => ctx.ds.getRepository(e as never);
     let rows = 0;
+    const storage = ctx.app.get(StorageService);
+    const scan = readFileSync(
+      join(__dirname, '..', '..', 'seed-data', 'demo-avatars', 'avatar-01.jpg'),
+    );
 
     // The defaulter sweep is a no-op unless the school opts in, so opt the demo schools in.
     const schoolRepo = ctx.ds.getRepository(School);
@@ -153,6 +162,10 @@ export const slice: DemoSlice = {
     const termOf = new Map<string, string | null>(); // current year id -> the term holding the anchor
     for (const t of org.tenants) {
       const cur = t.years[t.years.length - 1];
+      // [103] one of each per school: an uploaded file not yet checked, a deleted and an edited homework.
+      let needsFile = true;
+      let needsDeleted = true;
+      let needsEdited = true;
       const found: { id: string; start_date: string; end_date: string }[] = await ctx.ds.query(
         `SELECT id, start_date::text, end_date::text FROM academic_terms
           WHERE tenant_id = $1 AND academic_year_id = $2 ORDER BY seq`,
@@ -214,14 +227,24 @@ export const slice: DemoSlice = {
               );
             }
 
-            dues.forEach((rawDue, di) => {
+            for (const [di, rawDue] of dues.entries()) {
               const due = di < 3 && isCurrent ? rawDue : onSchoolDay(rawDue);
               const hwId = uuid();
+              // Never index 2 (yesterday): the defaulter job reads those.
+              const deleted = isCurrent && di === 3 && needsDeleted;
+              const edited = isCurrent && di === 4 && needsEdited;
+              if (deleted) needsDeleted = false;
+              if (edited) needsEdited = false;
               homework.push({
                 id: hwId,
                 tenant_id: t.id,
                 title: ctx.pick(titles),
-                description: null,
+                description: edited ? 'খাতায় প্রশ্নসহ উত্তর লিখে আনবে।' : null,
+                ...(deleted && { deleted_at: at(addDays(ctx.anchor, -1)) }),
+                ...(edited && {
+                  created_at: at(addDays(due, -3)),
+                  updated_at: at(addDays(due, -2)),
+                }),
                 subject_id: cs.subject_id,
                 class_id: klass.id,
                 grading_mode: HomeworkGradingMode.TICK,
@@ -261,9 +284,19 @@ export const slice: DemoSlice = {
                         : HomeworkSubmissionStatus.SUBMITTED
                       : HomeworkSubmissionStatus.NOT_SUBMITTED,
                   marks: null,
-                  attachments: [],
+                  attachments: [] as unknown[],
                   tenant_id: t.id,
                 }));
+                // Index 1 is due today, so the upload is still unchecked.
+                if (isCurrent && di === 1 && needsFile && rowsOfAsg.length) {
+                  needsFile = false;
+                  const key = tenantObjectKeyNamed(t.id, 'homework-submissions', uuid(), 'jpg');
+                  await storage.put(key, scan, 'image/jpeg');
+                  rowsOfAsg[0].status = HomeworkSubmissionStatus.SUBMITTED;
+                  rowsOfAsg[0].attachments = [
+                    { key, filename: 'বাড়ির কাজ.jpg', mimetype: 'image/jpeg', size: scan.length },
+                  ];
+                }
                 // Yesterday always has at least one defaulter, so the homework-defaulter job has input.
                 if (
                   isCurrent &&
@@ -275,7 +308,7 @@ export const slice: DemoSlice = {
                 }
                 submissions.push(...rowsOfAsg);
               }
-            });
+            }
           }
         }
         if (isCurrent) {
@@ -397,6 +430,11 @@ export const slice: DemoSlice = {
           recorded_by_user_id: s.user_id,
         });
       }
+    }
+    // [103] one removed lesson record per school (soft delete; it keeps its unique slot).
+    for (const t of org.tenants) {
+      const removed = deliveries.find((d) => d.tenant_id === t.id);
+      if (removed) removed.deleted_at = at(addDays(ctx.anchor, -1));
     }
     rows += await insertChunked(repo(LessonDelivery) as never, deliveries as never, 2000);
 

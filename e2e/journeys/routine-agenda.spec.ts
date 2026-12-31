@@ -3,7 +3,7 @@ import { loggedIn, expect, test } from '../fixtures/test';
 import { t } from '../i18n';
 
 /**
- * [21.11.1] / [66.3.01] Epic close journey: a teacher's "My routine" (today's
+ * [21.11.1] / [66.3.01] Epic close journey: a teacher's "Today" (today's
  * periods to report) and a guardian's portal routine. Local e2e runs in `bn`
  * locale (see this repo's Playwright config), so every assertion below is on
  * an ARIA role or a translation key resolved through `t()`, never raw English.
@@ -14,7 +14,7 @@ import { t } from '../i18n';
  * taught only when a period with a plan is open.
  */
 
-test.describe('teacher: My routine, phone viewport', () => {
+test.describe('teacher: Today, phone viewport', () => {
   test.use({ ...loggedIn('teacher'), viewport: { width: 390, height: 844 } });
 
   test('shows today’s summary and either period cards or the empty-day message', async ({

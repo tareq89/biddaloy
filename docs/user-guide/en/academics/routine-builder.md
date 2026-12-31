@@ -260,7 +260,7 @@ Below the table is the **Teacher workload** section: each teacher's **Periods / 
 | Admin                                                                                      | Yes                                |
 | Academic coordinator, Teacher, Accountant, Office staff, Exam controller, Committee member | No                                 |
 
-People without permission do not have **Class routine** in their left menu. A teacher sees their own routine on the [**My routine**](my-routine.md) page.
+People without permission do not have **Class routine** in their left menu. A teacher sees their own routine on the [**Today**](my-routine.md) page.
 
 ---
 
@@ -306,7 +306,7 @@ Arrow keys: move from cell to cell · Enter: open a cell · Delete: clear a cell
 1. [Routine setup](routine-setup.md): shifts, period times, rules.
 2. This page: the table of each section.
 3. [Routine review](routine-review.md): send it for review, then publish.
-4. Teachers see it on the [My routine](my-routine.md) page.
+4. Teachers see it on the [Today](my-routine.md) page.
 5. If someone is absent, a [substitute teacher](routine-substitutions.md).
 
 </details>
