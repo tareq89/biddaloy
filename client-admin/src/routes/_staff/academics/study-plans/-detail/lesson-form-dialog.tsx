@@ -17,7 +17,7 @@ import {
 } from '@biddaloy/ui/components';
 import type { StudyPlanLesson, SyllabusTopic } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, XIcon } from 'lucide-react';
 import * as React from 'react';
 
 export interface LessonFormDialogProps {
@@ -142,6 +142,20 @@ export function LessonFormDialog({
               value={topicId}
               onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}
             />
+            {topicId !== NO_TOPIC && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setTopicId(NO_TOPIC);
+                  // This button unmounts: keep focus on the field.
+                  document.getElementById('lesson-topic')?.focus();
+                }}
+              >
+                <XIcon aria-hidden />
+                {t('lesson.clearTopic')}
+              </Button>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">

@@ -198,7 +198,8 @@
     "periodsMin": "At least 1 period.",
     "deleteConfirm": "Delete lesson {{no}} '{{title}}'? Lessons after it move up one place.",
     "edit": "Edit lesson",
-    "delete": "Delete lesson"
+    "delete": "Delete lesson",
+    "clearTopic": "Remove topic"
   },
   "actions": {
     "extraClass": "Log extra class",

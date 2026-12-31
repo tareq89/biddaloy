@@ -54,12 +54,29 @@ import {
 } from '@biddaloy/ui/hooks';
 import { useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatNumber } from '@biddaloy/ui/utils';
+import { Link } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, BookOpen, ListOrdered, Pencil, Trash2 } from 'lucide-react';
 import * as React from 'react';
 
 import { subjectName } from '../homework/-subject-name';
 
 import { SyllabusTopicFormDialog, type SyllabusTopicFormPayload } from './-syllabus-topic-form';
+
+/** One plan from the 409 `details.plans` of a topic delete (#4476). */
+interface BlockingPlan {
+  id: string;
+  section_name: string | null;
+  subject_name_en: string | null;
+  subject_name_bn: string | null;
+  term_name: string | null;
+}
+
+/** The plans blocking a topic delete, or null when the error is something else. */
+function blockingPlans(error: unknown): BlockingPlan[] | null {
+  if (!(error instanceof ApiError) || error.details?.code !== 'SYLLABUS_TOPIC_IN_USE') return null;
+  const { plans } = error.details;
+  return Array.isArray(plans) ? (plans as BlockingPlan[]) : [];
+}
 
 /** True on a phone viewport. Only one of the table / phone list is rendered,
  * so labels and buttons are never duplicated in the DOM. Desktop without
@@ -146,6 +163,16 @@ export function TopicsTab({
   const [editing, setEditing] = React.useState<SyllabusTopic | null>(null);
   const [deleting, setDeleting] = React.useState<SyllabusTopic | null>(null);
 
+  const [blocked, setBlocked] = React.useState<{
+    topic: SyllabusTopic;
+    plans: BlockingPlan[];
+  } | null>(null);
+  const blockedRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    // After the confirm dialog has given focus back.
+    if (blocked) setTimeout(() => blockedRef.current?.focus(), 0);
+  }, [blocked]);
+
   function notifyError(message: string) {
     notifyOutcome({ tenantId: captureNotificationTenant(), variant: 'error', message });
   }
@@ -166,9 +193,15 @@ export function TopicsTab({
 
   function handleDelete() {
     if (!deleting) return;
+    setBlocked(null);
     deleteTopic.mutate(deleting.id, {
       onSuccess: () => setDeleting(null),
-      onError: () => notifyError(t('list.deleteFailed')),
+      onError: (error) => {
+        const plans = blockingPlans(error);
+        if (!plans) return notifyError(t('list.deleteFailed'));
+        setBlocked({ topic: deleting, plans });
+        setDeleting(null);
+      },
     });
   }
 
@@ -475,6 +508,47 @@ export function TopicsTab({
           </Select>
         </div>
       </div>
+
+      {blocked && blocked.topic.class_id === classId && blocked.topic.subject_id === subjectId && (
+        <div
+          ref={blockedRef}
+          role="alert"
+          tabIndex={-1}
+          className="flex flex-col gap-2 rounded-lg border border-border-functional bg-muted p-4"
+        >
+          <p className="font-medium">{t('blocked.title', { name: blocked.topic.name })}</p>
+          <ul className="divide-y divide-border-subtle">
+            {blocked.plans.map((plan) => {
+              const name = `${selectedClass?.name ?? ''} ${plan.section_name ?? ''} · ${subjectName(
+                { name_en: plan.subject_name_en, name_bn: plan.subject_name_bn },
+                i18n.language,
+              )}`;
+              const term = plan.term_name ?? t('blocked.wholeYear');
+              return (
+                <li
+                  key={plan.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <div>
+                    <p>{name}</p>
+                    <p className="text-caption text-text-secondary">{term}</p>
+                  </div>
+                  <Button variant="outline" className="h-11 md:h-9" asChild>
+                    <Link
+                      to="/academics/study-plans/$planId"
+                      params={{ planId: plan.id }}
+                      aria-label={t('blocked.openLabel', { plan: `${name}, ${term}` })}
+                    >
+                      {t('blocked.open')}
+                    </Link>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+          <p>{t('blocked.body')}</p>
+        </div>
+      )}
 
       {content}
 

@@ -77,5 +77,12 @@
     "term": "Yes",
     "lessonTitle": "Yes",
     "periods": "Yes"
+  },
+  "blocked": {
+    "title": "\"{{name}}\" can't be deleted. These study plans use it:",
+    "body": "Remove the topic from the lessons in each plan, then delete it.",
+    "open": "Open plan",
+    "openLabel": "Open plan: {{plan}}",
+    "wholeYear": "Whole year"
   }
 }
