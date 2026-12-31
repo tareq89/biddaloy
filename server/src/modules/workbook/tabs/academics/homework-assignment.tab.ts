@@ -1,4 +1,4 @@
-import { IsNull, Not, type EntityManager } from 'typeorm';
+import { In, IsNull, Not, type EntityManager } from 'typeorm';
 import { HomeworkAssignmentStatus } from '@biddaloy/shared';
 import { HomeworkAssignment } from '../../../homework/entities/homework-assignment.entity';
 import { fromCell } from '../../codec/cell-format';
@@ -93,6 +93,21 @@ function refKeys(x: HomeworkAssignmentRow | HomeworkAssignment): {
   };
 }
 
+// Deleted homework leaves with its rows, or restore's `deleteByAbsence` would drop them.
+// Nested `.academic_year` is required on both branches: `keyOf` calls
+// `homeworkTab.keyOf`/`sectionsTab.keyOf`, which each read
+// `klass.academic_year?.name` (see homework.tab.ts/sections.tab.ts).
+const RELATIONS = [
+  'homework',
+  'homework.klass',
+  'homework.klass.academic_year',
+  'homework.subject',
+  'section',
+  'section.class',
+  'section.class.academic_year',
+  'student',
+];
+
 export const homeworkAssignmentTab: TabSpec<HomeworkAssignment, HomeworkAssignmentRow> = {
   name: 'homework_assignments',
   entity: HomeworkAssignment,
@@ -104,21 +119,16 @@ export const homeworkAssignmentTab: TabSpec<HomeworkAssignment, HomeworkAssignme
 
   load(tenantId: string, m: EntityManager): Promise<HomeworkAssignment[]> {
     return m.find(HomeworkAssignment, {
-      // Deleted homework leaves with its rows, or restore's `deleteByAbsence` would drop them.
       where: { tenant_id: tenantId, homework: { deleted_at: IsNull() } },
-      // Nested `.academic_year` is required on both branches: `keyOf` calls
-      // `homeworkTab.keyOf`/`sectionsTab.keyOf`, which each read
-      // `klass.academic_year?.name` (see homework.tab.ts/sections.tab.ts).
-      relations: [
-        'homework',
-        'homework.klass',
-        'homework.klass.academic_year',
-        'homework.subject',
-        'section',
-        'section.class',
-        'section.class.academic_year',
-        'student',
-      ],
+      relations: RELATIONS,
+    });
+  },
+
+  loadRevived(revivedIds, tenantId: string, m: EntityManager): Promise<HomeworkAssignment[]> {
+    if (revivedIds.size === 0) return Promise.resolve([]);
+    return m.find(HomeworkAssignment, {
+      where: { tenant_id: tenantId, homework_id: In([...revivedIds]) },
+      relations: RELATIONS,
     });
   },
 
