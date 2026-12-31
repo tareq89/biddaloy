@@ -153,7 +153,7 @@ The syllabus is saved only when you are online; it cannot be kept on the device 
 
 - **To change the order:** press the **Up** or **Down** arrow on the row. The topic moves one place. If it does not, you see **Couldn't reorder topics. Try again.**
 - **To change the status or name:** press **Edit**, change it in the **Edit topic** window, and press **Save**.
-- **To delete:** press **Delete**. The app asks **Delete "{name}"? This can't be undone.** Press **Delete** again and it is gone.
+- **To delete:** press **Delete**. The app asks **Delete "{name}"? This can't be undone.** Press **Delete** again and it is gone. You cannot delete a topic that a study plan uses; remove it from those lessons first.
 
 | You press         | What happens                            | Can it be undone?             |
 | ----------------- | --------------------------------------- | ----------------------------- |
