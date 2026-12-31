@@ -12,6 +12,8 @@ test.describe('portal homework photo', () => {
 
   test('guardian sends a photo and sees it listed', async ({ page }) => {
     await page.goto('/portal/homework');
+    // Other specs add children to this parent and one may sort first: pick a seeded child.
+    await page.getByRole('link', { name: /Imran Kabir/ }).click();
     // Scoped to the item: the other seeded one (due today) sorts first and its title extends this one.
     await page
       .getByRole('listitem')
@@ -39,9 +41,16 @@ test.describe('teacher opens the sent file', () => {
       headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
     });
     const list = (await res.json()) as { id: string; title: string }[];
-    const homework = list.find((h) => h.title === SEED_DASHBOARD_GROUP_C.familyHomework);
-    expect(homework).toBeTruthy();
-    await page.goto(`/academics/homework/${homework!.id}`);
+    // One homework per seeded class shares the title: open the one the guardian sent to.
+    let sentId: string | undefined;
+    for (const h of list.filter((h) => h.title === SEED_DASHBOARD_GROUP_C.familyHomework)) {
+      const detail = await request.get(`/api/v1/homework/${h.id}`, {
+        headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
+      });
+      if (((await detail.json()) as { submitted_count: number }).submitted_count > 0) sentId = h.id;
+    }
+    expect(sentId).toBeTruthy();
+    await page.goto(`/academics/homework/${sentId}`);
     await page
       .getByRole('button', { name: new RegExp(t('homework.detail.submissions.openShort')) })
       .first()

@@ -80,7 +80,7 @@
   },
   "blocked": {
     "title": "\"{{name}}\" can't be deleted. These study plans use it:",
-    "body": "Remove the topic from the lessons in each plan, then delete it.",
+    "body": "Remove the topic from the lessons in each plan, then delete it. If you cannot edit a plan, ask its owner or an admin.",
     "open": "Open plan",
     "openLabel": "Open plan: {{plan}}",
     "wholeYear": "Whole year",

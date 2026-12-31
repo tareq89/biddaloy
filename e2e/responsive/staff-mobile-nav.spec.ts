@@ -169,9 +169,9 @@ test.describe('staff bottom nav', () => {
 test.describe('TEACHER bottom nav', () => {
   test.use({ ...loggedIn('teacher'), viewport: { width: 390, height: 844 } });
 
-  test('dashboard, attendance, routine, homework + More', async ({ page }) => {
+  test('dashboard, attendance, today, homework + More', async ({ page }) => {
     await page.goto('/dashboard');
-    await expectCells(page, ['dashboard', 'attendance', 'routine', 'homework']);
+    await expectCells(page, ['dashboard', 'attendance', 'today', 'homework']);
   });
 
   test('dashboard cell is current on /dashboard', async ({ page }) => {

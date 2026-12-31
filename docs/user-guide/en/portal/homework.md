@@ -1,7 +1,7 @@
 <!-- guide:meta
 feature: portal.homework
 title: Homework (parent and student)
-summary: See on your phone the homework your child has to hand in today and later, grouped by due date, with the subject, the task and the day it was given. This page is view only; nothing can be changed or handed in here.
+summary: See on your phone the homework your child has to hand in today and later, grouped by due date, with the subject, the task and the day it was given. You can also send photos or a PDF of the finished work.
 roles: [PARENT, STUDENT]
 sources:
   - client-admin/src/routes/portal.tsx
@@ -28,7 +28,7 @@ See the homework that is due today and later.
 **Go to:** On a phone, the bottom bar's **More** → **Homework**. On a computer, **Homework** in the left menu.
 **Before you start:** The student must be in a class. A teacher must have given homework to the class's section or to the student.
 
-This page is view only. Homework is not handed in here.
+You can send photos or a PDF of the finished work from this page.
 
 [See it at a glance](#task-main) · [More than one child](#task-child) · [Problems and fixes](#trouble)
 
@@ -92,6 +92,13 @@ At the top you see the student's name, class and roll, then one card per due day
 
 If more than one child is linked, **Choose a student** appears at the top. Tap the name of the child whose homework you want. With one child, this part does not appear.
 
+### Send the finished work <a href="#task-send" id="task-send"></a>
+
+1. Under the task, tap **Send a photo**.
+2. Pick photos or a PDF (up to 10 files), then tap **Send**.
+
+To replace what you sent, tap **Change photo** and send all the files again. You cannot send or change after the due day, or once the teacher has checked the work.
+
 ### From the first page <a href="#task-card" id="task-card"></a>
 
 The [**Overview**](overview.md) page has a **Today's homework** card with the next few tasks that are due, for all your children together. Tap **All homework** to open this page.
@@ -118,8 +125,8 @@ If the school has homework texts switched on, you get an SMS when your child is 
 
 | Role    | What they see                     | Can change |
 | ------- | --------------------------------- | ---------- |
-| Parent  | The homework of each linked child | No         |
-| Student | Their own homework                | No         |
+| Parent  | The homework of each linked child | Send files |
+| Student | Their own homework                | Send files |
 
 Teachers give homework on the [**Giving homework**](../academics/homework.md) page.
 

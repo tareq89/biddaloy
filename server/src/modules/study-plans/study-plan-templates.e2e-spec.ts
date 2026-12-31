@@ -258,6 +258,18 @@ describe('Study plan templates E2E (66.2.06)', () => {
       }
     });
 
+    it('a patch from a stale updated_at is 409, from the current one 200', async () => {
+      const id = await createTemplate();
+      const read = await as('get', `/study-plan-templates/${id}`, 'ADMIN').expect(200);
+      const stale = await as('patch', `/study-plan-templates/${id}`, 'ADMIN')
+        .send({ class_grade: 7, updated_at: '2020-01-01T00:00:00.000Z' })
+        .expect(409);
+      expect(JSON.stringify(stale.body)).toContain('STUDY_PLAN_TEMPLATE_STALE');
+      await as('patch', `/study-plan-templates/${id}`, 'ADMIN')
+        .send({ class_grade: 7, updated_at: read.body.updated_at })
+        .expect(200);
+    });
+
     it('a duplicate name is 409 STUDY_PLAN_TEMPLATE_NAME_TAKEN', async () => {
       const b = body({ name: 'Dup name' });
       await as('post', '/study-plan-templates', 'ADMIN').send(b).expect(201);

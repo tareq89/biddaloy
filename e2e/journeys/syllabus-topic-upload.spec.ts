@@ -37,6 +37,8 @@ test('uploads three topics and lists them in order', async ({ page, request }) =
     .locator('input[type="file"]')
     .setInputFiles({ name: 'topics.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: t('bulkImport.confirm') }).click();
+  // The header's Close exists from the start: wait for the import to finish first.
+  await expect(dialog.getByRole('status')).toBeVisible();
   await dialog
     .getByRole('button', { name: t('common.actions.close') })
     .last()

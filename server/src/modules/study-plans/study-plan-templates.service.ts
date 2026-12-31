@@ -174,6 +174,12 @@ export class StudyPlanTemplatesService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!live) throw new NotFoundException('Study plan template not found');
+      if (dto.updated_at && new Date(dto.updated_at).getTime() !== live.updated_at.getTime()) {
+        throw new ConflictException({
+          message: 'This template was changed by someone else. Reload it and try again.',
+          details: { code: 'STUDY_PLAN_TEMPLATE_STALE' },
+        });
+      }
       const patch: Partial<StudyPlanTemplate> = {};
       if (name !== undefined) patch.name = name;
       if (dto.class_grade !== undefined) patch.class_grade = dto.class_grade;

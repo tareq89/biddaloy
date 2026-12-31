@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsInt,
+  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -51,6 +52,12 @@ export class UpdateStudyPlanTemplateDto {
   @ValidateNested({ each: true })
   @Type(() => StudyPlanTemplateLessonDto)
   lessons?: StudyPlanTemplateLessonDto[];
+
+  /** The `updated_at` the edit started from; a template saved since then is a 409. */
+  @ApiPropertyOptional({ type: String, format: 'date-time' })
+  @IsOptional()
+  @IsISO8601()
+  updated_at?: string;
 }
 
 export class FromPlanDto {

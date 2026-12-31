@@ -479,7 +479,7 @@ const KEEP_RECORDS = 5;
  * [103.3] The plan's lesson records, newest first, each removable. Extra classes only show
  * here. A teacher gets Remove inside the edit window; an admin always (the server checks both).
  */
-function LessonRecords({
+export function LessonRecords({
   schedule,
   lessons,
 }: {
@@ -494,13 +494,15 @@ function LessonRecords({
   const [target, setTarget] = React.useState<string | null>(null);
   const [showAll, setShowAll] = React.useState(false);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
+  // Keeps the heading (the focus target) mounted after the last record goes.
+  const [removedOne, setRemovedOne] = React.useState(false);
 
   // CANCELLED and ON_LEAVE rows are written by the system: nothing to correct. A hand-made
   // "school closed" or "exam" record is EXCLUDED from the schedule but still removable.
   const records = schedule.periods
     .filter((p) => p.delivery_id && p.reason !== 'CANCELLED' && p.reason !== 'ON_LEAVE')
     .reverse();
-  if (records.length === 0) return null;
+  if (records.length === 0 && !removedOne) return null;
 
   const statusLabel = {
     TAUGHT: tRoutines('marking.status.taught'),
@@ -576,6 +578,7 @@ function LessonRecords({
         onConfirm={() =>
           chosen?.delivery_id &&
           remove.mutate(chosen.delivery_id, {
+            onSuccess: () => setRemovedOne(true),
             onSettled: () => {
               setTarget(null);
               setTimeout(() => headingRef.current?.focus(), 0);

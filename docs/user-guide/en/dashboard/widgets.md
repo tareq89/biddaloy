@@ -207,7 +207,7 @@ This list is generated from the app's own text, so it matches the app. Widgets t
 
 - **What it means:** Your periods today, in time order: class, subject and room. It also marks periods you are covering, cancelled periods and your own section.
 - **Where the number comes from:** It comes from the class routine and any substitute teacher changes for today.
-- **What to do:** Check your next period and room. Whole week's routine opens My routine.
+- **What to do:** Check your next period and room. Whole week's routine opens Today.
 
 ### Attendance left to take <a href="#widget.my-pending-sections" id="widget.my-pending-sections"></a>
 
@@ -369,7 +369,7 @@ This list is generated from the app's own text, so it matches the app. Widgets t
 
 - **What it means:** Your past routine periods in a study plan that you have not yet marked as taught or not taught. Today does not count.
 - **Where the number comes from:** It comes from your study plans, the class routine and periods you covered for others.
-- **What to do:** Mark each lesson's status. Mark lessons opens My routine.
+- **What to do:** Mark each lesson's status. Mark lessons opens Today.
 
 ### Latest notices <a href="#widget.latest-notices" id="widget.latest-notices"></a>
 

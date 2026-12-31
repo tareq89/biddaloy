@@ -531,7 +531,7 @@
     "photoNumber": "ছবি {{n}}",
     "pdfNumber": "পিডিএফ {{n}}",
     "sent": "{{list}} পাঠানো হয়েছে",
-    "checked": "শিক্ষক দেখেছেন",
+    "checked": "$t(common:entities.teacher_one) দেখেছেন",
     "checkedNote": "দেখা হয়ে গেলে ছবি আর বদলানো যায় না।",
     "pastDue": "জমার দিন পার হয়ে গেছে।",
     "replaceHint": "{{title}}। নতুন ছবি আগের ছবির জায়গা নেবে।",

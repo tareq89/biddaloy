@@ -127,14 +127,24 @@ export function FileUploadWidget({
     }
     setShrinking(true);
     onBusyChange?.(true);
-    void Promise.all(fileList.map(async (f) => (needsShrink(f) ? shrinkPhoto(f) : f))).then(
-      (files) => {
-        if (!mounted.current) return;
-        addFiles(files);
-        setShrinking(false);
-        onBusyChange?.(false);
-      },
-    );
+    void shrinkThatFit(fileList).then((files) => {
+      if (!mounted.current) return;
+      addFiles(files);
+      setShrinking(false);
+      onBusyChange?.(false);
+    });
+  }
+
+  /** One decode at a time, and only for files that have a free slot: `addFiles` rejects the rest. */
+  async function shrinkThatFit(fileList: File[]): Promise<File[]> {
+    let slots =
+      MAX_FILES - existingFiles.length - itemsRef.current.filter((item) => !item.error).length;
+    const out: File[] = [];
+    for (const f of fileList) {
+      const fits = isAcceptedType(f) && slots-- > 0;
+      out.push(fits && needsShrink(f) ? await shrinkPhoto(f) : f);
+    }
+    return out;
   }
 
   function addFiles(fileList: File[]) {

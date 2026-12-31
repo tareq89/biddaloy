@@ -54,7 +54,7 @@ import { CopyToSectionDialog } from './-detail/copy-to-section-dialog';
 import { ExamMarkersDialog } from './-detail/exam-markers-dialog';
 import { ExtraClassDialog } from './-detail/extra-class-dialog';
 import { LessonFormDialog } from './-detail/lesson-form-dialog';
-import { LessonsTable } from './-detail/lessons-table';
+import { LessonRecords, LessonsTable } from './-detail/lessons-table';
 import { studyPlanTitle } from './-detail/plan-title';
 import { useSaveLessons } from './-detail/use-save-lessons';
 
@@ -321,14 +321,17 @@ function StudyPlanDetailPage() {
           )}
 
           {plan.lessons.length === 0 ? (
-            <EmptyState
-              icon={<ListOrdered />}
-              title={t('detail.emptyTitle')}
-              explanation={t('list.emptyExplanation')}
-              {...(editable
-                ? { action: { label: t('detail.addLesson'), onClick: () => setForm({}) } }
-                : {})}
-            />
+            <>
+              <EmptyState
+                icon={<ListOrdered />}
+                title={t('detail.emptyTitle')}
+                explanation={t('list.emptyExplanation')}
+                {...(editable
+                  ? { action: { label: t('detail.addLesson'), onClick: () => setForm({}) } }
+                  : {})}
+              />
+              {editable && schedule && <LessonRecords schedule={schedule} lessons={[]} />}
+            </>
           ) : (
             <LessonsTable
               save={save}

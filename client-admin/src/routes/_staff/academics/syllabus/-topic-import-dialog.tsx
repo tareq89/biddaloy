@@ -67,15 +67,14 @@ function TopicImportContent({ onClose, className, subjectName }: TopicImportDial
     [validateAsync, tCommon],
   );
   const commit = React.useCallback(
-    (stagingId: string) =>
-      commitAsync(stagingId).catch((err: unknown) => {
-        notifyOutcome({
-          tenantId: captureNotificationTenant(),
-          variant: 'error',
-          message: t('import.failed'),
-        });
+    (stagingId: string) => {
+      // Captured now: the user may have switched school by the time it fails.
+      const tenantId = captureNotificationTenant();
+      return commitAsync(stagingId).catch((err: unknown) => {
+        notifyOutcome({ tenantId, variant: 'error', message: t('import.failed') });
         throw err;
-      }),
+      });
+    },
     [commitAsync, t],
   );
 

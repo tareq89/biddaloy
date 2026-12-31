@@ -21546,6 +21546,8 @@ export interface components {
             name?: string;
         };
         UpdateStudyPlanTemplateDto: {
+            /** Format: date-time */
+            updated_at?: string;
             name?: string;
             class_grade?: number;
             subject_code?: string;

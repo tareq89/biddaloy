@@ -531,7 +531,7 @@
     "photoNumber": "Photo {{n}}",
     "pdfNumber": "PDF {{n}}",
     "sent": "{{list}} sent",
-    "checked": "Teacher checked",
+    "checked": "$t(common:entities.teacher_one) checked",
     "checkedNote": "Once checked, the photo cannot be changed.",
     "pastDue": "The due date has passed.",
     "replaceHint": "{{title}}. The new photos replace the earlier ones.",

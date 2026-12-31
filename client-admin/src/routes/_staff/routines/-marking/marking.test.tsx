@@ -245,7 +245,7 @@ describe('/routines/my marking', () => {
       ),
     );
     render();
-    expect(await screen.findByText(/7 – B/)).toBeTruthy();
+    expect((await screen.findAllByText(/7 – B/)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'Give homework' })).toBeNull();
   });
 

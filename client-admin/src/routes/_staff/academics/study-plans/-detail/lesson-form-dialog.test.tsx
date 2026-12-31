@@ -24,7 +24,7 @@ describe('LessonFormDialog topic', () => {
       { tenantId: 'tenant-1', role: 'ADMIN', locale: 'en' },
     );
 
-    await user.click(screen.getByRole('button', { name: 'Remove topic' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove topic' }));
     expect(screen.queryByRole('button', { name: 'Remove topic' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 

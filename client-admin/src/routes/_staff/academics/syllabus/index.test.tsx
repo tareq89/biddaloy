@@ -297,6 +297,7 @@ describe('/academics/syllabus', () => {
           {
             statusCode: 409,
             message: 'This topic is used by a lesson plan.',
+            requestId: 'req-1',
             details: {
               code: 'SYLLABUS_TOPIC_IN_USE',
               plans: [
@@ -364,6 +365,7 @@ describe('/academics/syllabus', () => {
           {
             statusCode: 409,
             message: 'This topic is used by a lesson plan.',
+            requestId: 'req-1',
             details: { code: 'SYLLABUS_TOPIC_IN_USE', plans: [] },
           },
           { status: 409 },
@@ -485,7 +487,7 @@ describe('/academics/syllabus', () => {
     renderWithRouter(routeTree, {
       initialEntries: ['/academics/syllabus'],
       tenantId: 'tenant-1',
-      role: 'EXECUTIVE',
+      role: 'ACCOUNTANT',
       locale: 'en',
     });
 

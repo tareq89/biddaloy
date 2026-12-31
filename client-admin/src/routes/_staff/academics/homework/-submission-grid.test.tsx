@@ -224,8 +224,8 @@ describe('SubmissionGrid files', () => {
         onSave={vi.fn()}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Open Photo 1 from Karim Rahman' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open PDF 2 from Karim Rahman' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open Photo ১ from Karim Rahman' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open PDF ২ from Karim Rahman' })).toBeTruthy();
     expect(screen.getByText('No photo sent (check the notebook)')).toBeTruthy();
   });
 });

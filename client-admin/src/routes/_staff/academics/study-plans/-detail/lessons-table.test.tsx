@@ -105,7 +105,7 @@ describe('LessonsTable', () => {
     release();
   });
 
-  it('shows a span as a date range and flags an extra class', () => {
+  it('shows a span as a date range and flags an extra class', async () => {
     renderTable({
       schedule: scheduleFactory([
         scheduleLesson('l1', 'UPCOMING', {
@@ -117,6 +117,7 @@ describe('LessonsTable', () => {
       ]),
     });
 
+    await screen.findByText('Lesson 1'); // translations load lazily
     expect(within(rowFor('Lesson 1')).getByText(/2nd.*4th March/)).toBeTruthy();
     expect(within(rowFor('Lesson 2')).getByText('in an extra class')).toBeTruthy();
     expect(within(rowFor('Lesson 3')).getByText("Won't fit this term")).toBeTruthy();

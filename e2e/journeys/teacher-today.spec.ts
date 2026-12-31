@@ -83,12 +83,13 @@ test('phone: mark taught, give homework, open work to check', async ({
   const main = page.getByRole('main');
   const title = `Today homework ${suffix}`;
   let homeworkId = '';
+  let assignmentId = '';
   await page.route(/\/dashboard\/widgets\/homework-to-check/, async (route) => {
     const items = homeworkId
       ? [
           {
             homework_id: homeworkId,
-            assignment_id: homeworkId,
+            assignment_id: assignmentId,
             title,
             class_name: scene.className,
             section_name: scene.sectionAName,
@@ -117,17 +118,23 @@ test('phone: mark taught, give homework, open work to check', async ({
       await main.getByRole('link', { name: t('routines.marking.giveHomework') }).click();
       await expect(page).toHaveURL(/homework\/new\?.*class_id=.*section_id=.*subject_id=/);
       await page.getByLabel(t('homework.form.titleLabel')).fill(title);
+      const assignments = page.waitForResponse((r) =>
+        /\/homework\/[^/]+\/assignments$/.test(r.url()),
+      );
       await page.getByRole('button', { name: t('homework.form.submitCreate') }).click();
       await expect(page).toHaveURL(/\/academics\/homework\/(?!new)[^/?]+$/);
       homeworkId = new URL(page.url()).pathname.split('/').pop()!;
+      assignmentId = ((await (await assignments).json()) as { id: string }[])[0]!.id;
     });
 
     await test.step('open the work to check', async () => {
       await page.goto('/routines/my');
+      const submissions = page.waitForResponse((r) => r.url().includes(assignmentId));
       await main
         .getByRole('link', { name: t('routines.toCheck.viewLabel').replace('{{title}}', title) })
         .click();
       await expect(page).toHaveURL(new RegExp(`/academics/homework/${homeworkId}`));
+      expect((await submissions).ok()).toBe(true);
     });
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });

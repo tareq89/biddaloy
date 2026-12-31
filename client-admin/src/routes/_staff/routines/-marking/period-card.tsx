@@ -43,6 +43,7 @@ export function PeriodCard({
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [removeOpen, setRemoveOpen] = React.useState(false);
   const groupRef = React.useRef<HTMLDivElement>(null);
+  const removeButtonRef = React.useRef<HTMLButtonElement>(null);
   const state = periodState(period);
   const { delivery, lesson } = period;
   const periodText = t('agenda.periodLabel', { sequence: period.sequence });
@@ -185,6 +186,7 @@ export function PeriodCard({
           )}
           {period.can_mark && delivery && !delivery.auto && (
             <Button
+              ref={removeButtonRef}
               type="button"
               variant="ghost"
               className="h-11 w-full text-destructive md:w-fit"
@@ -210,7 +212,12 @@ export function PeriodCard({
       {delivery && (
         <ConfirmDialog
           open={removeOpen}
-          onOpenChange={(next) => !remove.isPending && setRemoveOpen(next)}
+          onOpenChange={(next) => {
+            if (remove.isPending) return;
+            setRemoveOpen(next);
+            // No DialogTrigger, so Radix cannot send focus back by itself.
+            if (!next) setTimeout(() => removeButtonRef.current?.focus(), 0);
+          }}
           title={t('marking.remove.title')}
           description={t('marking.remove.body', {
             section: sectionLabel,

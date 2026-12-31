@@ -4,6 +4,7 @@
  * whole list (`PATCH /study-plan-templates/:id`). Plans already copied keep their own lessons.
  */
 import { STUDY_PLAN_LIMITS } from '@biddaloy/shared';
+import { ApiError } from '@biddaloy/ui/api';
 import {
   Button,
   Dialog,
@@ -50,6 +51,9 @@ export function TemplateLessonsDialog({
   const update = useUpdateStudyPlanTemplate();
   // Null until the first change.
   const [draft, setDraft] = React.useState<StudyPlanLesson[] | null>(null);
+  // The version the draft started from: a background refetch must not move it.
+  const baseVersion = React.useRef<string>(undefined);
+  if (!draft) baseVersion.current = query.data?.updated_at;
   const [form, setForm] = React.useState<{ lesson?: StudyPlanLesson } | null>(null);
   const lessons: StudyPlanLesson[] = draft ?? query.data?.lessons ?? [];
   const num = (n: number) => formatNumber(n, regionConfig);
@@ -71,7 +75,13 @@ export function TemplateLessonsDialog({
 
   function save() {
     if (!draft) return;
-    update.mutate({ id, input: { lessons: draft } }, { onSuccess: onClose });
+    update.mutate(
+      {
+        id,
+        input: { lessons: draft, ...(baseVersion.current && { updated_at: baseVersion.current }) },
+      },
+      { onSuccess: onClose },
+    );
   }
 
   return (
@@ -155,7 +165,12 @@ export function TemplateLessonsDialog({
         )}
         {update.isError && (
           <p role="alert" className="text-destructive">
-            {t('templateLessons.saveFailed')}
+            {t(
+              update.error instanceof ApiError &&
+                update.error.details?.code === 'STUDY_PLAN_TEMPLATE_STALE'
+                ? 'templateLessons.stale'
+                : 'templateLessons.saveFailed',
+            )}
           </p>
         )}
         <DialogFooter>

@@ -232,8 +232,16 @@ function HomeworkDetailPage() {
   async function handleRemoveMine() {
     setRemoving(true);
     try {
-      for (const row of ownActiveRows) {
-        await update.mutateAsync({ assignmentId: row.id, input: { status: 'DEACTIVATED' } });
+      // The list is capped at 100, active rows first: re-read until none of ours is left.
+      const done = new Set<string>();
+      let rows = ownActiveRows;
+      while (rows.length > 0) {
+        for (const row of rows) {
+          await update.mutateAsync({ assignmentId: row.id, input: { status: 'DEACTIVATED' } });
+          done.add(row.id);
+        }
+        const { data = [] } = await assignmentsQuery.refetch({ throwOnError: true });
+        rows = data.filter((a) => a.status === 'ACTIVE' && !done.has(a.id));
       }
       notifySuccess(t('detail.removeMine.done'));
     } catch {
@@ -471,8 +479,11 @@ function HomeworkDetailPage() {
               label: t('detail.edit.action'),
               icon: <Pencil />,
               onClick: () => {
-                void homeworkQuery.refetch();
-                setEditOpen(true);
+                // The dialog copies the values once, so it opens only on a fresh read.
+                void homeworkQuery.refetch().then((fresh) => {
+                  if (fresh.isError) notifyError(t('form.genericError'));
+                  else setEditOpen(true);
+                });
               },
               allowed: canAssign && detail.can_edit_all === true,
             },

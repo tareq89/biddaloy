@@ -130,7 +130,10 @@ export function HomeworkSubmit({
             </DialogDescription>
           </DialogHeader>
           <FileUploadWidget
-            onFilesSelected={setFiles}
+            onFilesSelected={(next) => {
+              send.reset();
+              setFiles(next);
+            }}
             onBusyChange={setBusy}
             disabled={send.isPending}
           />

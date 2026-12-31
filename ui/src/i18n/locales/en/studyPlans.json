@@ -261,6 +261,7 @@
     "failed": "Couldn't remove the record. Try again."
   },
   "templateLessons": {
+    "stale": "Someone else changed this template. Close it, open it again and redo your changes.",
     "note": "Changes here don't affect plans already copied from this template.",
     "saveFailed": "Couldn't save the lessons. Try again."
   }
