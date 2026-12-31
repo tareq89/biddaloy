@@ -1562,6 +1562,18 @@ must show only `v4`.
 (GHSA-p9q2-3w37-w9wr, via `exceljs` → `archiver` → `readdir-glob`). Remove it
 when `readdir-glob` asks for `minimatch` ≥ 11.0.25 itself.
 
+Three production pins hold `glob` at `^15.0.14`: `**/typeorm/glob`,
+`**/archiver-utils/glob` and `**/@sentry/bundler-plugins/glob`
+(GHSA-c2rc-mfgr-7g6v, GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3; no 14.x
+release fixes all of them). Remove each one when its parent asks for `glob`
+≥ 15.0.14 itself.
+
+Warning: `@sentry/bundler-plugins` 11.x does not work fully with `glob` 15. Its
+upload filter throws `e.isDirectory is not a function` when `sourcemaps.assets`
+or `sourcemaps.ignore` is set. Nothing uses that code today
+(`@sentry/vite-plugin` 5 has its own 10.x copy), so test the source map upload
+when you upgrade `@sentry/vite-plugin`.
+
 Epic 51.0 also forced three patched versions through the root
 `package.json` `resolutions` block. Yarn 1 does not allow comments there, so
 the reason for each one, and when it can go, lives here.
