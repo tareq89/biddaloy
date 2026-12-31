@@ -21359,6 +21359,8 @@ export interface components {
             /** @enum {string} */
             status: "TAUGHT" | "PARTLY" | "NOT_TAUGHT" | "UNREPORTED" | "FUTURE" | "EXCLUDED";
             reason?: string;
+            /** @description The lesson record on this period, if one exists. */
+            delivery_id?: string;
             lesson_id: string | null;
             routine_slot_id?: string;
             substitute_teacher_id?: string;
