@@ -9,6 +9,7 @@ import type { SupportAccessMode } from '../enums/support-access';
 import type { SchoolLabels, SchoolModules } from '../enums/module-key';
 import type { AttentionSettings } from './attention';
 import type { ConductItem } from './report-card-note.types';
+import type { HomeworkGradingMode } from '../enums/homework';
 
 /**
  * Shape of the JSON blob stored on `schools.settings`. `version` is a
@@ -345,10 +346,20 @@ export interface ApplicationsSettings {
   smsOnDecision?: boolean;
 }
 
-/** `homework.*` (TIME-11). Both default off. */
+/** `homework.*` (TIME-11). Both notify switches default off. */
 export interface HomeworkSettings {
   notifyOnAssign?: boolean;
   notifyDefaulters?: boolean;
+  defaultDueDays?: number;
+  defaultGradingMode?: HomeworkGradingMode;
+}
+
+/** Per-section homework overrides (D16). A section may only switch notices off (D10). */
+export interface HomeworkSectionOverrides {
+  notifyOnAssign?: false;
+  notifyDefaulters?: false;
+  defaultDueDays?: number;
+  defaultGradingMode?: HomeworkGradingMode;
 }
 
 /** `documents.*` (48.1.01) — student document options. */
@@ -376,6 +387,11 @@ export const DEFAULT_STUDY_PLANS_SETTINGS: StudyPlansSettings = {
   weeklyDigestTime: '17:00',
   guardianDigestSms: false,
 };
+
+export const DEFAULT_HOMEWORK_SETTINGS = {
+  defaultDueDays: 7,
+  defaultGradingMode: 'TICK',
+} as const;
 
 /** `dashboard.*` (8.10.7) — at-risk thresholds (D7), committee attendance target (D23), digest time (D31). */
 export interface DashboardRiskThresholds {

@@ -11,7 +11,7 @@ import { StudyPlans1791500000000 } from '../src/migrations/1791500000000-StudyPl
  * section/date/period, reason-iff-NOT_TAUGHT, jsonb array checks, cascades,
  * and RESTRICT on a delivery's period slot.
  * `down()` then `up()` run inside one test so later specs still see the tables.
- * This is the newest migration, so nothing has to be reverted first.
+ * Later migrations also changed `lesson_deliveries`; the restore step re-applies those changes.
  */
 describe('StudyPlans1791500000000 (integration)', () => {
   let dataSource: DataSource;
@@ -288,9 +288,26 @@ describe('StudyPlans1791500000000 (integration)', () => {
       expect(await enumNames()).toEqual([]);
     } finally {
       // Always restore so a failed assertion cannot strand later specs.
-      if ((await tableNames()).length === 0) await migration.up(queryRunner);
+      if ((await tableNames()).length === 0) {
+        await migration.up(queryRunner);
+        // Re-apply what later migrations did to this table (their up() cannot run again).
+        await queryRunner.query(
+          `ALTER TABLE "lesson_deliveries" ADD "deleted_at" TIMESTAMP WITH TIME ZONE`,
+        );
+        await queryRunner.query(
+          `ALTER TABLE "lesson_deliveries" DROP CONSTRAINT "UQ_lesson_deliveries_slot"`,
+        );
+        await queryRunner.query(
+          `ALTER TABLE "lesson_deliveries" ADD CONSTRAINT "UQ_lesson_deliveries_slot" UNIQUE ("tenant_id", "section_id", "date", "period_slot_id", "subject_id")`,
+        );
+      }
     }
     expect(await tableNames()).toEqual(TABLES);
     expect(await enumNames()).toEqual(ENUMS);
+    expect(await isNullable('lesson_deliveries', 'deleted_at')).toBe('YES');
+    const [{ def }] = await dataSource.query(
+      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'UQ_lesson_deliveries_slot'`,
+    );
+    expect(def).toContain('subject_id');
   });
 });

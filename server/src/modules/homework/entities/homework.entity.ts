@@ -15,7 +15,7 @@ import { HomeworkGradingMode } from '@biddaloy/shared';
 
 /**
  * One homework given for a subject/class (Epic 22.0, D11). `grading_mode`
- * is fixed at creation — how completion is graded never changes mid-flight.
+ * locks after the first check (D3, D17).
  *
  * Relations:
  * - @ManyToOne → Subject: the subject this homework is for
@@ -67,4 +67,7 @@ export class Homework {
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  deleted_at: Date | null;
 }

@@ -75,6 +75,7 @@ const columns: readonly ColumnSpec[] = [
  */
 const excluded: readonly string[] = [
   'class_id', // exported instead as the `class` ref column, keyed by the referenced tab's natural key
+  'homework_overrides', // not backed up yet; #4467 moves it to `columns`
 ];
 
 const MAX_LENGTHS: Record<string, number> = {

@@ -9,6 +9,8 @@ import {
   JoinColumn,
   Index,
 } from 'typeorm';
+import { ApiHideProperty } from '@nestjs/swagger';
+import type { HomeworkSectionOverrides } from '@biddaloy/shared';
 import { Class } from './class.entity';
 import { School } from '../../schools/entities/school.entity';
 
@@ -60,6 +62,11 @@ export class ClassSection {
   /** [33.2.1] Validated against `TenantSettings.organisation.groups`. `NULL` = tenant doesn't use groups. */
   @Column({ type: 'varchar', length: 50, nullable: true, name: 'group_name' })
   group_name: string | null;
+
+  /** Per-section homework settings (D16). Hidden from OpenAPI: exposed through its own DTO. */
+  @ApiHideProperty()
+  @Column({ type: 'jsonb', nullable: true })
+  homework_overrides: HomeworkSectionOverrides | null;
 
   @ManyToOne(() => School, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'tenant_id' })

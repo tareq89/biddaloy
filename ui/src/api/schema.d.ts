@@ -20679,7 +20679,7 @@ export interface components {
             title: string;
             description?: string;
             /** @enum {string} */
-            grading_mode: "PARTIAL" | "TICK" | "MARKS";
+            grading_mode: "TICK" | "PARTIAL" | "MARKS";
             attachments?: Record<string, never>[];
         };
         HomeworkResponseDto: {
@@ -28225,7 +28225,7 @@ export interface operations {
                 source?: "MANUAL" | "SCHEDULE" | "FINE_RULE";
                 generated_by_user_id?: string;
                 recurring_schedule_id?: string;
-                collection_status?: "FULL" | "NONE" | "PARTIAL";
+                collection_status?: "FULL" | "PARTIAL" | "NONE";
                 page?: number;
                 limit?: number;
             };

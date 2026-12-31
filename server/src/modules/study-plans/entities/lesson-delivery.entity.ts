@@ -19,10 +19,11 @@ import { User } from '../../users/entities/user.entity';
 
 /**
  * [66.1.03/#2001] What actually happened in one period: taught, partly
- * taught, or not taught (with a reason). One row per (section, date, period).
+ * taught, or not taught (with a reason). One row per (section, date, period, subject).
  * The reason-iff-NOT_TAUGHT and no-extra-NOT_TAUGHT CHECKs live in
  * `1791500000000-StudyPlans.ts`, mirrored by `@Check` so `migration:generate`
- * does not drop them. No `deleted_at`: a correction is an update.
+ * does not drop them. A correction is an update; a removed row (`deleted_at`)
+ * still occupies its unique slot.
  *
  * Relations:
  * - @ManyToOne → School, ClassSection, Subject (CASCADE)
@@ -112,4 +113,7 @@ export class LessonDelivery {
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  deleted_at: Date | null;
 }
