@@ -239,7 +239,7 @@
   },
   "deleteDialog": {
     "title": "Delete grading scale",
-    "description": "“{{name}}” and all its grades will be deleted. A class without its own scale uses the scale made for all classes of the year.",
+    "description": "“{{name}}” and all its grades will be deleted. A class without its own scale uses the scale made for all classes of the year, if there is one. If there is none, make a new scale before you process results.",
     "confirm": "Delete",
     "inUse": "Results already use this scale, so it cannot be deleted.",
     "errorMessage": "Couldn't delete the scale. Please try again."

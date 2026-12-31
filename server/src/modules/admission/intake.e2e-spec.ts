@@ -251,7 +251,7 @@ describe('IntakeController rounds and stages (e2e)', () => {
       .send({ config: { ...stage.config, total_marks: 50 } })
       .expect(200);
     expect(res.body).toMatchObject({ max_score: 50, mode: 'SCORE' });
-    for (const total_marks of [0, -5, 1001, '50']) {
+    for (const total_marks of [0, -5, 1001, 10.001, '50']) {
       await as(http().patch(one), UserRole.ADMIN).send({ config: { total_marks } }).expect(400);
     }
   });

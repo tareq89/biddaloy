@@ -655,7 +655,7 @@
     "add": "Add designation",
     "edit": "Edit designation",
     "delete": "Delete designation",
-    "formText": "Staff see this title in their own language.",
+    "formText": "Staff see this title in their own language. Renaming also changes it on past records.",
     "titleRequired": "Write the English title.",
     "duplicate": "Another designation already has this title.",
     "saveError": "Could not save. Try again.",

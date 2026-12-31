@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { StageFormDialog } from './StageDialogs';
 import { StagePanel } from './StagePanel';
 import { chunk } from './StageScoreGrid';
 
@@ -182,5 +183,46 @@ describe('glossary: stage panel bn text never says the banned words', () => {
       'utf8',
     );
     expect(NEVER.filter((w) => text.includes(w))).toEqual([]);
+  });
+});
+
+describe('StageFormDialog', () => {
+  function open(row: ReturnType<typeof stage>) {
+    const dialog = createRootRoute({
+      component: () => (
+        <StageFormDialog
+          roundId="r1"
+          stage={row as never}
+          onOpenChange={() => {}}
+          onSaved={() => {}}
+        />
+      ),
+    });
+    renderWithRouter(dialog, { tenantId: 'tenant-1', role: 'ADMIN', locale: 'en' });
+  }
+
+  it('renaming a lottery step leaves its generated full marks alone', async () => {
+    const patches: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/admission-intakes/r1/stages/s1', async ({ request }) => {
+        patches.push(await request.json());
+        return HttpResponse.json(stage({ kind: 'LOTTERY' }));
+      }),
+    );
+    open(stage({ kind: 'LOTTERY', config: { total_marks: 1001 }, max_score: 1001 }));
+    const user = userEvent.setup();
+    await user.type(await screen.findByRole('textbox', { name: /name of the step/i }), 'Draw');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => expect(patches).toEqual([{ title: 'Draw' }]));
+  });
+
+  it('refuses full marks with more than 2 decimals', async () => {
+    open(stage());
+    const user = userEvent.setup();
+    const marks = await screen.findByRole('spinbutton', { name: /full marks/i });
+    await user.clear(marks);
+    await user.type(marks, '10.001');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    expect(await screen.findByText(/must be more than 0/i)).toBeTruthy();
   });
 });

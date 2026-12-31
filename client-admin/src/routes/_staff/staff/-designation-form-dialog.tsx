@@ -51,6 +51,11 @@ export function DesignationFormDialog({
   const titleMissing = showRequired && !titleEn.trim();
   const isDuplicate = mutation.error instanceof ApiError && mutation.error.statusCode === 409;
 
+  /** An edit makes the last save error stale. */
+  const clearError = () => {
+    if (mutation.isError) mutation.reset();
+  };
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (inFlight.current) return;
@@ -89,7 +94,10 @@ export function DesignationFormDialog({
                 maxLength={TITLE_MAX}
                 aria-invalid={titleMissing}
                 aria-describedby={titleMissing ? 'designation-en-error' : undefined}
-                onChange={(e) => setTitleEn(e.target.value)}
+                onChange={(e) => {
+                  setTitleEn(e.target.value);
+                  clearError();
+                }}
               />
               {titleMissing && (
                 <div id="designation-en-error">
@@ -103,14 +111,20 @@ export function DesignationFormDialog({
                 id="designation-bn"
                 value={titleBn}
                 maxLength={TITLE_MAX}
-                onChange={(e) => setTitleBn(e.target.value)}
+                onChange={(e) => {
+                  setTitleBn(e.target.value);
+                  clearError();
+                }}
               />
             </Field>
 
             <label className="flex min-h-11 items-center gap-3 md:min-h-8">
               <Checkbox
                 checked={isTeaching}
-                onCheckedChange={(checked) => setIsTeaching(checked === true)}
+                onCheckedChange={(checked) => {
+                  setIsTeaching(checked === true);
+                  clearError();
+                }}
               />
               {t('designations.isTeaching')}
             </label>

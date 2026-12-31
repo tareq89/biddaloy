@@ -18,6 +18,7 @@ import {
   admissionStageMarksLocked,
   admissionStagesLocked,
 } from '../../common/filters/known-errors';
+import { toHundredths } from './admission-merit.util';
 
 const MAX_CONFIG_CHARS = 2000;
 const MAX_TOTAL_MARKS = 1000;
@@ -30,6 +31,10 @@ function assertConfig(config: Record<string, unknown> | undefined): void {
   if (total === undefined || total === null) return;
   if (typeof total !== 'number' || !(total > 0) || total > MAX_TOTAL_MARKS) {
     throw new BadRequestException(`total_marks must be more than 0 and at most ${MAX_TOTAL_MARKS}`);
+  }
+  // Result entry reads marks in hundredths; more decimals would break the score grid.
+  if (toHundredths(total) === null) {
+    throw new BadRequestException('total_marks can have at most 2 decimals');
   }
 }
 

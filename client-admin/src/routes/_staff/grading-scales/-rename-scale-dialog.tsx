@@ -53,7 +53,10 @@ export function RenameScaleDialog({
                 id="scale-rename"
                 value={name}
                 maxLength={200}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  if (rename.isError) rename.reset();
+                }}
               />
             </Field>
             {rename.isError && (

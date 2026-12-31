@@ -182,6 +182,18 @@ describe('Staff HR E2E (23.2.1)', () => {
       .expect(404);
   });
 
+  it('accepts an explicit null Bangla title on create and edit', async () => {
+    const send = (req: supertest.Test) =>
+      req.set('Authorization', `Bearer ${adminToken}`).set('X-Tenant-ID', TENANT_A);
+    const http = supertest(app.getHttpServer());
+    const created = await send(http.post(`${API}/designations`))
+      .send({ title_en: 'Null Title Post', title_bn: null, is_teaching: false })
+      .expect(201);
+    await send(http.patch(`${API}/designations/${created.body.id}`))
+      .send({ title_bn: null })
+      .expect(200);
+  });
+
   it('never lets a genuine tenant-B member read a tenant-A designation (tenant isolation)', async () => {
     const createRes = await supertest(app.getHttpServer())
       .post(`${API}/designations`)

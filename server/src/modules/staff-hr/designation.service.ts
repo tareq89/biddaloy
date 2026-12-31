@@ -15,8 +15,8 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 /** An emptied Bangla title is stored as null, so screens fall back to the English one. */
-function withNullTitleBn<T extends { title_bn?: string }>(dto: T) {
-  return dto.title_bn === undefined ? dto : { ...dto, title_bn: dto.title_bn.trim() || null };
+function withNullTitleBn<T extends { title_bn?: string | null }>(dto: T) {
+  return dto.title_bn == null ? dto : { ...dto, title_bn: dto.title_bn.trim() || null };
 }
 
 /** CRUD for the tenant-editable designation (job title) list. 23.2.1. */

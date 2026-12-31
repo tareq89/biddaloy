@@ -156,7 +156,7 @@ This page does not keep anything separately on your phone or computer, so there 
 ### Rename or delete a scale <a href="#task-rename" id="task-rename"></a>
 
 - **To rename:** open the scale, press **Rename**, write the new name and press **Save**. The year and class cannot change.
-- **To delete:** on the list press **Delete grading scale** on the row, then **Delete**. A class without its own scale then uses the scale made for all classes. A scale that results already use cannot be deleted.
+- **To delete:** on the list press **Delete grading scale** on the row, then **Delete**. A class without its own scale then uses the scale made for all classes, if there is one. If there is none, make a new scale before you process results. A scale that results already use cannot be deleted.
 
 ### Copy to another class or year <a href="#task-copy" id="task-copy"></a>
 

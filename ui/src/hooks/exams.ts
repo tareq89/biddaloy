@@ -195,8 +195,11 @@ export function useUpdateExamComponent(examId: string) {
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateExamComponentInput }) =>
       (await apiClient.patch<ExamComponent>(`/exams/${examId}/components/${id}`, input)).data,
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] });
+      // New full or pass marks regrade a processed exam on the server.
+      invalidateExamResults(queryClient, examId);
+    },
   });
 }
 

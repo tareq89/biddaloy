@@ -360,7 +360,7 @@ A **designation** is a job title, such as Head Teacher or Office Assistant. You 
 
    → The title comes into the list.
 
-- **To change a title:** press **Edit designation** on its row. Everyone who has it shows the new title.
+- **To change a title:** press **Edit designation** on its row. Everyone who has it shows the new title, and so do past records. Rename only to correct the title, not to turn it into a different job.
 - **To delete one:** press **Delete designation** on its row. If any staff member has it now or had it before, it cannot be deleted; change its title instead.
 
 Only an Admin can open this page.

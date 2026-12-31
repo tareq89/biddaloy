@@ -14,6 +14,7 @@ import { FeeStructureService } from '../src/modules/fees/fees.service';
 import { GradingService } from '../src/modules/grading/grading.service';
 import { SchoolSettingsReader } from '../src/modules/schools/settings/school-settings-reader.service';
 import { SchoolsService } from '../src/modules/schools/schools.service';
+import { staffDesignationHistoryTab } from '../src/modules/workbook/tabs/people/staff-designation-history.tab';
 import { Ctx, GUARDED, PARENTS, ParentKind } from './delete-guard-registry';
 import { SEED_ADMIN_USER_ID } from './constants';
 
@@ -193,6 +194,18 @@ describe('delete-guard parent locks (integration)', () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].old_values.teacher_assignments_removed).toBe(1);
+  });
+
+  it('a restore does not write history for a designation deleted under it', async () => {
+    const [{ id }] = await ds.query(
+      `INSERT INTO designations (id, title_en, is_teaching, tenant_id, deleted_at)
+       VALUES (gen_random_uuid(), 'Gone', false, $1, NOW()) RETURNING id`,
+      [ctx.tenantId],
+    );
+    const row = { designation_id: id, staff_user_id: SEED_ADMIN_USER_ID };
+    await expect(
+      ds.transaction((m) => staffDesignationHistoryTab.upsert(row as never, null, ctx.tenantId, m)),
+    ).rejects.toThrow('deleted while the restore ran');
   });
 
   it("404s another school's fee-structure remove from the lock read", async () => {
