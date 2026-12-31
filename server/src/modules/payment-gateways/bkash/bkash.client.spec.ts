@@ -66,6 +66,14 @@ describe('bdtToPaisa', () => {
 });
 
 describe('BkashClient', () => {
+  it("query maps the status answer's `merchantInvoice` to merchantInvoiceNumber", async () => {
+    // Shape the real sandbox returns from payment/status (no `merchantInvoiceNumber`).
+    fetchJson.mockResolvedValueOnce({ statusCode: '0000', merchantInvoice: 'order-1' });
+    const { client, redis } = build();
+    redis.get.mockResolvedValue('tok');
+    expect((await client.query('P')).merchantInvoiceNumber).toBe('order-1');
+  });
+
   it('a business refusal (has a statusCode) keeps the cached token and is not retried', async () => {
     fetchJson.mockResolvedValueOnce({ statusCode: '2023' });
     const { client, redis } = build();

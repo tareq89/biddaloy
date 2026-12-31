@@ -185,7 +185,11 @@ export class BkashClient implements PaymentGatewayProvider {
     return this.call(creds, 'execute', { paymentID });
   }
 
-  query(paymentID: string, creds?: GatewayCreds): Promise<BkashPayment> {
-    return this.call(creds, 'payment/status', { paymentID });
+  /** The status query names our order `merchantInvoice`; create and execute say `merchantInvoiceNumber`. */
+  async query(paymentID: string, creds?: GatewayCreds): Promise<BkashPayment> {
+    const { merchantInvoice, ...res } = (await this.call(creds, 'payment/status', {
+      paymentID,
+    })) as BkashPayment & { merchantInvoice?: string };
+    return { ...res, merchantInvoiceNumber: res.merchantInvoiceNumber ?? merchantInvoice };
   }
 }
