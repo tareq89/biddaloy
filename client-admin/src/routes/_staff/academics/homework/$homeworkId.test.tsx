@@ -7,7 +7,7 @@ import {
   renderWithRouter,
   server,
 } from '@biddaloy/ui/test';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -951,5 +951,130 @@ describe('/academics/homework/$homeworkId', () => {
       expect(screen.queryByRole('heading', { name: 'Check work · Section A' })).toBeNull(),
     );
     expect(screen.getByRole('heading', { name: 'Algebra worksheet' })).toBeTruthy();
+  });
+});
+
+describe('/academics/homework/$homeworkId edit and delete', () => {
+  afterEach(async () => {
+    await cleanupTestState();
+    notifyOutcome.mockClear();
+  });
+
+  const detail = {
+    id: 'hw-1',
+    subject_id: 'subject-1',
+    class_id: 'class-1',
+    title: 'Algebra worksheet',
+    description: 'Chapter 3',
+    grading_mode: HomeworkGradingMode.TICK,
+    attachments: [],
+    created_at: '2026-09-01T00:00:00.000Z',
+    submitted_count: 12,
+    can_edit_all: true,
+    grading_locked: false,
+  };
+  const row = {
+    id: 'a1',
+    homework_id: 'hw-1',
+    section_id: 'section-1',
+    student_id: null,
+    assigned_date: '2026-10-20',
+    due_date: '2026-10-30',
+    status: 'ACTIVE',
+    target_section_id: 'section-1',
+    section_name: 'A',
+    student_name: null,
+  };
+
+  function show(overrides: Partial<typeof detail> = {}, role = 'ADMIN') {
+    server.use(
+      http.get('/api/v1/homework/:id', () => HttpResponse.json({ ...detail, ...overrides })),
+      http.get('/api/v1/homework/:id/assignments', () => HttpResponse.json([row])),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/homework/hw-1'],
+      tenantId: 'tenant-1',
+      role,
+      locale: 'en',
+    });
+    return screen.findByRole('heading', { name: 'Algebra worksheet' });
+  }
+
+  it('with rights everywhere: Edit and Delete, no Remove from my section', async () => {
+    await show();
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove from my section' })).toBeNull();
+  });
+
+  it('without rights everywhere: only Remove from my section, which deactivates own rows', async () => {
+    let body: unknown;
+    server.use(
+      http.patch('/api/v1/homework-assignments/:id', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...row, status: 'DEACTIVATED' });
+      }),
+    );
+    await show({ can_edit_all: false }, 'TEACHER');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Remove from my section' }));
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove from my section' }));
+    await waitFor(() => expect(body).toEqual({ status: 'DEACTIVATED' }));
+  });
+
+  it('without rights everywhere and no live section left: no edit, delete or remove', async () => {
+    server.use(http.get('/api/v1/homework/:id/assignments', () => HttpResponse.json([])));
+    server.use(
+      http.get('/api/v1/homework/:id', () => HttpResponse.json({ ...detail, can_edit_all: false })),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/homework/hw-1'],
+      tenantId: 'tenant-1',
+      role: 'TEACHER',
+      locale: 'en',
+    });
+    await screen.findByText('Not given to anyone yet');
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove from my section' })).toBeNull();
+  });
+
+  it('delete states the submitted count and calls DELETE', async () => {
+    let deleted = false;
+    server.use(
+      http.delete('/api/v1/homework/:id', () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get('/api/v1/homework', () => HttpResponse.json([])),
+    );
+    await show();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/12 students have handed it in/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(deleted).toBe(true));
+  });
+
+  it('a checked homework locks the grading mode with the reason, and saves the rest', async () => {
+    let body: unknown;
+    server.use(
+      http.patch('/api/v1/homework/:id', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(detail);
+      }),
+    );
+    await show({ grading_locked: true });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText(/Checking has started/)).toBeTruthy();
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    await user.clear(title);
+    await user.type(title, 'New title');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(body).toEqual({ title: 'New title', description: 'Chapter 3' }));
   });
 });

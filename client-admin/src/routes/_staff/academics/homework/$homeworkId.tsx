@@ -13,6 +13,7 @@ import {
   ApiError,
   captureNotificationTenant,
   isNotFoundError,
+  type components,
   notifyOutcome,
 } from '@biddaloy/ui/api';
 import {
@@ -37,6 +38,7 @@ import {
   useAssignHomework,
   useAssignmentSubmissions,
   useClass,
+  useDeleteHomework,
   useGradeSubmissions,
   useHasPermission,
   useHomework,
@@ -56,7 +58,7 @@ import {
 import { DetailShell, FullPageShell, useCloseFullPage } from '@biddaloy/ui/shells';
 import { formatDate, formatNumber, parseServerDate, toIsoDate } from '@biddaloy/ui/utils';
 import { createFileRoute } from '@tanstack/react-router';
-import { CalendarClock, Send } from 'lucide-react';
+import { CalendarClock, Pencil, Send, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { z } from 'zod';
 
@@ -64,6 +66,7 @@ import { loadRouteNamespaces, swallowUnlessOffline } from '../../../../route-loa
 
 import { AssignHomeworkForm, type AssignHomeworkFormSubmitPayload } from './-assign-homework-form';
 import { AssignmentsCard, assignmentTargetLabel } from './-assignments-card';
+import { EditHomeworkDialog } from './-edit-homework-dialog';
 import { subjectName } from './-subject-name';
 import {
   HOMEWORK_MARKS_MAX,
@@ -71,6 +74,9 @@ import {
   type SubmissionSaveResult,
   type SubmissionUpdate,
 } from './-submission-grid';
+
+/** `GET /homework/:id` also says what the caller may change. */
+type HomeworkDetail = components['schemas']['HomeworkDetailResponseDto'];
 
 const homeworkDetailSearchSchema = z.object({
   // #2899: the check-work overlay is in the URL, so Back closes it and the dashboard can deep-link.
@@ -112,6 +118,10 @@ function HomeworkDetailPage() {
   const update = useUpdateHomeworkAssignment();
   const [statusRow, setStatusRow] = React.useState<HomeworkAssignmentListItem | null>(null);
   const [dueRow, setDueRow] = React.useState<HomeworkAssignmentListItem | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [removal, setRemoval] = React.useState<'delete' | 'mySection' | null>(null);
+  const [removing, setRemoving] = React.useState(false);
+  const deleteHomework = useDeleteHomework();
   // Double-click guard: `isPending` flips a render late, a ref does not.
   const inFlight = React.useRef(false);
   const search = Route.useSearch();
@@ -187,6 +197,49 @@ function HomeworkDetailPage() {
 
   function notifyError(message: string) {
     notifyOutcome({ tenantId: captureNotificationTenant(), variant: 'error', message });
+  }
+
+  function notifySuccess(message: string) {
+    notifyOutcome({ tenantId: captureNotificationTenant(), variant: 'success', message });
+  }
+
+  const detail = homework as typeof homework & Partial<HomeworkDetail>;
+  // D9: a teacher's assignment list holds only their own sections.
+  const ownActiveRows = (assignmentsQuery.data ?? []).filter((a) => a.status === 'ACTIVE');
+
+  /** Counts and locks move while this page is open (a check in the grid), so re-read on open. */
+  function openRemoval(kind: 'delete' | 'mySection') {
+    void homeworkQuery.refetch();
+    setRemoval(kind);
+  }
+
+  function handleDelete() {
+    deleteHomework.mutate(homeworkId, {
+      onSuccess: () => {
+        notifySuccess(t('detail.delete.done'));
+        void navigate({ to: '/academics/homework' });
+      },
+      onError: () => {
+        setRemoval(null);
+        notifyError(t('form.genericError'));
+      },
+    });
+  }
+
+  /** "Remove from my section" is a deactivate of each of the caller's own live rows. */
+  async function handleRemoveMine() {
+    setRemoving(true);
+    try {
+      for (const row of ownActiveRows) {
+        await update.mutateAsync({ assignmentId: row.id, input: { status: 'DEACTIVATED' } });
+      }
+      notifySuccess(t('detail.removeMine.done'));
+    } catch {
+      notifyError(t('form.genericError'));
+    } finally {
+      setRemoving(false);
+      setRemoval(null);
+    }
   }
 
   function openGrid(row: HomeworkAssignmentListItem) {
@@ -411,6 +464,32 @@ function HomeworkDetailPage() {
               allowed: canAssign,
               priority: 'primary',
             },
+            {
+              id: 'edit',
+              label: t('detail.edit.action'),
+              icon: <Pencil />,
+              onClick: () => {
+                void homeworkQuery.refetch();
+                setEditOpen(true);
+              },
+              allowed: canAssign && detail.can_edit_all === true,
+            },
+            {
+              id: 'delete',
+              label: t('detail.delete.action'),
+              icon: <Trash2 />,
+              onClick: () => openRemoval('delete'),
+              allowed: canAssign && detail.can_edit_all === true,
+              priority: 'destructive',
+            },
+            {
+              id: 'remove-mine',
+              label: t('detail.removeMine.action'),
+              icon: <Trash2 />,
+              onClick: () => openRemoval('mySection'),
+              allowed: canAssign && detail.can_edit_all === false && ownActiveRows.length > 0,
+              priority: 'destructive',
+            },
           ]}
         />
 
@@ -580,6 +659,53 @@ function HomeworkDetailPage() {
             )}
             busy={update.isPending}
             onConfirm={handleStatusConfirm}
+          />
+        )}
+
+        {canAssign && editOpen && (
+          <EditHomeworkDialog
+            homework={homework}
+            gradingLocked={detail.grading_locked === true}
+            onClose={() => setEditOpen(false)}
+            onSaved={() => {
+              setEditOpen(false);
+              notifySuccess(t('detail.edit.done'));
+            }}
+          />
+        )}
+
+        {removal === 'delete' && (
+          <ConfirmDialog
+            open
+            onOpenChange={(open) => {
+              if (!open && !deleteHomework.isPending) setRemoval(null);
+            }}
+            title={t('detail.delete.title')}
+            description={
+              (detail.submitted_count ?? 0) > 0
+                ? t('detail.delete.bodySubmitted', {
+                    count: detail.submitted_count ?? 0,
+                    n: formatNumber(detail.submitted_count ?? 0, regionConfig),
+                  })
+                : t('detail.delete.body')
+            }
+            confirmLabel={t('detail.delete.action')}
+            busy={deleteHomework.isPending}
+            onConfirm={handleDelete}
+          />
+        )}
+
+        {removal === 'mySection' && (
+          <ConfirmDialog
+            open
+            onOpenChange={(open) => {
+              if (!open && !removing) setRemoval(null);
+            }}
+            title={t('detail.removeMine.title')}
+            description={t('detail.removeMine.body')}
+            confirmLabel={t('detail.removeMine.action')}
+            busy={removing}
+            onConfirm={() => void handleRemoveMine()}
           />
         )}
 

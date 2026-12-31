@@ -85,6 +85,27 @@
       "notFound": "This list cannot be opened. It may be for a section you do not teach.",
       "saved": "Saved.",
       "saveChanged": "This list changed while you were working. It is up to date now; check it and save again."
+    },
+    "edit": {
+      "action": "Edit",
+      "title": "Change the homework",
+      "description": "The change shows in every section that has this homework.",
+      "gradingLocked": "Checking has started, so this cannot be changed now.",
+      "done": "Saved."
+    },
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this homework?",
+      "body": "No one will see this homework any more.",
+      "bodySubmitted_one": "{{n}} student has handed it in. That work is kept, but no one will see the homework any more.",
+      "bodySubmitted_other": "{{n}} students have handed it in. Their work is kept, but no one will see the homework any more.",
+      "done": "Deleted."
+    },
+    "removeMine": {
+      "action": "Remove from my section",
+      "title": "Remove from your section only?",
+      "body": "This homework is also given to other sections. It stays there.",
+      "done": "Removed from your section."
     }
   },
   "form": {
