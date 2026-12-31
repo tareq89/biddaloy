@@ -457,6 +457,7 @@ GET    /api/v1/homework-assignments/:id/submissions                             
 PATCH  /api/v1/homework-assignments/:id/submissions                              401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework-assignments/:id/submissions                              401 401 PASS PASS 403 403 403 PASS PASS 403 403 403 403 homework
 PATCH  /api/v1/homework-submissions/:id                                          401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+GET    /api/v1/homework-submissions/:id/files/:index                             401 401 PASS PASS PASS 403 PASS PASS PASS 403 403 403 403 homework
 GET    /api/v1/homework/:id                                                      401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/:id/assign                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/homework/:id/assignments                                          401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework

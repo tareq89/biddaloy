@@ -12,6 +12,7 @@ import { join, relative } from 'path';
  * unpiped to an allowlisted file still fails.
  */
 const NON_UUID_PARAMS = new Map<string, number>([
+  ['modules/homework/homework-submission.controller.ts:index', 1], // file position, ParseIntPipe
   ['modules/auth/social/social-auth.controller.ts:provider', 4], // google / facebook
   ['modules/calendar/calendar-feed.controller.ts:token', 1], // opaque feed token
   ['modules/invoices/public-invoice.controller.ts:token', 1], // share-link token

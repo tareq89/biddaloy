@@ -4,8 +4,11 @@ import {
   Controller,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
+  Res,
+  StreamableFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -13,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permission, UserRole, ModuleKey } from '@biddaloy/shared';
 import { ContextGuard, RolesGuard } from '../auth/guards/context.guard';
@@ -34,6 +38,7 @@ import {
   HomeworkSubmissionRosterRowDto,
   UpdateHomeworkSubmissionDto,
 } from './dto/homework-submission.dto';
+import { buildContentDisposition } from '../staff-hr/staff-document.controller';
 import { RequiresModule } from '../auth/decorators/require-module.decorator';
 
 /**
@@ -56,11 +61,13 @@ export class HomeworkSubmissionController {
   @UseInterceptors(
     FilesInterceptor('files', HOMEWORK_SUBMISSION_MAX_FILES, {
       limits: { fileSize: HOMEWORK_SUBMISSION_MAX_FILE_SIZE },
+      // Multer's latin1 default garbles Bangla filenames; not in Nest's option type.
+      ...({ defParamCharset: 'utf8' } as object),
     }),
   )
   @ApiOperation({
     summary:
-      'Upload (or resubmit) a homework submission — up to 10 files, 5MB each, PDF/JPG/PNG/WebP (D27). Blocked once due_date has passed.',
+      'Upload (or resubmit) a homework submission — up to 10 files, 5MB each, PDF/JPG/PNG/WebP (D27). Blocked once due_date has passed; 409 once a teacher has checked it.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -88,6 +95,36 @@ export class HomeworkSubmissionController {
       userId: user.sub,
       tenantId: tenant.id,
     });
+  }
+
+  @Get('homework-submissions/:id/files/:index')
+  @RequirePermissions(Permission.HOMEWORK_READ)
+  @ApiOperation({ summary: 'Stream one submitted file, by its position (0-based) on the row.' })
+  async file(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('index', ParseIntPipe) index: number,
+    @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: { sub: string },
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.submissionService.getFile(id, index, {
+      role: tenant.role,
+      userId: user.sub,
+      tenantId: tenant.id,
+    });
+    // Replaceable until checked, so never cache; nosniff + sandbox for uploaded content.
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
+    res.setHeader('Content-Type', file.mimetype);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDisposition(file.filename).replace(/^attachment/, 'inline'),
+    );
+    return new StreamableFile(file.body);
   }
 
   @Patch('homework-submissions/:id')

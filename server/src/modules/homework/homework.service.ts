@@ -1,7 +1,11 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Not, Repository, SelectQueryBuilder } from 'typeorm';
-import { HomeworkAssignmentStatus } from '@biddaloy/shared';
+import {
+  HomeworkAssignmentStatus,
+  isSubmissionChecked,
+  HomeworkSubmissionStatus,
+} from '@biddaloy/shared';
 import { Homework } from './entities/homework.entity';
 import { HomeworkAssignment } from './entities/homework-assignment.entity';
 import { HomeworkAccessService } from './homework-access.service';
@@ -167,6 +171,11 @@ export class HomeworkService {
         'st',
         'st.id = :studentId AND st.tenant_id = :tenantId AND st.deleted_at IS NULL',
       )
+      .leftJoin(
+        'homework_submissions',
+        'hs',
+        'hs.assignment_id = ha.id AND hs.student_id = st.id AND hs.tenant_id = :tenantId',
+      )
       .select('ha.id', 'assignment_id')
       .addSelect('h.title', 'title')
       .addSelect('h.description', 'description')
@@ -175,6 +184,10 @@ export class HomeworkService {
       // to_char: the pg driver turns raw `date` columns into JS Dates (shifted by the server TZ).
       .addSelect(`to_char(ha.assigned_date, 'YYYY-MM-DD')`, 'assigned_date')
       .addSelect(`to_char(ha.due_date, 'YYYY-MM-DD')`, 'due_date')
+      .addSelect('hs.id', 'submission_id')
+      .addSelect('hs.status', 'status')
+      .addSelect('hs.marks', 'marks')
+      .addSelect('hs.attachments', 'attachments')
       .where('ha.tenant_id = :tenantId', { tenantId })
       .andWhere('ha.status = :status', { status: HomeworkAssignmentStatus.ACTIVE })
       .andWhere('ha.assigned_date <= :today AND ha.due_date >= :today', { today })
@@ -184,8 +197,20 @@ export class HomeworkService {
       .addOrderBy('ha.id', 'ASC')
       .limit(50)
       .setParameter('studentId', studentId)
-      .getRawMany<FamilyHomeworkListDto['items'][number]>();
-    return { today, items: rows };
+      .getRawMany<
+        Omit<FamilyHomeworkListDto['items'][number], 'file_names' | 'checked'> & {
+          status: HomeworkSubmissionStatus | null;
+          marks: number | null;
+          attachments: { filename: string }[] | null;
+        }
+      >();
+    // Families get names only: no storage keys, marks or status.
+    const items = rows.map(({ status, marks, attachments, ...item }) => ({
+      ...item,
+      file_names: (attachments ?? []).map((a) => a.filename || 'file'),
+      checked: status !== null && isSubmissionChecked({ status, marks }),
+    }));
+    return { today, items };
   }
 
   async findAll(query: QueryHomeworkDto, ctx: CallerContext): Promise<Homework[]> {

@@ -8,6 +8,7 @@ import {
   EnrollmentStatus,
   HomeworkAssignmentStatus,
   HomeworkGradingMode,
+  HomeworkSubmissionStatus,
   UserRole,
 } from '@biddaloy/shared';
 import { localToday } from '../../common/time';
@@ -22,6 +23,7 @@ import { Subject } from '../academics/entities/subject.entity';
 import { Student } from '../students/entities/student.entity';
 import { Homework } from './entities/homework.entity';
 import { HomeworkAssignment } from './entities/homework-assignment.entity';
+import { HomeworkSubmission } from './entities/homework-submission.entity';
 
 /** [8.10.7.4.14] `HomeworkService.findForStudent`: what a family caller sees for one child. */
 describe('HomeworkService.findForStudent (integration)', () => {
@@ -165,8 +167,35 @@ describe('HomeworkService.findForStudent (integration)', () => {
         subject_name_bn: 'গণিত',
         assigned_date: '2026-10-06',
         due_date: '2026-10-08',
+        submission_id: null,
+        file_names: [],
+        checked: false,
       },
     ]);
+  });
+
+  it('shows the submission id, file names in order and checked, and no storage key', async () => {
+    const id = await assign({ section_id: sectionA }, '2026-10-08');
+    const repo = dataSource.getRepository(HomeworkSubmission);
+    const row = await repo.save({
+      tenant_id: TENANT,
+      assignment_id: id,
+      student_id: studentId,
+      status: HomeworkSubmissionStatus.SUBMITTED,
+      attachments: [
+        { key: 'secret-b', filename: 'b.pdf' },
+        { key: 'secret-a', filename: 'a.pdf' },
+      ],
+    });
+    const item = async () => (await service.findForStudent(TENANT, studentId, TODAY)).items[0];
+    expect(await item()).toMatchObject({
+      submission_id: row.id,
+      file_names: ['b.pdf', 'a.pdf'],
+      checked: false,
+    });
+    expect(JSON.stringify(await item())).not.toContain('secret-');
+    await repo.update({ id: row.id }, { marks: 0 });
+    expect((await item()).checked).toBe(true);
   });
 
   it('lists a student-targeted assignment and one due today', async () => {

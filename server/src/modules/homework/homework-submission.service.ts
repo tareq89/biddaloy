@@ -1,15 +1,19 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import {
   HomeworkAssignmentStatus,
   HomeworkGradingMode,
   HomeworkSubmissionStatus,
+  isSubmissionChecked,
+  UserRole,
 } from '@biddaloy/shared';
 import { Homework } from './entities/homework.entity';
 import { HomeworkAssignment } from './entities/homework-assignment.entity';
@@ -21,6 +25,7 @@ import { StorageService } from '../storage/storage.service';
 import { VirusScanService } from '../storage/virus-scan.service';
 import { tenantObjectKey } from '../storage/storage-key';
 import { matchesDeclaredType } from '../storage/file-signature';
+import { isMissingObjectError } from '../schools/profile/logo.service';
 import {
   GradeSubmissionsDto,
   HomeworkSubmissionRosterRowDto,
@@ -158,7 +163,8 @@ export class HomeworkSubmissionService {
   /**
    * `POST /homework-assignments/:id/submissions`. Same route handles the
    * first upload and every resubmission — resubmission replaces the whole
-   * `attachments` array, both gated on `now() <= due_date`.
+   * `attachments` array, both gated on `now() <= due_date`. D17: once a teacher
+   * has checked the row (`isSubmissionChecked`) the upload is a 409.
    */
   async upload(
     assignmentId: string,
@@ -226,6 +232,12 @@ export class HomeworkSubmissionService {
           where: { assignment_id: assignmentId, student_id: studentId, tenant_id: ctx.tenantId },
           lock: { mode: 'pessimistic_write' },
         });
+        // Checked under the lock, so a concurrent tick cannot slip in between.
+        if (isSubmissionChecked(submission)) {
+          throw new ConflictException(
+            'This homework has been checked and can no longer be changed',
+          );
+        }
 
         // Resubmission replaces the array — the old objects are never referenced
         // again, so they'd otherwise stay in storage forever. Keep their keys to
@@ -233,15 +245,7 @@ export class HomeworkSubmissionService {
         previousKeys = (submission.attachments as SubmissionAttachment[]).map((a) => a.key);
 
         submission.attachments = attachments;
-        // D9: teacher override (PARTIAL/DONE) always wins — an upload never
-        // resets a status the teacher already set. A brand-new row (or one
-        // still NOT_SUBMITTED) flips to SUBMITTED; PARTIAL/DONE stay put.
-        if (
-          submission.status !== HomeworkSubmissionStatus.PARTIAL &&
-          submission.status !== HomeworkSubmissionStatus.DONE
-        ) {
-          submission.status = HomeworkSubmissionStatus.SUBMITTED;
-        }
+        submission.status = HomeworkSubmissionStatus.SUBMITTED;
         return m.save(submission);
       });
     } catch (err) {
@@ -289,14 +293,22 @@ export class HomeworkSubmissionService {
     }
     assertStatusFitsMode(homework.grading_mode, dto.status);
 
-    if (dto.status !== undefined) {
-      submission.status = dto.status;
-    }
-    if (dto.marks !== undefined) {
-      submission.marks = dto.marks;
-    }
-
-    const saved = await this.submissionRepo.save(submission);
+    // Re-read under the row lock: saving the row read above could write back `attachments`
+    // that a concurrent upload has replaced (and whose objects it has deleted).
+    const saved = await this.submissionRepo.manager.transaction(async (m) => {
+      const locked = await m.findOne(HomeworkSubmission, {
+        where: { id: submissionId, tenant_id: ctx.tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!locked) throw miss();
+      if (dto.status !== undefined) {
+        locked.status = dto.status;
+      }
+      if (dto.marks !== undefined) {
+        locked.marks = dto.marks;
+      }
+      return m.save(locked);
+    });
     if (dto.status !== undefined) {
       emitRecheck(attentionEvents, {
         tenantId: ctx.tenantId,
@@ -347,6 +359,48 @@ export class HomeworkSubmissionService {
   }
 
   /**
+   * `GET /homework-submissions/:id/files/:index`. The storage key comes from the row, never from
+   * the caller. Family: only a linked child. Everyone else: the roster's subject-aware gate.
+   * Every miss is one text (Rule 23).
+   */
+  async getFile(
+    submissionId: string,
+    index: number,
+    ctx: CallerContext,
+  ): Promise<{ body: Readable; filename: string; mimetype: string }> {
+    const miss = () => new NotFoundException('File not found');
+    const submission = await this.submissionRepo.findOne({
+      where: { id: submissionId, tenant_id: ctx.tenantId },
+    });
+    if (!submission) throw miss();
+    try {
+      if (ctx.role === UserRole.PARENT || ctx.role === UserRole.STUDENT) {
+        await this.familyAccess.assertLinked(
+          ctx.role,
+          ctx.userId,
+          submission.student_id,
+          ctx.tenantId,
+        );
+      } else {
+        await this.loadForGrading(submission.assignment_id, ctx);
+      }
+    } catch (e) {
+      throw e instanceof NotFoundException ? miss() : e;
+    }
+    const file = (submission.attachments as SubmissionAttachment[])[index];
+    // A restored workbook can hold any mimetype: serve only the upload allow-list.
+    if (!file || !ALLOWED_MIME_TO_EXT[file.mimetype]) throw miss();
+    try {
+      const { body } = await this.storage.getForTenant(file.key, ctx.tenantId);
+      // A restored workbook row may lack a filename.
+      return { body, filename: file.filename || 'file', mimetype: file.mimetype };
+    } catch (e) {
+      // `getForTenant` also answers a bare 404 for a key outside this tenant (restored workbook).
+      throw isMissingObjectError(e) || e instanceof NotFoundException ? miss() : e;
+    }
+  }
+
+  /**
    * D5 roster: every existing submission row is always listed (a student who moved still shows
    * their work; `dashboard-reconciliation` counts these rows). On top of that, with no row yet:
    * a section row adds live ACTIVE students of that section, a student row adds that student.
@@ -361,7 +415,11 @@ export class HomeworkSubmissionService {
               hs.id AS submission_id,
               COALESCE(hs.status::text, 'NOT_SUBMITTED') AS status,
               hs.marks,
-              COALESCE(jsonb_array_length(hs.attachments), 0)::int AS attachment_count
+              COALESCE(jsonb_array_length(hs.attachments), 0)::int AS attachment_count,
+              -- array order, so a position here is the \`:index\` of the file route
+              COALESCE((SELECT jsonb_agg(COALESCE(f.item->>'filename', 'file') ORDER BY f.ord)
+                          FROM jsonb_array_elements(hs.attachments) WITH ORDINALITY AS f(item, ord)),
+                       '[]'::jsonb) AS file_names
          FROM students st
          LEFT JOIN homework_submissions hs
                 ON hs.assignment_id = $2 AND hs.student_id = st.id AND hs.tenant_id = $1

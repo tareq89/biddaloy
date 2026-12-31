@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
@@ -214,22 +215,30 @@ describe('HomeworkSubmissionService', () => {
       expect(submissionRepo.create).not.toHaveBeenCalled();
     });
 
-    it('a row a teacher bulk-graded first keeps its status and gains the files', async () => {
+    // D17: a checked row is final.
+    async function expectCheckedRefused(checked: object) {
       tx.findOneOrFail.mockResolvedValue({
         id: 'sub-1',
-        assignment_id: 'assign-1',
-        student_id: 'student-1',
-        status: HomeworkSubmissionStatus.PARTIAL,
-        marks: 4,
-        attachments: [],
+        ...checked,
+        attachments: [{ key: 'old-key' }],
         tenant_id: TENANT_ID,
       });
-      const result = await service.upload('assign-1', 'student-1', [FILE], studentCtx);
-      expect(result.status).toBe(HomeworkSubmissionStatus.PARTIAL);
-      expect(result.marks).toBe(4);
-      expect(result.attachments).toHaveLength(1);
-      expect(storage.deleteForTenant).not.toHaveBeenCalled();
-    });
+      await expect(
+        service.upload('assign-1', 'student-1', [FILE], studentCtx),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(tx.save).not.toHaveBeenCalled();
+      const newKey = storage.put.mock.calls[0][0];
+      expect(storage.deleteForTenant.mock.calls).toEqual([[newKey, TENANT_ID]]);
+    }
+
+    it('409 when checked (PARTIAL): deletes the new objects, keeps the old ones', () =>
+      expectCheckedRefused({ status: HomeworkSubmissionStatus.PARTIAL, marks: null }));
+
+    it('409 when checked (DONE): deletes the new objects, keeps the old ones', () =>
+      expectCheckedRefused({ status: HomeworkSubmissionStatus.DONE, marks: null }));
+
+    it('409 when checked (marks 0): deletes the new objects, keeps the old ones', () =>
+      expectCheckedRefused({ status: HomeworkSubmissionStatus.SUBMITTED, marks: 0 }));
 
     it('resubmission replaces attachments while still before the due date', async () => {
       tx.findOneOrFail.mockResolvedValue({
@@ -258,21 +267,6 @@ describe('HomeworkSubmissionService', () => {
         'unique violation',
       );
       expect(storage.deleteForTenant).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not overwrite a teacher override status back to SUBMITTED (D9)', async () => {
-      tx.findOneOrFail.mockResolvedValue({
-        id: 'sub-1',
-        assignment_id: 'assign-1',
-        student_id: 'student-1',
-        status: HomeworkSubmissionStatus.DONE,
-        marks: null,
-        attachments: [],
-        tenant_id: TENANT_ID,
-      });
-
-      const result = await service.upload('assign-1', 'student-1', [FILE], studentCtx);
-      expect(result.status).toBe(HomeworkSubmissionStatus.DONE);
     });
 
     it('rejects when a student uploads for an unlinked student (D26)', async () => {
@@ -311,6 +305,11 @@ describe('HomeworkSubmissionService', () => {
 
   describe('update (teacher grade/override)', () => {
     beforeEach(() => {
+      // update() re-reads the row under a lock and saves it in the same transaction.
+      (submissionRepo as unknown as { manager: unknown }).manager = {
+        transaction: async (fn: (m: unknown) => unknown) =>
+          fn({ findOne: submissionRepo.findOne, save: tx.save }),
+      };
       submissionRepo.findOne.mockResolvedValue({
         id: 'sub-1',
         assignment_id: 'assign-1',
@@ -360,7 +359,7 @@ describe('HomeworkSubmissionService', () => {
       await expect(
         service.update('sub-1', { status: HomeworkSubmissionStatus.PARTIAL }, teacherCtx),
       ).rejects.toThrow('Partial can only be set when the homework grading mode is PARTIAL');
-      expect(submissionRepo.save).not.toHaveBeenCalled();
+      expect(tx.save).not.toHaveBeenCalled();
     });
 
     it('accepts status PARTIAL when grading_mode is PARTIAL', async () => {
@@ -524,6 +523,22 @@ describe('HomeworkSubmissionService', () => {
       await rejectsBeforeWrite(
         [{ student_id: SID_B, status: 'DONE' }],
         'A student in this list is not on this homework',
+      );
+    });
+  });
+
+  describe('getFile', () => {
+    it('a stored key storage refuses answers the same 404 text', async () => {
+      submissionRepo.findOne.mockResolvedValue({
+        id: 'sub-1',
+        assignment_id: 'assign-1',
+        attachments: [{ key: 'tenants/other/x.pdf', mimetype: 'application/pdf' }],
+      });
+      Object.assign(storage, {
+        getForTenant: vi.fn().mockRejectedValue(new NotFoundException()),
+      });
+      await expect(service.getFile('sub-1', 0, teacherCtx)).rejects.toThrow(
+        new NotFoundException('File not found'),
       );
     });
   });

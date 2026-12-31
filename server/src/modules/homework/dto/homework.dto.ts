@@ -130,6 +130,11 @@ export class FamilyHomeworkItemDto {
   @ApiProperty({ nullable: true }) subject_name_bn: string | null;
   @ApiProperty() assigned_date: string;
   @ApiProperty() due_date: string;
+  @ApiProperty({ nullable: true }) submission_id: string | null;
+  /** In array order: the position is the `:index` of the file route. */
+  @ApiProperty({ type: [String] }) file_names: string[];
+  /** D17: a teacher has checked it, so it can no longer be replaced. */
+  @ApiProperty() checked: boolean;
 }
 
 /** `GET /students/:studentId/homework`. `today` is the school's local date so the

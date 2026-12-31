@@ -990,6 +990,7 @@ describe('Homework E2E', () => {
           status: 'NOT_SUBMITTED',
           marks: null,
           attachment_count: 0,
+          file_names: [],
         });
       });
 
