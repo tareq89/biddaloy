@@ -43,6 +43,8 @@ import { HomeworkBulkUploadService } from './homework-bulk-upload.service';
 import { HomeworkBulkUploadController } from './homework-bulk-upload.controller';
 import { SyllabusService } from './syllabus.service';
 import { SyllabusController } from './syllabus.controller';
+import { SyllabusBulkUploadService } from './syllabus-bulk-upload.service';
+import { SyllabusBulkUploadController } from './syllabus-bulk-upload.controller';
 import { HomeworkDashboardController } from './homework-dashboard.controller';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { HomeworkAnalyticsService } from './homework-analytics.service';
@@ -100,6 +102,7 @@ import { HomeworkAnalyticsService } from './homework-analytics.service';
     HomeworkSubmissionController,
     HomeworkBulkUploadController,
     SyllabusController,
+    SyllabusBulkUploadController,
     HomeworkDashboardController,
   ],
   providers: [
@@ -111,6 +114,7 @@ import { HomeworkAnalyticsService } from './homework-analytics.service';
     HomeworkDefaulterScheduler,
     HomeworkBulkUploadService,
     SyllabusService,
+    SyllabusBulkUploadService,
     HomeworkAnalyticsService,
   ],
   exports: [HomeworkAnalyticsService, HomeworkService],

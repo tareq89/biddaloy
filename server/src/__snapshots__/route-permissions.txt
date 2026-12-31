@@ -963,6 +963,8 @@ POST /surveys/:id/close | SurveysController | perm: ACR_WRITE
 POST /surveys/:id/publish | SurveysController | perm: ACR_WRITE
 POST /surveys/:id/respond | SurveyRespondController | identity | roles: PARENT,STUDENT
 POST /syllabus-topics | SyllabusController | perm: SYLLABUS_MANAGE
+POST /syllabus-topics/bulk/commit | SyllabusBulkUploadController | perm: SYLLABUS_MANAGE
+POST /syllabus-topics/bulk/validate | SyllabusBulkUploadController | perm: SYLLABUS_MANAGE
 POST /teachers | UserController | perm: USER_CREATE
 POST /users | UserController | perm: USER_CREATE
 POST /users/:id/invitation/resend | UserController | perm: USER_CREATE

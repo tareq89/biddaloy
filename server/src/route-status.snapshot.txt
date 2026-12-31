@@ -961,6 +961,8 @@ GET    /api/v1/syllabus-topics                                                  
 POST   /api/v1/syllabus-topics                                                   401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 DELETE /api/v1/syllabus-topics/:id                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 PATCH  /api/v1/syllabus-topics/:id                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
+POST   /api/v1/syllabus-topics/bulk/commit                                       401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
+POST   /api/v1/syllabus-topics/bulk/validate                                     401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 PATCH  /api/v1/syllabus-topics/reorder                                           401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 GET    /api/v1/teachers                                                          401 401 PASS PASS PASS PASS PASS 403 403 PASS PASS PASS PASS -
 POST   /api/v1/teachers                                                          401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
