@@ -10,6 +10,7 @@ sources:
   - client-admin/src/routes/_staff/academics/syllabus/-plans-tab.tsx
   - client-admin/src/routes/_staff/academics/syllabus/-create-plan/create-plan-wizard.tsx
   - client-admin/src/routes/_staff/academics/syllabus/-library/library-tab.tsx
+  - client-admin/src/routes/_staff/academics/syllabus/-library/template-form-dialog.tsx
   - client-admin/src/routes/_staff/academics/study-plans/$planId.tsx
   - server/src/modules/homework/syllabus.controller.ts
   - server/src/modules/homework/syllabus.service.ts
@@ -247,7 +248,7 @@ knownIssues: []
 
 - **দেখতে:** সারিতে **দেখুন** চাপলে পাঠগুলো দেখায়।
 - **নিজের পরিকল্পনা বানাতে:** **আমার পরিকল্পনায় কপি করুন** চাপুন। [নতুন পাঠ পরিকল্পনা](#task-plan-create) খোলে, টেমপ্লেট বাছা অবস্থায়। কপি আলাদা; পরে টেমপ্লেট বদলালে কপি বদলায় না।
-- **টেমপ্লেট যোগ করতে** (অ্যাডমিন, একাডেমিক কো-অর্ডিনেটর): **টেমপ্লেট যোগ করুন** চাপুন, **উৎস** হিসেবে **পাঠ পরিকল্পনা থেকে** বা **CSV ফাইল থেকে** বাছুন। অথবা উপরে **CSV থেকে যোগ করুন**। একই নামে দুটি টেমপ্লেট হয় না।
+- **টেমপ্লেট যোগ করতে** (অ্যাডমিন, একাডেমিক কো-অর্ডিনেটর): **টেমপ্লেট যোগ করুন** চাপুন, **উৎস** হিসেবে **পাঠ পরিকল্পনা থেকে**, **CSV ফাইল থেকে** বা **এখানে পাঠ লিখুন** বাছুন। নিজে লিখলে শ্রেণি ও বিষয় বাছুন, তারপর প্রতিটি পাঠের নাম আর পিরিয়ড সংখ্যা (১ থেকে ২০) দিন; পরেরটির জন্য **পাঠ যোগ করুন** চাপুন। অথবা উপরে **CSV থেকে যোগ করুন**। একই নামে দুটি টেমপ্লেট হয় না।
 - **মুছতে:** অ্যাপ বলে আগে কপি করা পরিকল্পনার পাঠ থেকে যাবে।
 
 ---

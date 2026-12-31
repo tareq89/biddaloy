@@ -182,6 +182,18 @@ describe('Staff HR E2E (23.2.1)', () => {
       .expect(404);
   });
 
+  it('accepts an explicit null Bangla title on create and edit', async () => {
+    const send = (req: supertest.Test) =>
+      req.set('Authorization', `Bearer ${adminToken}`).set('X-Tenant-ID', TENANT_A);
+    const http = supertest(app.getHttpServer());
+    const created = await send(http.post(`${API}/designations`))
+      .send({ title_en: 'Null Title Post', title_bn: null, is_teaching: false })
+      .expect(201);
+    await send(http.patch(`${API}/designations/${created.body.id}`))
+      .send({ title_bn: null })
+      .expect(200);
+  });
+
   it('never lets a genuine tenant-B member read a tenant-A designation (tenant isolation)', async () => {
     const createRes = await supertest(app.getHttpServer())
       .post(`${API}/designations`)
@@ -238,6 +250,38 @@ describe('Staff HR E2E (23.2.1)', () => {
       .send({})
       .expect(200);
     expect(patchRes.body.department).toBe('Arts');
+  });
+
+  it('refuses a blank title, clears the Bangla title, and keeps a title staff have had', async () => {
+    const http = supertest(app.getHttpServer());
+    const as = (req: supertest.Test) =>
+      req.set('Authorization', `Bearer ${adminToken}`).set('X-Tenant-ID', TENANT_A);
+    await as(http.post(`${API}/designations`))
+      .send({ title_en: '', is_teaching: false })
+      .expect(400);
+    const { body: created } = await as(http.post(`${API}/designations`))
+      .send({ title_en: 'Librarian (E2E)', title_bn: 'গ্রন্থাগারিক', is_teaching: false })
+      .expect(201);
+    const one = `${API}/designations/${created.id}`;
+    await as(http.patch(one)).send({ title_en: '' }).expect(400);
+    const cleared = await as(http.patch(one)).send({ title_bn: '' }).expect(200);
+    expect(cleared.body.title_bn).toBeNull();
+
+    await dataSource.query(
+      `INSERT INTO staff_designation_history
+         (tenant_id, user_id, designation_id, effective_date, end_date, status)
+       VALUES ($1, $2, $3, '2020-01-01', '2020-12-31', 'REGULAR')`,
+      [TENANT_A, STAFF_USER_ID, created.id],
+    );
+    const refused = await as(http.delete(one)).expect(409);
+    expect(refused.body.details.code).toBe('DESIGNATION_IN_USE');
+    await as(http.get(one)).expect(200);
+
+    await dataSource.query(`DELETE FROM staff_designation_history WHERE designation_id = $1`, [
+      created.id,
+    ]);
+    await as(http.delete(one)).expect(200);
+    await as(http.get(one)).expect(404);
   });
 
   it('no-ops a PATCH with an empty body instead of 500ing (designation)', async () => {

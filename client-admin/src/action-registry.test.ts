@@ -98,6 +98,7 @@ const NAV_PATH_TO_ROUTE_ID: Record<string, string> = {
   '/guardians?invite=1': '/_staff/guardians/',
   '/staff?new=1': '/_staff/staff/',
   '/staff?promote=1': '/_staff/staff/',
+  '/staff/designations?new=1': '/_staff/staff/designations',
   '/grading-scales?new=1': '/_staff/grading-scales/',
   '/exams/templates?new=1': '/_staff/exams/templates/',
   '/students?photos=1': '/_staff/students/',
@@ -202,6 +203,7 @@ const REGISTERED_ACTION_FILES: Record<string, string> = {
   'feeSchedules.create': `${R}_staff/fees/schedules/-schedule-form-dialog.tsx`,
   'guardians.invite': `${R}_staff/guardians/-invite-guardians-dialog.tsx`,
   'staff.add': 'client-admin/src/routes/_staff/staff/new.tsx',
+  'staff.addDesignation': `${R}_staff/staff/-designation-form-dialog.tsx`,
   'staff.makeTeacher': `${R}_staff/staff/-promote-teacher-dialog.tsx`,
   'grading.createScale': `${R}_staff/grading-scales/index.tsx`,
   'examTemplates.create': `${R}_staff/exams/-template-form-dialog.tsx`,
@@ -367,6 +369,8 @@ describe('action-registry.ts', () => {
   const ROUTE_PERMISSION_EXCEPTIONS = new Set([
     // [76.5.02] ATTENDANCE_DEVICE_MANAGE is stricter than the settings page's SETTINGS_MANAGE gate.
     'settings.attendanceDevices.add',
+    // STAFF_HR_MANAGE is stricter than the designations page's STAFF_HR_READ gate.
+    'staff.addDesignation',
     'programs.add',
     // [81.3.3] Uploading marks is MARK_ENTER; `/marks` is MARK_VIEW.
     'marks.uploadSheet',

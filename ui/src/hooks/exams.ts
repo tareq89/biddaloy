@@ -180,13 +180,21 @@ export function useExamComponentsAll(examId: string | undefined) {
 // subjectId is defined here. These three take no subjectId —
 // they never need one.
 
+/** A component change also changes the marks grids, and the server regrades or
+ * reopens a processed exam. */
+function invalidateExamParts(queryClient: QueryClient, examId: string) {
+  void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] });
+  void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'marks-grid', examId] });
+  void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'progress', examId] });
+  invalidateExamResults(queryClient, examId);
+}
+
 export function useCreateExamComponent(examId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreateExamComponentInput) =>
       (await apiClient.post<ExamComponent>(`/exams/${examId}/components`, input)).data,
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] }),
+    onSuccess: () => invalidateExamParts(queryClient, examId),
   });
 }
 
@@ -195,8 +203,7 @@ export function useUpdateExamComponent(examId: string) {
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateExamComponentInput }) =>
       (await apiClient.patch<ExamComponent>(`/exams/${examId}/components/${id}`, input)).data,
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] }),
+    onSuccess: () => invalidateExamParts(queryClient, examId),
   });
 }
 
@@ -206,8 +213,7 @@ export function useDeleteExamComponent(examId: string) {
     mutationFn: async (id: string) => {
       await apiClient.delete(`/exams/${examId}/components/${id}`);
     },
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] }),
+    onSuccess: () => invalidateExamParts(queryClient, examId),
   });
 }
 
@@ -227,8 +233,7 @@ export function useCopyExamComponents(examId: string) {
     mutationFn: async (input: CopyExamComponentsInput) =>
       (await apiClient.post<CopyExamComponentsResult>(`/exams/${examId}/components/copy`, input))
         .data,
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'components', examId] }),
+    onSuccess: () => invalidateExamParts(queryClient, examId),
   });
 }
 
@@ -667,12 +672,17 @@ export function useStudentExamSchedule(studentId: string | undefined) {
   return useQuery(studentExamScheduleQueryOptions(studentId));
 }
 
-/** After process, publish or reopen: the exam's results, its detail, and every
- * per-student result card/list (`['students', id, 'results', …]`), which the
+/** After process, publish, reopen or a component change: the exam's results, its
+ * analysis, its detail, and every per-student result card/list (`['students', id, 'results', …]`), which the
  * staff report card reads [#2922]. */
 function invalidateExamResults(queryClient: QueryClient, examId: string) {
   void queryClient.invalidateQueries({ queryKey: resultsKey(examId) });
   void queryClient.invalidateQueries({ queryKey: examKeys.detail(examId) });
+  // `analysisKey` puts the kind before the exam id, so there is no per-exam prefix.
+  void queryClient.invalidateQueries({
+    predicate: (q) =>
+      q.queryKey[0] === 'exams' && q.queryKey[1] === 'analysis' && q.queryKey[3] === examId,
+  });
   void queryClient.invalidateQueries({
     predicate: (q) => q.queryKey[0] === 'students' && q.queryKey[2] === 'results',
   });

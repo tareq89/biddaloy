@@ -264,6 +264,11 @@ export const PALETTE_ALLOW_LIST: readonly PaletteAllowListEntry[] = [
     reason: 'Acts on one staff member',
   },
   { file: `${R}_staff/staff/-edit-teacher-dialog.tsx`, reason: 'Edits one row' },
+  { file: `${R}_staff/exams/-detail/edit-component-dialog.tsx`, reason: 'Edits one row' },
+  {
+    file: `${R}_staff/grading-scales/-rename-scale-dialog.tsx`,
+    reason: 'Renames the one scale that is open',
+  },
   { file: `${R}_staff/staff/-edit-user-dialog.tsx`, reason: 'Edits one row' },
   { file: `${R}_staff/staff/-remove-member-dialog.tsx`, reason: 'Confirm dialog for one row' },
   { file: `${R}_staff/staff/-restore-member-dialog.tsx`, reason: 'Confirm dialog for one row' },

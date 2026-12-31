@@ -1,9 +1,9 @@
 /**
- * Add a library template (from a study plan or a CSV file) or rename one. Shown only to
+ * Add a library template (from a study plan, a CSV file, or lessons written here) or rename one. Shown only to
  * STUDY_PLAN_TEMPLATE_MANAGE holders; the server's 403 is the second line. A name clash
  * (409 `STUDY_PLAN_TEMPLATE_NAME_TAKEN`) is a field error under Name.
  */
-import { STUDY_PLAN_CSV_COLUMNS } from '@biddaloy/shared';
+import { STUDY_PLAN_CSV_COLUMNS, STUDY_PLAN_LIMITS } from '@biddaloy/shared';
 import { apiClient } from '@biddaloy/ui/api';
 import {
   Button,
@@ -26,6 +26,7 @@ import {
 import {
   invalidateStudyPlanViews,
   useClasses,
+  useCreateStudyPlanTemplate,
   useCreateTemplateFromPlan,
   useStudyPlans,
   useSubjects,
@@ -36,6 +37,7 @@ import {
 import { useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { downloadCsv, formatNumber } from '@biddaloy/ui/utils';
 import { useQueryClient } from '@tanstack/react-query';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
 import { subjectName } from '../../homework/-subject-name';
@@ -47,7 +49,17 @@ export interface TemplateFormTarget {
   subject_code: string;
 }
 
-type Source = 'plan' | 'csv';
+type Source = 'plan' | 'csv' | 'write';
+interface LessonRow {
+  key: number;
+  title: string;
+  periods: string;
+}
+const { titleMax, periodsMin, periodsMax, maxLessons } = STUDY_PLAN_LIMITS;
+const validPeriods = (value: string) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= periodsMin && n <= periodsMax;
+};
 const MAX_ERRORS_SHOWN = 5;
 
 export function TemplateFormDialog({
@@ -79,6 +91,8 @@ export function TemplateFormDialog({
       })
     | null
   >(null);
+  const [rows, setRows] = React.useState<LessonRow[]>([{ key: 0, title: '', periods: '1' }]);
+  const nextKey = React.useRef(1);
   const [nameTaken, setNameTaken] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -88,6 +102,7 @@ export function TemplateFormDialog({
   const plans = useStudyPlans({ limit: 100 });
   const validate = useValidateStudyPlanImport();
   const fromPlan = useCreateTemplateFromPlan(planId ?? '');
+  const createTemplate = useCreateStudyPlanTemplate();
   const update = useUpdateStudyPlanTemplate();
 
   const grades = [
@@ -104,8 +119,17 @@ export function TemplateFormDialog({
   }));
 
   const isRename = rename !== undefined;
-  const needsScope = isRename || source === 'csv';
+  const needsScope = isRename || source !== 'plan';
   const scopeReady = !needsScope || (grade !== '' && code !== '');
+  // A row left blank at the end is ignored; one with periods changed but no title is not.
+  const written = rows.filter((row) => row.title.trim() !== '');
+  const lessonsReady =
+    written.length > 0 &&
+    rows.every((row) =>
+      row.title.trim() === '' ? row.periods === '1' : validPeriods(row.periods),
+    );
+  const setRow = (key: number, patch: Partial<LessonRow>) =>
+    setRows((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   async function onFile(file: File | undefined) {
     setChecked(null);
@@ -134,7 +158,9 @@ export function TemplateFormDialog({
       ? scopeReady
       : source === 'plan'
         ? planId !== null
-        : scopeReady && checked !== null && checked.hard_error_count === 0);
+        : source === 'write'
+          ? scopeReady && lessonsReady
+          : scopeReady && checked !== null && checked.hard_error_count === 0);
 
   async function save() {
     setSaving(true);
@@ -149,6 +175,16 @@ export function TemplateFormDialog({
         });
       } else if (source === 'plan') {
         await fromPlan.mutateAsync({ name: trimmed });
+      } else if (source === 'write') {
+        await createTemplate.mutateAsync({
+          name: trimmed,
+          class_grade: Number(grade),
+          subject_code: code,
+          lessons: written.map((row) => ({
+            title: row.title.trim(),
+            periods: Number(row.periods),
+          })),
+        });
       } else {
         // Direct call: the hook's error wrapper drops `ApiError.details`, which the 409 needs.
         await apiClient.post('/study-plans/import/commit', {
@@ -210,6 +246,7 @@ export function TemplateFormDialog({
               options={[
                 { value: 'plan', title: t('library.form.fromPlan') },
                 { value: 'csv', title: t('library.form.fromCsv') },
+                { value: 'write', title: t('library.form.fromScratch') },
               ]}
             />
           )}
@@ -323,6 +360,64 @@ export function TemplateFormDialog({
                 </ul>
               )}
             </div>
+          )}
+
+          {!isRename && source === 'write' && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1.5 text-label">{t('library.form.lessons')}</legend>
+              {rows.map((row, index) => {
+                const n = formatNumber(index + 1, regionConfig);
+                return (
+                  <div key={row.key} className="flex items-center gap-2">
+                    <Input
+                      aria-label={t('library.form.lessonTitle', { n })}
+                      placeholder={t('library.form.lessonTitle', { n })}
+                      value={row.title}
+                      maxLength={titleMax}
+                      onChange={(e) => setRow(row.key, { title: e.target.value })}
+                    />
+                    <Input
+                      type="number"
+                      className="w-24 shrink-0"
+                      aria-label={t('library.form.lessonPeriods', { n })}
+                      min={periodsMin}
+                      max={periodsMax}
+                      value={row.periods}
+                      aria-invalid={!validPeriods(row.periods)}
+                      onChange={(e) => setRow(row.key, { periods: e.target.value })}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('library.form.removeLesson', { n })}
+                      disabled={rows.length === 1}
+                      onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </Button>
+                  </div>
+                );
+              })}
+              <p className="text-caption text-text-secondary">
+                {t('library.form.periodsHint', {
+                  min: formatNumber(periodsMin, regionConfig),
+                  max: formatNumber(periodsMax, regionConfig),
+                })}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                disabled={rows.length >= maxLessons}
+                onClick={() =>
+                  setRows((prev) => [...prev, { key: nextKey.current++, title: '', periods: '1' }])
+                }
+              >
+                <PlusIcon aria-hidden="true" />
+                {t('library.form.addLesson')}
+              </Button>
+            </fieldset>
           )}
 
           {failed && (

@@ -128,7 +128,9 @@ describe('IntakeController rounds and stages (e2e)', () => {
   it('the same Idempotency-Key on create replays one round', async () => {
     const key = `round-${Date.now()}`;
     const send = () =>
-      as(http().post(BASE), UserRole.ADMIN).set('Idempotency-Key', key).send(body({ title: 'Idem' }));
+      as(http().post(BASE), UserRole.ADMIN)
+        .set('Idempotency-Key', key)
+        .send(body({ title: 'Idem' }));
     const first = await send().expect(201);
     const second = await send().expect(201);
     expect(second.body.id).toBe(first.body.id);
@@ -223,6 +225,14 @@ describe('IntakeController rounds and stages (e2e)', () => {
     ).expect(409);
     expect(res.body.details.code).toBe('ADMISSION_STAGE_HAS_RESULTS');
 
+    // With results saved the full marks are fixed, but the title and the rest of config are not.
+    const one = `${BASE}/${round.id}/stages/${added.id}`;
+    const marks = await as(http().patch(one), UserRole.ADMIN)
+      .send({ config: { total_marks: 50 } })
+      .expect(409);
+    expect(marks.body.details.code).toBe('ADMISSION_STAGE_MARKS_LOCKED');
+    await as(http().patch(one), UserRole.ADMIN).send({ title: 'Viva 3', config: {} }).expect(200);
+
     await ds.query(`DELETE FROM admission_stage_results WHERE tenant_id = $1`, [SEED_TENANT_ID]);
     await as(http().delete(`${BASE}/${round.id}/stages/${added.id}`), UserRole.ADMIN).expect(204);
     const [row] = await ds.query(`SELECT deleted_at FROM admission_stages WHERE id = $1`, [
@@ -231,6 +241,38 @@ describe('IntakeController rounds and stages (e2e)', () => {
     expect(row.deleted_at).not.toBeNull();
     const after = (await as(http().get(`${BASE}/${round.id}/stages`), UserRole.ADMIN)).body;
     expect(after.map((s: { id: string }) => s.id)).not.toContain(added.id);
+  });
+
+  it('full marks can be set before results; a bad value is a 400', async () => {
+    const round = await createRound({ template_key: 'WRITTEN' });
+    const [stage] = (await as(http().get(`${BASE}/${round.id}/stages`), UserRole.ADMIN)).body;
+    const one = `${BASE}/${round.id}/stages/${stage.id}`;
+    const res = await as(http().patch(one), UserRole.ADMIN)
+      .send({ config: { ...stage.config, total_marks: 50 } })
+      .expect(200);
+    expect(res.body).toMatchObject({ max_score: 50, mode: 'SCORE' });
+    for (const total_marks of [0, -5, 1001, 10.001, '50']) {
+      await as(http().patch(one), UserRole.ADMIN).send({ config: { total_marks } }).expect(400);
+    }
+  });
+
+  it('stages cannot be added or removed once the round has a list', async () => {
+    const round = await createRound({ template_key: 'WRITTEN_VIVA' });
+    const stages = (await as(http().get(`${BASE}/${round.id}/stages`), UserRole.ADMIN)).body;
+    await ds.query(
+      `INSERT INTO admission_lists (tenant_id, intake_id, kind, sequence, order_by, capacity)
+       VALUES ($1, $2, 'MERIT', 1, 'MERIT', 5)`,
+      [SEED_TENANT_ID, round.id],
+    );
+    const add = await as(http().post(`${BASE}/${round.id}/stages`), UserRole.ADMIN)
+      .send({ kind: 'VIVA' })
+      .expect(409);
+    expect(add.body.details.code).toBe('ADMISSION_STAGES_LOCKED');
+    const del = await as(
+      http().delete(`${BASE}/${round.id}/stages/${stages[1].id}`),
+      UserRole.ADMIN,
+    ).expect(409);
+    expect(del.body.details.code).toBe('ADMISSION_STAGES_LOCKED');
   });
 
   it('a round in a closed year is a 409 on create (ACADEMIC_YEAR_CLOSED)', async () => {

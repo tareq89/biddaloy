@@ -9,6 +9,8 @@ sources:
   - client-admin/src/routes/_staff/staff/-add-user-dialog.tsx
   - client-admin/src/routes/_staff/staff/new.tsx
   - client-admin/src/routes/_staff/staff/-edit-user-dialog.tsx
+  - client-admin/src/routes/_staff/staff/designations.tsx
+  - client-admin/src/routes/_staff/staff/-designation-form-dialog.tsx
   - client-admin/src/routes/_staff/staff/-promote-teacher-dialog.tsx
   - client-admin/src/routes/_staff/staff/-edit-teacher-dialog.tsx
   - client-admin/src/routes/_staff/staff/-remove-member-dialog.tsx
@@ -35,6 +37,7 @@ labels:
     staff:removeMember.*,
     staff:resetDialog.*,
     staff:detail.*,
+    staff:designations.*,
     nav:items.staff,
     nav:groups.people,
     common:status.user.*,
@@ -55,6 +58,8 @@ helpIds:
     people.staff.field.designations,
     people.staff.field.cardNo,
     people.staff.action.edit,
+    people.staff.action.addDesignation#task-designations,
+    people.staff.action.deleteDesignation#task-designations,
   ]
 devices: [desktop]
 entry: [sidebar, palette, page:admin.createSchool]
@@ -92,6 +97,7 @@ This page is about the **staff list**. The list holds everyone at the school: te
   - [Bring a former staff member back](#task-restore)
   - [Print staff ID cards](#task-print)
   - [Give a staff member a card number](#task-card)
+  - [Keep the list of designations](#task-designations)
   - [The staff member's page: the tabs](#task-detail)
 - [Problems and fixes](#trouble)
 - [Who can do what](#roles)
@@ -345,6 +351,20 @@ When you open the **HR record** tab again, the saved number is shown in the box.
 
 → If another staff member already has the number, the box says "This card number already belongs to another staff member." Use 1 to 64 English letters (A–Z, a–z), numbers or dashes. Bangla letters are not saved. To add the machine itself: [Settings](../administration/settings.md#task-devices). For students: [Students](students.md#task-card).
 
+### Keep the list of designations <a href="#task-designations" id="task-designations"></a>
+
+A **designation** is a job title, such as Head Teacher or Office Assistant. You choose from this list when you promote someone on their **HR record** tab, and when you filter the staff list.
+
+1. On the staff list press **Designations** at the top.
+2. Press **Add designation**. Write the **Title (English)**, and the **Title (Bangla)** if you want it. Tick **This is a teaching post** for teachers. Press **Save**.
+
+   → The title comes into the list.
+
+- **To change a title:** press **Edit designation** on its row. Everyone who has it shows the new title, and so do past records. Rename only to correct the title, not to turn it into a different job.
+- **To delete one:** press **Delete designation** on its row. If any staff member has it now or had it before, it cannot be deleted; change its title instead.
+
+Only an Admin can open this page.
+
 ### The staff member's page: the tabs <a href="#task-detail" id="task-detail"></a>
 
 Press a person's name in the list, or **View**, to open their page. At the top are their name, status, role, the date they joined this school and their last sign-in (**Not yet** if they have never signed in). The tabs are below:
@@ -382,6 +402,7 @@ Which tabs you see depends on your permissions. To see and change the assignment
 | **This person already has a teacher profile.**                                                                               | You do not need to give one again. Press **Edit** on the **Teacher profile** card on their page.                                          | Admin        |
 | **This person keeps their staff employee ID, and another teacher already uses it. Change that teacher's employee ID first.** | Open the page of the teacher who uses the ID, press **Edit** on the **Teacher profile** card, change the **Employee ID**, then try again. | Admin        |
 | **That person is not a member of this school.**                                                                              | Reload the list. If they were removed, [bring them back](#task-restore) first.                                                            | Admin        |
+| **Another designation already has this title.**                                                                              | Write a different title, or use the one already in the list.                                                                              | —            |
 | **Could not remove this member. Please try again.**                                                                          | Check your internet and press **Remove access** again.                                                                                    | Admin        |
 | **Could not bring this person back. Please try again.**                                                                      | Check your internet and press **Bring back** again.                                                                                       | Admin        |
 | **Could not resend the invitation. Please try again.**                                                                       | Check that they have an email or phone ([change contact details](#task-edit)), then press **Resend invitation** again.                    | Admin        |

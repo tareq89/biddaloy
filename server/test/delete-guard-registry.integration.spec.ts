@@ -16,6 +16,7 @@ import { ExamsService } from '../src/modules/exams/exams.service';
 import { ExamTemplatesService } from '../src/modules/exams/exam-templates.service';
 import { ResultsService } from '../src/modules/exams/results.service';
 import { FinalResultsService } from '../src/modules/final-results/final-results.service';
+import { DesignationService } from '../src/modules/staff-hr/designation.service';
 import { AttendanceSummaryService } from '../src/modules/attendance/attendance-summary.service';
 import { SchoolSettingsReader } from '../src/modules/schools/settings/school-settings-reader.service';
 import { SchoolsService } from '../src/modules/schools/schools.service';
@@ -40,6 +41,7 @@ const PARENT_NAMES = [
   'FeeStructure',
   'Exam',
   'FinalResult',
+  'Designation',
 ];
 
 /**
@@ -68,6 +70,7 @@ describe('delete-guard registry (integration)', () => {
       // ExamsService.remove uses neither; stubbed so the module stays small.
       { provide: ExamTemplatesService, useValue: {} },
       { provide: ResultsService, useValue: {} },
+      DesignationService,
       FinalResultsService,
       // FinalResultsService.remove never reads attendance.
       { provide: AttendanceSummaryService, useValue: {} },
@@ -93,6 +96,7 @@ describe('delete-guard registry (integration)', () => {
         feeStructures: module.get(FeeStructureService),
         exams: module.get(ExamsService),
         finalResults: module.get(FinalResultsService),
+        designations: module.get(DesignationService),
       },
     };
   }, 60000);

@@ -636,6 +636,11 @@
       "archetype": "list"
     },
     {
+      "path": "/staff/designations",
+      "role": "admin",
+      "archetype": "list"
+    },
+    {
       "path": "/staff/evaluations",
       "role": "admin",
       "archetype": "list"

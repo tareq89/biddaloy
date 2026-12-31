@@ -14,6 +14,7 @@ import {
 import {
   downloadListExport,
   guardiansQueryOptions,
+  useDeleteGuardian,
   useGuardians,
   useHasPermission,
   type Guardian,
@@ -23,10 +24,12 @@ import { ListShell, useListShellState, type FilterFieldDescriptor } from '@bidda
 import { formatNumber, formatPhone } from '@biddaloy/ui/utils';
 import { createFileRoute } from '@tanstack/react-router';
 import { SendIcon } from 'lucide-react';
+import * as React from 'react';
 import { z } from 'zod';
 
 import { useLandingFlag } from '../-use-landing-flag';
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../../route-loaders';
+import { DangerConfirmDialog } from '../classes/-dialog-kit';
 
 import { InviteGuardiansDialog } from './-invite-guardians-dialog';
 import { RELATIONSHIP_VALUES, relationshipLabel } from './-relationship-label';
@@ -113,6 +116,8 @@ function GuardiansListPage() {
   const filters = state.filters as GuardianFilters;
   const canInvite = useHasPermission(Permission.USER_CREATE);
   const canExportAll = useHasPermission(Permission.REPORTS_EXPORT);
+  const canDelete = useHasPermission(Permission.GUARDIAN_DELETE);
+  const [deleting, setDeleting] = React.useState<Guardian | null>(null);
   const [inviteOpen, setInviteOpen] = useLandingFlag('invite', canInvite);
 
   const sortField = state.sorting ? SORT_FIELD_BY_COLUMN[state.sorting.id] : undefined;
@@ -275,6 +280,12 @@ function GuardiansListPage() {
             to: `/guardians/${row.id}`,
             'data-focus-anchor': row.id,
           },
+          {
+            intent: 'delete',
+            label: t('deleteDialog.title'),
+            allowed: canDelete,
+            onClick: () => setDeleting(row),
+          },
         ]}
         data={guardiansQuery.data?.data ?? []}
         getRowId={(row) => row.id}
@@ -299,7 +310,32 @@ function GuardiansListPage() {
         announceResults={(count, total) => t('list.announceResults', { count, total })}
       />
       <InviteGuardiansDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      {deleting && <DeleteGuardian guardian={deleting} onClose={() => setDeleting(null)} />}
     </RegionConfigProvider>
+  );
+}
+
+function DeleteGuardian({ guardian, onClose }: { guardian: Guardian; onClose: () => void }) {
+  const { t } = useTranslation('guardians');
+  const remove = useDeleteGuardian();
+  const students = guardian.students.map((student) => student.full_name).join(', ');
+  return (
+    <DangerConfirmDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={t('deleteDialog.title')}
+      description={[
+        students
+          ? t('deleteDialog.linked', { name: guardian.full_name, students })
+          : t('deleteDialog.unlinked', { name: guardian.full_name }),
+        t('deleteDialog.effect'),
+      ].join(' ')}
+      error={remove.isError ? t('deleteDialog.error') : undefined}
+      confirmLabel={t('deleteDialog.title')}
+      busy={remove.isPending}
+      onConfirm={() => remove.mutate(guardian.id, { onSuccess: onClose })}
+      helpId="people.guardians.action.delete"
+    />
   );
 }
 

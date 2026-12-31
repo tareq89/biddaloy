@@ -154,7 +154,12 @@
     "deleteTitle": "Delete this part?",
     "deleteDescription": "“{{name}}” will be removed from {{subject}}.",
     "delete": "Delete",
-    "deleteError": "Couldn't delete the part."
+    "deleteError": "Couldn't delete the part.",
+    "editTitle": "Edit part",
+    "editDescription": "The kind cannot change. To change it, delete the part and add a new one.",
+    "errorPassMarksInvalid": "Pass marks must be from 0 to the full marks.",
+    "errorBelowEntered": "A student already has more marks than this. Full marks cannot be lower than a mark already entered.",
+    "editError": "Couldn't save. Check that no other part of this subject has the same name, then try again."
   },
   "componentKind": {
     "WRITTEN": "Written",

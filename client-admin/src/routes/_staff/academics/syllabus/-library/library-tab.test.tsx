@@ -293,4 +293,41 @@ describe('Syllabus › Template library', () => {
       ).toBe(true),
     );
   });
+
+  it('writes a template by hand: blank rows are left out, a bad period count blocks Save', async () => {
+    handlers();
+    let body: unknown;
+    server.use(
+      http.post('/api/v1/study-plan-templates', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 'tpl2', lessons: [] }, { status: 201 });
+      }),
+    );
+    render('ADMIN');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add template' }));
+    await user.type(await screen.findByLabelText('Template name'), 'By hand');
+    await user.click(screen.getByRole('radio', { name: /Write the lessons here/ }));
+    await pickScope(user);
+    const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+    expect(save().disabled).toBe(true);
+
+    await user.type(screen.getByLabelText(/^Lesson /), 'Fractions');
+    const periods = screen.getByLabelText(/^Periods for lesson /);
+    await user.clear(periods);
+    await user.type(periods, '21');
+    expect(save().disabled).toBe(true);
+    await user.clear(periods);
+    await user.type(periods, '3');
+    await user.click(screen.getByRole('button', { name: 'Add lesson' }));
+    await user.click(save());
+    await waitFor(() =>
+      expect(body).toEqual({
+        name: 'By hand',
+        class_grade: 7,
+        subject_code: 'MATH',
+        lessons: [{ title: 'Fractions', periods: 3 }],
+      }),
+    );
+  });
 });

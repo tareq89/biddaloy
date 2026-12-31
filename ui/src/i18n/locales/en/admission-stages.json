@@ -117,5 +117,25 @@
       "MISSING_APPLICANTS": "Some applicants of this step are not in the file",
       "other": "This row has a problem"
     }
+  },
+  "manage": {
+    "add": "Add a step",
+    "edit": "Edit step",
+    "remove": "Remove step",
+    "addText": "The new step goes after the last test, before the merit list.",
+    "editText": "Date, time and venue stay as they are.",
+    "kind": "What kind of step?",
+    "title": "Name of the step",
+    "fullMarks": "Full marks",
+    "removeTitle": "Remove this step?",
+    "removeText": "“{{name}}” will be taken out of this round. Its date, time and venue go with it.",
+    "errors": {
+      "fullMarks": "Full marks must be more than 0 and at most 1000.",
+      "save": "Could not save the step. Try again.",
+      "remove": "Could not remove the step. Try again.",
+      "hasResults": "This step already has marks or results, so it cannot be removed.",
+      "marksLocked": "Marks are already saved for this step, so its full marks cannot change.",
+      "locked": "This round already has a merit list, so steps cannot be added or removed."
+    }
   }
 }

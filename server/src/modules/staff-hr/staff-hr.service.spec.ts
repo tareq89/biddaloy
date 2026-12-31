@@ -66,7 +66,17 @@ function createHistoryRepoStub(existing: StaffDesignationHistory[] = []) {
     }),
   };
   repo.manager = {
-    transaction: vi.fn(async (cb: any) => cb({ getRepository: () => repo })),
+    transaction: vi.fn(async (cb: any) =>
+      cb({
+        getRepository: () => repo,
+        // shareLockLive on the designation: found.
+        createQueryBuilder: () => ({
+          setLock: () => ({
+            where: () => ({ select: () => ({ getMany: async () => [{ id: 'locked' }] }) }),
+          }),
+        }),
+      }),
+    ),
   };
   return { repo, rows };
 }

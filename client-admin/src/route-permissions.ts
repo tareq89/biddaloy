@@ -61,6 +61,7 @@ export const STAFF_ROUTE_PERMISSIONS: Record<string, Permission> = {
   // matching `/_staff/classes/$classId`'s own Teachers tab (the same
   // assign/unassign mutations, just a cross-section view of them).
   '/_staff/staff/teaching-assignments': Permission.CLASS_MANAGE,
+  '/_staff/staff/designations': Permission.STAFF_HR_READ,
   // [28.4.1] Evaluations register — same gate as the ACR form it links to.
   '/_staff/staff/evaluations': Permission.ACR_READ,
   // [52.4.1] Decide rights come from the catalogue, not a route gate.

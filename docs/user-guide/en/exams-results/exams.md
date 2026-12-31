@@ -11,6 +11,7 @@ sources:
   - client-admin/src/routes/_staff/exams/-copy-components-dialog.tsx
   - client-admin/src/routes/_staff/exams/-detail/progress-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/components-panel.tsx
+  - client-admin/src/routes/_staff/exams/-detail/edit-component-dialog.tsx
   - client-admin/src/routes/_staff/exams/-detail/schedule-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/results-panel.tsx
   - client-admin/src/routes/_staff/exams/-detail/print-panel.tsx
@@ -51,6 +52,7 @@ helpIds:
     examsResults.exams.action.add,
     examsResults.exams.action.edit,
     examsResults.exams.action.addComponent,
+    examsResults.exams.action.editComponent#task-components,
     examsResults.exams.action.copyComponents,
     examsResults.exams.action.addSchedule,
     examsResults.exams.field.name,
@@ -182,13 +184,15 @@ Exam details are saved only when you are online; they cannot be kept on the devi
 
 <img src="img/exams-04-tab1.png" alt="the Marks breakdown tab, with the subject picker, the list of parts and the Add a part section marked, Admin">
 
-**To delete a part:** press **Delete** on its row, then press **Delete** in the **Delete this part?** dialog. There is no button to change a part here; if it is wrong, delete it and add it again.
+**To delete a part:** press **Delete** on its row, then press **Delete** in the **Delete this part?** dialog.
+
+**To change a part:** press **Edit part** on its row, change the **Name**, **Full marks** or **Pass marks**, and press **Save**. The kind cannot change; delete the part and add it again. Full marks cannot go below a mark already entered.
 
 **Rules:**
 
 - Two parts of one subject cannot have the same name, and there can be only one attendance part.
 - Pass marks cannot be more than full marks.
-- Once the results are processed (**Processed**), you can add or delete parts; the results are then worked out again by themselves.
+- Once the results are processed (**Processed**), you can add, change or delete parts; the results are then worked out again by themselves.
 - Once the results are **Published**, parts cannot be changed. It says **Results are published. Reopen the results to change the exam parts.**
 
 ### Copy parts from somewhere else <a href="#task-copy" id="task-copy"></a>

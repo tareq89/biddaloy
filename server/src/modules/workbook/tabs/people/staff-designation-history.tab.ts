@@ -1,6 +1,8 @@
 import type { EntityManager } from 'typeorm';
 import { StaffEmploymentStatus } from '@biddaloy/shared';
 import { StaffDesignationHistory } from '../../../staff-hr/entities/staff-designation-history.entity';
+import { shareLockLive } from '../../../../common/utils/share-lock-live';
+import { Designation } from '../../../staff-hr/entities/designation.entity';
 import { fromCell, formatDateOnly } from '../../codec/cell-format';
 import { optionalKeyOf } from '../../codec/tab-spec';
 import type {
@@ -207,6 +209,14 @@ export const staffDesignationHistoryTab: TabSpec<
     // NOT NULL: a blank cell (a departed member) never clears the stored staff member.
     const staffUserId = row.staff_user_id ?? history.user_id;
     if (!staffUserId) throw new Error('Designation history needs a staff member.');
+    // Holds off a concurrent delete of the designation until this row is committed. An unchanged
+    // reference is left alone, so an old row can still be restored.
+    if (
+      history.designation_id !== row.designation_id &&
+      (await shareLockLive(m, Designation, [row.designation_id], tenantId)) === 0
+    ) {
+      throw new Error('The designation was deleted while the restore ran.');
+    }
     history.tenant_id = tenantId;
     history.user_id = staffUserId;
     history.designation_id = row.designation_id;

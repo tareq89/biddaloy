@@ -642,5 +642,28 @@
   },
   "bulkUpload": {
     "cardNoDuplicate": "Row {{row}}: this card number is already used — use a different number."
+  },
+  "designations": {
+    "title": "Designations",
+    "subtitle": "The job titles your staff can have, such as Head Teacher or Office Assistant.",
+    "titleEn": "Title (English)",
+    "titleBn": "Title (Bangla)",
+    "kind": "Type",
+    "teaching": "Teaching",
+    "nonTeaching": "Non-teaching",
+    "isTeaching": "This is a teaching post",
+    "add": "Add designation",
+    "edit": "Edit designation",
+    "delete": "Delete designation",
+    "formText": "Staff see this title in their own language. Renaming also changes it on past records.",
+    "titleRequired": "Write the English title.",
+    "duplicate": "Another designation already has this title.",
+    "saveError": "Could not save. Try again.",
+    "deleteText": "“{{name}}” will be removed from the list.",
+    "inUse": "Some staff have this designation now or had it before, so it cannot be deleted. You can change its title instead.",
+    "deleteError": "Could not delete. Try again.",
+    "loadError": "Could not load the designations.",
+    "emptyTitle": "No designations yet",
+    "emptyText": "Add the job titles of your school. Then you can give one to each staff member."
   }
 }

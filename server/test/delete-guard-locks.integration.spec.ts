@@ -3,8 +3,12 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
+import { StaffEmploymentStatus } from '@biddaloy/shared';
 import { createTestModule } from '@test/helpers/module.helper';
 import { ALL_ENTITIES } from '@test/all-entities';
+import { DesignationService } from '../src/modules/staff-hr/designation.service';
+import { Designation } from '../src/modules/staff-hr/entities/designation.entity';
+import { StaffDesignationHistory } from '../src/modules/staff-hr/entities/staff-designation-history.entity';
 import { AuditService } from '../src/modules/audit/audit.service';
 import { AcademicYearService } from '../src/modules/academics/academic-year.service';
 import { ClassService, SectionService } from '../src/modules/classes/classes.service';
@@ -14,6 +18,7 @@ import { FeeStructureService } from '../src/modules/fees/fees.service';
 import { GradingService } from '../src/modules/grading/grading.service';
 import { SchoolSettingsReader } from '../src/modules/schools/settings/school-settings-reader.service';
 import { SchoolsService } from '../src/modules/schools/schools.service';
+import { staffDesignationHistoryTab } from '../src/modules/workbook/tabs/people/staff-designation-history.tab';
 import { Ctx, GUARDED, PARENTS, ParentKind } from './delete-guard-registry';
 import { SEED_ADMIN_USER_ID } from './constants';
 
@@ -39,6 +44,7 @@ describe('delete-guard parent locks (integration)', () => {
       RoomsService,
       GradingService,
       FeeStructureService,
+      DesignationService,
       AuditService,
       SchoolSettingsReader,
       { provide: SchoolsService, useValue: {} },
@@ -69,6 +75,7 @@ describe('delete-guard parent locks (integration)', () => {
         rooms: module.get(RoomsService),
         grading: module.get(GradingService),
         feeStructures: module.get(FeeStructureService),
+        designations: module.get(DesignationService),
         // No lock test here removes an exam.
         exams: {} as never,
         finalResults: {} as never,
@@ -77,14 +84,17 @@ describe('delete-guard parent locks (integration)', () => {
   }
 
   /** True once some backend is blocked waiting for a lock (our remove()). */
-  async function waitForBlockedBackend(): Promise<void> {
+  async function waitForBlockedBackend(
+    lock: 'FOR UPDATE' | 'FOR SHARE' = 'FOR UPDATE',
+  ): Promise<void> {
     await expect
       .poll(
         async () => {
           const rows = await ds.query(
             `SELECT 1 FROM pg_stat_activity
              WHERE datname = current_database() AND wait_event_type = 'Lock'
-               AND pid <> pg_backend_pid() AND query ILIKE '%FOR UPDATE%'`,
+               AND pid <> pg_backend_pid() AND query ILIKE $1`,
+            [`%${lock}%`],
           );
           return rows.length;
         },
@@ -195,6 +205,18 @@ describe('delete-guard parent locks (integration)', () => {
     expect(rows[0].old_values.teacher_assignments_removed).toBe(1);
   });
 
+  it('a restore does not write history for a designation deleted under it', async () => {
+    const [{ id }] = await ds.query(
+      `INSERT INTO designations (id, title_en, is_teaching, tenant_id, deleted_at)
+       VALUES (gen_random_uuid(), 'Gone', false, $1, NOW()) RETURNING id`,
+      [ctx.tenantId],
+    );
+    const row = { designation_id: id, staff_user_id: SEED_ADMIN_USER_ID };
+    await expect(
+      ds.transaction((m) => staffDesignationHistoryTab.upsert(row as never, null, ctx.tenantId, m)),
+    ).rejects.toThrow('deleted while the restore ran');
+  });
+
   it("404s another school's fee-structure remove from the lock read", async () => {
     const parentId = await PARENTS.FeeStructure.make(ctx);
     const other = await newCtx(randomUUID());
@@ -203,4 +225,67 @@ describe('delete-guard parent locks (integration)', () => {
     );
     expect(await PARENTS.FeeStructure.isGone(ctx, parentId)).toBe(false);
   });
+
+  // The workbook restore writes history without going through a service, so it needs its own lock.
+  const restoreRow = (designationId: string) => ({
+    id: randomUUID(),
+    staff_key: '',
+    designation_key: '',
+    staff_user_id: SEED_ADMIN_USER_ID,
+    designation_id: designationId,
+    effective_date: '2021-01-01',
+    end_date: '2021-12-31',
+    status: StaffEmploymentStatus.REGULAR,
+    notes: null,
+  });
+
+  it('a designation remove() waits for a restore that is writing history', async () => {
+    const id = await PARENTS.Designation.make(ctx);
+    const qr = ds.createQueryRunner();
+    await qr.connect();
+    await qr.startTransaction();
+    let removal: Promise<unknown> | undefined;
+    try {
+      try {
+        await staffDesignationHistoryTab.upsert(restoreRow(id), null, ctx.tenantId, qr.manager);
+        removal = PARENTS.Designation.remove(ctx, id);
+        removal.catch(() => {});
+        await waitForBlockedBackend();
+      } finally {
+        await qr.commitTransaction();
+      }
+    } finally {
+      await qr.release();
+    }
+    await expect(removal).rejects.toBeInstanceOf(ConflictException);
+    expect(await PARENTS.Designation.isGone(ctx, id)).toBe(false);
+  }, 30000);
+
+  it('a restore waits for a designation remove() and then writes no history', async () => {
+    const id = await PARENTS.Designation.make(ctx);
+    const qr = ds.createQueryRunner();
+    await qr.connect();
+    await qr.startTransaction();
+    let write: Promise<unknown> | undefined;
+    try {
+      try {
+        // Its own transaction becomes a savepoint, so the row lock lasts until our commit.
+        await new DesignationService(
+          qr.manager.getRepository(Designation),
+          module.get(AuditService),
+        ).remove(id, ctx.tenantId, SEED_ADMIN_USER_ID);
+        write = ds.transaction((m) =>
+          staffDesignationHistoryTab.upsert(restoreRow(id), null, ctx.tenantId, m),
+        );
+        write.catch(() => {});
+        await waitForBlockedBackend('FOR SHARE');
+      } finally {
+        await qr.commitTransaction();
+      }
+    } finally {
+      await qr.release();
+    }
+    await expect(write).rejects.toThrow('deleted while the restore ran');
+    expect(await ds.getRepository(StaffDesignationHistory).countBy({ designation_id: id })).toBe(0);
+  }, 30000);
 });

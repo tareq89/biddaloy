@@ -117,6 +117,22 @@ export function admissionStageKindLocked(): ConflictException {
   });
 }
 
+// Changing the full marks would make saved marks wrong (80 out of 50). Fixed text, no ids.
+export function admissionStageMarksLocked(): ConflictException {
+  return new ConflictException({
+    message: 'This stage has results, so its full marks cannot be changed',
+    details: { code: 'ADMISSION_STAGE_MARKS_LOCKED' },
+  });
+}
+
+// A merit or waiting list is built from the last stage, so the stages are fixed once one exists.
+export function admissionStagesLocked(): ConflictException {
+  return new ConflictException({
+    message: 'This round already has a list, so stages cannot be added or removed',
+    details: { code: 'ADMISSION_STAGES_LOCKED' },
+  });
+}
+
 export function admissionResultsIncomplete(): ConflictException {
   return new ConflictException({
     message: 'Some applicants in this stage have no result yet',

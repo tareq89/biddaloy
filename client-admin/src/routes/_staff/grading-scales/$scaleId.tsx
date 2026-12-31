@@ -32,7 +32,14 @@ import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { DetailShell, PageContainer } from '@biddaloy/ui/shells';
 import { formatNumber } from '@biddaloy/ui/utils';
 import { createFileRoute, useBlocker, useNavigate } from '@tanstack/react-router';
-import { CircleAlertIcon, CopyIcon, ListPlusIcon, SaveIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  CircleAlertIcon,
+  CopyIcon,
+  ListPlusIcon,
+  PencilIcon,
+  SaveIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import * as React from 'react';
 
 import { PresetWarningBanner } from '../../../components/PresetWarningBanner';
@@ -43,6 +50,7 @@ import { BandEditor, emptyBandAfter } from './-band-editor';
 import { CopyScaleDialog } from './-copy-scale-dialog';
 import { CoverageBar } from './-coverage-bar';
 import { RecomputePreviewDialog } from './-recompute-preview-dialog';
+import { RenameScaleDialog } from './-rename-scale-dialog';
 
 export const Route = createFileRoute('/_staff/grading-scales/$scaleId')({
   loader: ({ context: { queryClient }, params }) =>
@@ -165,6 +173,7 @@ function ScaleEditorPage() {
 
   const [bands, setBands] = React.useState<BandInput[] | undefined>(undefined);
   const [copyOpen, setCopyOpen] = React.useState(false);
+  const [renameOpen, setRenameOpen] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [affectedCount, setAffectedCount] = React.useState(0);
   // Set once a save is confirmed, so leaving before the refetch lands is not
@@ -285,6 +294,14 @@ function ScaleEditorPage() {
         ]}
         actions={[
           {
+            id: 'rename',
+            helpId: 'examsResults.gradingScales.action.rename',
+            label: t('renameDialog.action'),
+            icon: <PencilIcon />,
+            onClick: () => setRenameOpen(true),
+            allowed: canManage,
+          },
+          {
             id: 'copy',
             helpId: 'examsResults.gradingScales.action.copy',
             label: t('detail.copy'),
@@ -364,6 +381,8 @@ function ScaleEditorPage() {
           )}
         </section>
       </DetailShell>
+
+      {canManage && renameOpen && <RenameScaleDialog scale={scale} onOpenChange={setRenameOpen} />}
 
       {canManage && copyOpen && (
         <CopyScaleDialog
