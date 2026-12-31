@@ -83,7 +83,8 @@
     "body": "Remove the topic from the lessons in each plan, then delete it.",
     "open": "Open plan",
     "openLabel": "Open plan: {{plan}}",
-    "wholeYear": "Whole year"
+    "wholeYear": "Whole year",
+    "hidden": "\"{{name}}\" can't be deleted. A study plan of a section you don't teach uses it. Ask an admin."
   },
   "import": {
     "open": "Upload topics",

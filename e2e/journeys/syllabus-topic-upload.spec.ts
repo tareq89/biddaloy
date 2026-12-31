@@ -1,10 +1,20 @@
-import { adminApiSession, createStudyPlanScene } from '../api';
+import { adminApiSession, createStudyPlanScene, detachOfferedSubjects } from '../api';
 import { expect, loggedIn, test } from '../fixtures/test';
 import { t } from '../i18n';
 
 /** [103.8/#4482] Upload three topics from the Topics tab and see them in file order. */
 test.use(loggedIn('admin'));
 test.setTimeout(120_000);
+
+/** Subject offered to the seeded class by the test (see `detachOfferedSubjects`). */
+let offered: { classId: string; academicYearId: string; subjectIds: string[] } | null = null;
+
+test.afterEach(async ({ request }) => {
+  if (!offered) return;
+  const admin = await adminApiSession(request);
+  await detachOfferedSubjects(request, admin, offered, offered.subjectIds);
+  offered = null;
+});
 
 test('uploads three topics and lists them in order', async ({ page, request }) => {
   const admin = await adminApiSession(request);
@@ -13,6 +23,7 @@ test('uploads three topics and lists them in order', async ({ page, request }) =
     admin,
     `Upload ${crypto.randomUUID().slice(0, 6)}`,
   );
+  offered = { ...scene, subjectIds: [scene.subject.id] };
   const names = ['Upload first', 'Upload second', 'Upload third'];
   const csv = [
     'class,subject,name,description',

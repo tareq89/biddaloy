@@ -355,6 +355,38 @@ describe('/academics/syllabus', () => {
     expect(screen.queryByRole('button', { name: 'Upload topics' })).toBeNull();
   });
 
+  it('tells a teacher when the blocking plan is in a section they cannot see', async () => {
+    server.use(
+      ...classesAndSubjectsHandlers(),
+      http.get('/api/v1/syllabus-topics', () => HttpResponse.json([topic()])),
+      http.delete('/api/v1/syllabus-topics/topic-1', () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: 'This topic is used by a lesson plan.',
+            details: { code: 'SYLLABUS_TOPIC_IN_USE', plans: [] },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const user = userEvent.setup();
+    await pickClassAndSubject(user);
+    await screen.findByText('Algebra basics');
+
+    await user.click(screen.getByRole('button', { name: 'Delete Algebra basics' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText(/a section you don't teach/)).toBeTruthy();
+  });
+
   it('counts DONE topics in the progress line', async () => {
     server.use(
       ...classesAndSubjectsHandlers(),

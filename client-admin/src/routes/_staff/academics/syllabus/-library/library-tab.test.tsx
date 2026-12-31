@@ -253,6 +253,7 @@ describe('Syllabus › Template library', () => {
           lessons: [
             { id: 'l1', title: 'Numbers', periods: 2 },
             { id: 'l2', title: 'Decimals', periods: 1 },
+            { id: 'l3', title: 'Ratios', periods: 1 },
           ],
         }),
       ),
@@ -267,7 +268,7 @@ describe('Syllabus › Template library', () => {
     await user.clear(title);
     await user.type(title, 'Whole numbers');
     await user.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!);
-    await user.click(await screen.findByRole('button', { name: 'Delete lesson: Decimals' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete lesson: Ratios' }));
     await user.click(screen.getByRole('button', { name: 'Add lesson' }));
     await user.type(await screen.findByRole('textbox', { name: /title/i }), 'Percentages');
     await user.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!);
@@ -275,7 +276,7 @@ describe('Syllabus › Template library', () => {
 
     await waitFor(() => expect(calls.patched).toHaveLength(1));
     const saved = calls.patched[0] as { lessons: { title: string }[] };
-    expect(saved.lessons.map((l) => l.title)).toEqual(['Whole numbers', 'Percentages']);
+    expect(saved.lessons.map((l) => l.title)).toEqual(['Decimals', 'Whole numbers', 'Percentages']);
   });
 
   it('rename with a taken name shows the field error', async () => {

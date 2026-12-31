@@ -495,9 +495,10 @@ function LessonRecords({
   const [showAll, setShowAll] = React.useState(false);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
 
-  // EXCLUDED rows are the automatic ones (cancelled, on leave): nothing to correct.
+  // CANCELLED and ON_LEAVE rows are written by the system: nothing to correct. A hand-made
+  // "school closed" or "exam" record is EXCLUDED from the schedule but still removable.
   const records = schedule.periods
-    .filter((p) => p.delivery_id && p.status !== 'EXCLUDED')
+    .filter((p) => p.delivery_id && p.reason !== 'CANCELLED' && p.reason !== 'ON_LEAVE')
     .reverse();
   if (records.length === 0) return null;
 
@@ -505,6 +506,7 @@ function LessonRecords({
     TAUGHT: tRoutines('marking.status.taught'),
     PARTLY: tRoutines('marking.status.partly'),
     NOT_TAUGHT: tRoutines('marking.status.notTaught'),
+    EXCLUDED: tRoutines('marking.status.notTaught'),
   } as Record<string, string>;
   const removable = (date: string) =>
     isAdmin ||

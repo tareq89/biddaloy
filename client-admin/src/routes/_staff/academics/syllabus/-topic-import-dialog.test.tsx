@@ -65,9 +65,7 @@ describe('TopicImportDialog', () => {
     await upload();
 
     expect(await screen.findAllByText(/already there for this class/)).toBeTruthy();
-    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
-    expect((screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(screen.getAllByText(/^[3৩]$/).length).toBeGreaterThan(0);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Confirm' }).disabled).toBe(true);
   });
 });

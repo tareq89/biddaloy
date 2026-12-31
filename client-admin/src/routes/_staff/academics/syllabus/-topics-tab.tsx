@@ -61,8 +61,8 @@ import * as React from 'react';
 
 import { subjectName } from '../homework/-subject-name';
 
-import { TopicImportDialog } from './-topic-import-dialog';
 import { SyllabusTopicFormDialog, type SyllabusTopicFormPayload } from './-syllabus-topic-form';
+import { TopicImportDialog } from './-topic-import-dialog';
 
 /** One plan from the 409 `details.plans` of a topic delete (#4476). */
 interface BlockingPlan {
@@ -542,7 +542,11 @@ export function TopicsTab({
           tabIndex={-1}
           className="flex flex-col gap-2 rounded-lg border border-border-functional bg-muted p-4"
         >
-          <p className="font-medium">{t('blocked.title', { name: blocked.topic.name })}</p>
+          <p className="font-medium">
+            {t(blocked.plans.length ? 'blocked.title' : 'blocked.hidden', {
+              name: blocked.topic.name,
+            })}
+          </p>
           <ul className="divide-y divide-border-subtle">
             {blocked.plans.map((plan) => {
               const name = `${selectedClass?.name ?? ''} ${plan.section_name ?? ''} · ${subjectName(
@@ -572,7 +576,7 @@ export function TopicsTab({
               );
             })}
           </ul>
-          <p>{t('blocked.body')}</p>
+          {blocked.plans.length > 0 && <p>{t('blocked.body')}</p>}
         </div>
       )}
 

@@ -109,7 +109,7 @@ export function TemplateLessonsDialog({
                     <ReorderButtons
                       index={index}
                       count={lessons.length}
-                      onMove={move}
+                      onMove={(from, to) => !update.isPending && move(from, to)}
                       upLabel={t('detail.moveUp', { title: lesson.title })}
                       downLabel={t('detail.moveDown', { title: lesson.title })}
                     />
@@ -119,6 +119,7 @@ export function TemplateLessonsDialog({
                       iconOnly
                       className="size-11 text-text-secondary md:size-9"
                       aria-label={`${t('lesson.edit')}: ${lesson.title}`}
+                      disabled={update.isPending}
                       onClick={() => setForm({ lesson })}
                     >
                       <PencilIcon aria-hidden />
@@ -129,6 +130,7 @@ export function TemplateLessonsDialog({
                       iconOnly
                       className="size-11 text-destructive md:size-9"
                       aria-label={`${t('lesson.delete')}: ${lesson.title}`}
+                      disabled={update.isPending}
                       onClick={() => setDraft(lessons.filter((l) => l.id !== lesson.id))}
                     >
                       <Trash2Icon aria-hidden />
@@ -144,7 +146,7 @@ export function TemplateLessonsDialog({
             type="button"
             variant="outline"
             className="h-11 w-full md:h-9 md:w-fit"
-            disabled={lessons.length >= STUDY_PLAN_LIMITS.maxLessons}
+            disabled={update.isPending || lessons.length >= STUDY_PLAN_LIMITS.maxLessons}
             onClick={() => setForm({})}
           >
             <PlusIcon aria-hidden />
@@ -162,8 +164,9 @@ export function TemplateLessonsDialog({
               {tCommon('actions.close')}
             </Button>
           </DialogClose>
+          {/* Copy takes the saved list, so unsaved changes are saved first. */}
           {onCopy && (
-            <Button type="button" onClick={onCopy}>
+            <Button type="button" disabled={!!draft} onClick={onCopy}>
               {t('library.actions.copyToMine')}
             </Button>
           )}
