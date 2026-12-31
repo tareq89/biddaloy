@@ -6,6 +6,7 @@ import { server } from '../test/msw/server';
 import { renderHookWithProviders } from '../test/render-hook-with-providers';
 
 import {
+  homeworkAssignmentsKeyRoot,
   homeworkKeys,
   useDeleteHomework,
   useHomeworkSectionOverrides,
@@ -41,8 +42,11 @@ describe('homework gap hooks', () => {
     server.use(http.delete('/api/v1/homework/h1', () => HttpResponse.json({ deleted: true })));
     const { result, queryClient } = renderHookWithProviders(() => useDeleteHomework(), opts);
     const remove = vi.spyOn(queryClient, 'removeQueries');
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     await act(() => result.current.mutateAsync('h1'));
     expect(remove).toHaveBeenCalledWith({ queryKey: homeworkKeys.detail('h1') });
+    expect(remove).toHaveBeenCalledWith({ queryKey: [...homeworkAssignmentsKeyRoot, 'h1'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [...homeworkKeys.all, 'analytics'] });
   });
 
   it('reads a section override', async () => {

@@ -242,8 +242,8 @@ export const slice: DemoSlice = {
                 description: edited ? 'খাতায় প্রশ্নসহ উত্তর লিখে আনবে।' : null,
                 ...(deleted && { deleted_at: at(addDays(ctx.anchor, -1)) }),
                 ...(edited && {
-                  created_at: at(addDays(ctx.anchor, -10)),
-                  updated_at: at(addDays(ctx.anchor, -9)),
+                  created_at: at(addDays(due, -3)),
+                  updated_at: at(addDays(due, -2)),
                 }),
                 subject_id: cs.subject_id,
                 class_id: klass.id,

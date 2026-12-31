@@ -382,13 +382,14 @@ describe('study plan tabs (round trip, integration)', () => {
 
     it('is not deleted by remove, and is once no plan links it', async () => {
       const { topic } = await setup('j');
+      const { id } = topic; // `m.remove` clears the entity's id
       await expect(ds.transaction((m) => syllabusTopicTab.remove(topic, m))).rejects.toThrow(
         'used by a study plan lesson',
       );
-      expect(await ds.getRepository(SyllabusTopic).countBy({ id: topic.id })).toBe(1);
+      expect(await ds.getRepository(SyllabusTopic).countBy({ id })).toBe(1);
       await ds.getRepository(StudyPlan).softDelete({ tenant_id: TENANT });
       await ds.transaction((m) => syllabusTopicTab.remove(topic, m));
-      expect(await ds.getRepository(SyllabusTopic).countBy({ id: topic.id })).toBe(0);
+      expect(await ds.getRepository(SyllabusTopic).countBy({ id })).toBe(0);
     });
 
     it('is locked by a restoring study plan until its transaction ends', async () => {

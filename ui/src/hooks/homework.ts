@@ -508,6 +508,9 @@ export function useDeleteHomework() {
     onSuccess: (_data, id) => {
       // Removed, not invalidated: an open page must not refetch a 404.
       queryClient.removeQueries({ queryKey: homeworkKeys.detail(id) });
+      queryClient.removeQueries({ queryKey: assignmentsKey(id) });
+      // The rollups leave deleted homework out.
+      void queryClient.invalidateQueries({ queryKey: [...homeworkKeys.all, 'analytics'] });
       invalidateHomeworkViews(queryClient);
     },
   });
