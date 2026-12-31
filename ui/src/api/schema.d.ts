@@ -8370,6 +8370,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homework/sections/{sectionId}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One section's homework overrides and effective values. */
+        get: operations["HomeworkController_getSectionOverrides_v1"];
+        /** Replace one section's homework overrides (class teacher or admin). */
+        put: operations["HomeworkController_setSectionOverrides_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/homework": {
         parameters: {
             query?: never;
@@ -8450,10 +8468,12 @@ export interface paths {
         get: operations["HomeworkController_findOne_v1"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Soft-delete a homework for every section. */
+        delete: operations["HomeworkController_remove_v1"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit title, description or grading mode. Changes every section's copy. */
+        patch: operations["HomeworkController_update_v1"];
         trace?: never;
     };
     "/api/v1/homework/{id}/assignments": {
@@ -8534,13 +8554,30 @@ export interface paths {
         /** One row per student on this assignment, with their submission (teacher check-work view, #2899). */
         get: operations["HomeworkSubmissionController_findAll_v1"];
         put?: never;
-        /** Upload (or resubmit) a homework submission — up to 10 files, 5MB each, PDF/JPG/PNG/WebP (D27). Blocked once due_date has passed. */
+        /** Upload (or resubmit) a homework submission — up to 10 files, 5MB each, PDF/JPG/PNG/WebP (D27). Blocked once due_date has passed; 409 once a teacher has checked it. */
         post: operations["HomeworkSubmissionController_upload_v1"];
         delete?: never;
         options?: never;
         head?: never;
         /** Tick, done/partial or marks for many students of one assignment, in one transaction (#2899). */
         patch: operations["HomeworkSubmissionController_grade_v1"];
+        trace?: never;
+    };
+    "/api/v1/homework-submissions/{id}/files/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream one submitted file, by its position (0-based) on the row. */
+        get: operations["HomeworkSubmissionController_file_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/homework-submissions/{id}": {
@@ -8645,6 +8682,40 @@ export interface paths {
         head?: never;
         /** Edit a syllabus topic (content and/or status). */
         patch: operations["SyllabusController_update_v1"];
+        trace?: never;
+    };
+    "/api/v1/syllabus-topics/bulk/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a CSV/XLSX spreadsheet of syllabus topics (max 5MB) and stage the accepted rows. Writes nothing. */
+        post: operations["SyllabusBulkUploadController_validate_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/syllabus-topics/bulk/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the topics of a previously validated, staged upload. */
+        post: operations["SyllabusBulkUploadController_commit_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/dashboard/widgets/syllabus-progress": {
@@ -9003,6 +9074,23 @@ export interface paths {
         /** Log an extra class (always TAUGHT). */
         post: operations["LessonDeliveriesController_extra_v1"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lesson-deliveries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a lesson record (soft delete). */
+        delete: operations["LessonDeliveriesController_remove_v1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16827,6 +16915,9 @@ export interface components {
         HomeworkSettingsDto: {
             notifyOnAssign?: boolean;
             notifyDefaulters?: boolean;
+            defaultDueDays?: number;
+            /** @enum {string} */
+            defaultGradingMode?: "TICK" | "PARTIAL" | "MARKS";
         };
         StudyPlansSettingsDto: {
             statusDeadline?: string;
@@ -20666,10 +20757,33 @@ export interface components {
             subject_name_bn: string | null;
             assigned_date: string;
             due_date: string;
+            submission_id: string | null;
+            file_names: string[];
+            checked: boolean;
         };
         FamilyHomeworkListDto: {
             today: string;
             items: components["schemas"]["FamilyHomeworkItemDto"][];
+        };
+        HomeworkOverridesDto: {
+            /** @enum {boolean} */
+            notifyOnAssign?: false;
+            /** @enum {boolean} */
+            notifyDefaulters?: false;
+            defaultDueDays?: number;
+            /** @enum {string} */
+            defaultGradingMode?: "TICK" | "PARTIAL" | "MARKS";
+        };
+        HomeworkEffectiveSettingsDto: {
+            notifyOnAssign: boolean;
+            notifyDefaulters: boolean;
+            defaultDueDays: number;
+            /** @enum {string} */
+            defaultGradingMode: "TICK" | "PARTIAL" | "MARKS";
+        };
+        HomeworkSectionSettingsResponseDto: {
+            overrides: components["schemas"]["HomeworkOverridesDto"] | null;
+            effective: components["schemas"]["HomeworkEffectiveSettingsDto"];
         };
         CreateHomeworkDto: {
             /** Format: uuid */
@@ -20693,6 +20807,27 @@ export interface components {
             attachments: Record<string, never>[];
             /** Format: date-time */
             created_at: string;
+        };
+        HomeworkDetailResponseDto: {
+            id: string;
+            subject_id: string;
+            class_id: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            grading_mode: "TICK" | "PARTIAL" | "MARKS";
+            attachments: Record<string, never>[];
+            /** Format: date-time */
+            created_at: string;
+            submitted_count: number;
+            can_edit_all: boolean;
+            grading_locked: boolean;
+        };
+        UpdateHomeworkDto: {
+            title?: string;
+            description?: string | null;
+            /** @enum {string} */
+            grading_mode?: "TICK" | "PARTIAL" | "MARKS";
         };
         HomeworkAssignmentListItemDto: {
             id: string;
@@ -20767,6 +20902,7 @@ export interface components {
             status: "NOT_SUBMITTED" | "SUBMITTED" | "PARTIAL" | "DONE";
             marks: number | null;
             attachment_count: number;
+            file_names: string[];
         };
         HomeworkBulkUploadPreviewRowDto: {
             row: number;
@@ -20840,6 +20976,29 @@ export interface components {
             sequence?: number;
             /** @enum {string} */
             status?: "DONE" | "PLANNED" | "IN_PROGRESS";
+        };
+        SyllabusBulkUploadPreviewRowDto: {
+            row: number;
+            class: string;
+            subject: string;
+            name: string;
+        };
+        SyllabusBulkUploadValidateResultDto: {
+            staging_id: string;
+            expires_at: string;
+            rows_to_create: number;
+            preview: components["schemas"]["SyllabusBulkUploadPreviewRowDto"][];
+            errors: components["schemas"]["BulkImportErrorDto"][];
+            hard_error_count: number;
+        };
+        CommitSyllabusBulkUploadDto: {
+            /** Format: uuid */
+            staging_id: string;
+        };
+        SyllabusBulkUploadResultDto: {
+            total_rows: number;
+            success_count: number;
+            created_topic_ids: string[];
         };
         SyllabusClassProgressDto: {
             /** Format: uuid */
@@ -44947,6 +45106,76 @@ export interface operations {
             };
         };
     };
+    HomeworkController_getSectionOverrides_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkSectionSettingsResponseDto"];
+                };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HomeworkController_setSectionOverrides_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkOverridesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkSectionSettingsResponseDto"];
+                };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HomeworkController_findAll_v1: {
         parameters: {
             query?: {
@@ -45132,6 +45361,74 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkDetailResponseDto"];
+                };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HomeworkController_remove_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HomeworkController_update_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHomeworkDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -45395,6 +45692,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HomeworkSubmissionRosterRowDto"][];
                 };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HomeworkSubmissionController_file_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
             401: {
@@ -45676,6 +46005,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyllabusTopicResponseDto"];
+                };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SyllabusBulkUploadController_validate_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusBulkUploadValidateResultDto"];
+                };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SyllabusBulkUploadController_commit_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitSyllabusBulkUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusBulkUploadResultDto"];
                 };
             };
             /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
@@ -46567,6 +46969,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SavedLessonDeliveryDto"];
                 };
+            };
+            /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LessonDeliveriesController_remove_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active tenant's school ID — validated against the caller's memberships by ContextGuard. */
+                "X-Tenant-ID": string;
+                /** @description Explicit role to act as, for a caller with more than one membership. Defaults to the first membership found when omitted. */
+                "X-Role"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
             401: {
