@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, Repository, IsNull } from 'typeorm';
 import {
   HomeworkAssignmentStatus,
   HomeworkGradingMode,
@@ -105,7 +105,7 @@ export class HomeworkSubmissionService {
     tenantId: string,
   ): Promise<HomeworkAssignment> {
     const assignment = await this.assignmentRepo.findOne({
-      where: { id: assignmentId, tenant_id: tenantId },
+      where: { id: assignmentId, tenant_id: tenantId, homework: { deleted_at: IsNull() } },
     });
     if (!assignment) {
       throw new NotFoundException('Homework assignment not found');
@@ -331,7 +331,7 @@ export class HomeworkSubmissionService {
     });
     if (!assignment) throw miss();
     const homework = await this.homeworkRepo.findOne({
-      where: { id: assignment.homework_id, tenant_id: ctx.tenantId },
+      where: { id: assignment.homework_id, tenant_id: ctx.tenantId, deleted_at: IsNull() },
     });
     if (!homework) throw miss();
     try {
@@ -370,7 +370,11 @@ export class HomeworkSubmissionService {
   ): Promise<{ body: Readable; filename: string; mimetype: string }> {
     const miss = () => new NotFoundException('File not found');
     const submission = await this.submissionRepo.findOne({
-      where: { id: submissionId, tenant_id: ctx.tenantId },
+      where: {
+        id: submissionId,
+        tenant_id: ctx.tenantId,
+        assignment: { homework: { deleted_at: IsNull() } },
+      },
     });
     if (!submission) throw miss();
     try {

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Not, Repository, SelectQueryBuilder } from 'typeorm';
+import { Brackets, Not, Repository, SelectQueryBuilder, IsNull } from 'typeorm';
 import {
   HomeworkAssignmentStatus,
   isSubmissionChecked,
@@ -164,7 +164,11 @@ export class HomeworkService {
   ): Promise<FamilyHomeworkListDto> {
     const rows = await this.assignmentRepo
       .createQueryBuilder('ha')
-      .innerJoin('homework', 'h', 'h.id = ha.homework_id AND h.tenant_id = :tenantId')
+      .innerJoin(
+        'homework',
+        'h',
+        'h.id = ha.homework_id AND h.tenant_id = :tenantId AND h.deleted_at IS NULL',
+      )
       .innerJoin('subjects', 'sub', 'sub.id = h.subject_id AND sub.tenant_id = :tenantId')
       .innerJoin(
         'students',
@@ -216,7 +220,7 @@ export class HomeworkService {
   async findAll(query: QueryHomeworkDto, ctx: CallerContext): Promise<Homework[]> {
     const qb = this.homeworkRepo
       .createQueryBuilder('h')
-      .where('h.tenant_id = :tenantId', { tenantId: ctx.tenantId });
+      .where('h.tenant_id = :tenantId AND h.deleted_at IS NULL', { tenantId: ctx.tenantId });
 
     if (query.class_id) {
       qb.andWhere('h.class_id = :classId', { classId: query.class_id });
@@ -270,7 +274,7 @@ export class HomeworkService {
               ha.due_date::text AS due_date, COUNT(*) AS submitted_count
          FROM homework_submissions hs
          JOIN homework_assignments ha ON ha.id = hs.assignment_id AND ha.tenant_id = $1
-         JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1
+         JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
          LEFT JOIN students st ON st.id = ha.student_id AND st.tenant_id = $1
          JOIN class_sections cs ON cs.id = COALESCE(ha.section_id, st.class_section_id) AND cs.tenant_id = $1
          JOIN classes c ON c.id = cs.class_id AND c.tenant_id = $1
@@ -376,7 +380,7 @@ export class HomeworkService {
     scopeRows?: TeacherAssignmentRow[],
   ): Promise<Homework> {
     const homework = await this.homeworkRepo.findOne({
-      where: { id, tenant_id: ctx.tenantId },
+      where: { id, tenant_id: ctx.tenantId, deleted_at: IsNull() },
     });
     if (!homework) {
       throw new NotFoundException('Homework not found');

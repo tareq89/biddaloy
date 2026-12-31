@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
-import { Repository } from 'typeorm';
+import { Repository, IsNull } from 'typeorm';
 import {
   EnrollmentStatus,
   HomeworkAssignmentStatus,
@@ -98,7 +98,12 @@ export class HomeworkDefaulterScheduler extends WorkerHost implements OnModuleIn
     const dueDate = localYesterday(timezone);
 
     const assignments = await this.assignmentRepo.find({
-      where: { tenant_id: tenantId, due_date: dueDate, status: HomeworkAssignmentStatus.ACTIVE },
+      where: {
+        tenant_id: tenantId,
+        due_date: dueDate,
+        status: HomeworkAssignmentStatus.ACTIVE,
+        homework: { deleted_at: IsNull() },
+      },
       relations: ['homework'],
     });
     if (assignments.length === 0) return;

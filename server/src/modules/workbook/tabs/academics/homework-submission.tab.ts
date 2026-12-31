@@ -1,4 +1,4 @@
-import type { EntityManager } from 'typeorm';
+import { IsNull, type EntityManager } from 'typeorm';
 import { HomeworkSubmissionStatus } from '@biddaloy/shared';
 import { HomeworkSubmission } from '../../../homework/entities/homework-submission.entity';
 import { fromCell } from '../../codec/cell-format';
@@ -72,7 +72,7 @@ export const homeworkSubmissionTab: TabSpec<HomeworkSubmission, HomeworkSubmissi
 
   load(tenantId: string, m: EntityManager): Promise<HomeworkSubmission[]> {
     return m.find(HomeworkSubmission, {
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, assignment: { homework: { deleted_at: IsNull() } } },
       relations: [
         'assignment',
         'assignment.homework',

@@ -86,6 +86,7 @@ export class HomeworkAnalyticsService {
         `WITH target AS (
            SELECT ha.id AS assignment_id, ha.section_id, ha.student_id
              FROM homework_assignments ha
+             JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
             WHERE ha.tenant_id = $1 AND ha.status = 'ACTIVE'
               AND ($2::uuid[] IS NULL OR ha.id = ANY($2))
               AND ($4::date IS NULL OR ha.due_date <= $4::date)
@@ -106,6 +107,8 @@ export class HomeworkAnalyticsService {
          ), roster AS (
            SELECT hs.assignment_id, hs.status::text AS status
              FROM homework_submissions hs
+             JOIN homework_assignments ha ON ha.id = hs.assignment_id AND ha.tenant_id = $1
+             JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
             WHERE hs.tenant_id = $1
               AND ($2::uuid[] IS NULL OR hs.assignment_id = ANY($2))
               AND ($3::uuid IS NULL OR hs.student_id = $3)
@@ -251,7 +254,7 @@ export class HomeworkAnalyticsService {
       await this.assignmentRepo.manager.query(
         `SELECT ha.id AS assignment_id, c.id AS class_id, c.name AS class_name
            FROM homework_assignments ha
-           JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1
+           JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
            JOIN classes c ON c.id = h.class_id AND c.tenant_id = $1 AND c.deleted_at IS NULL
            JOIN academic_years ay ON ay.id = c.academic_year_id AND ay.tenant_id = $1
              AND ay.is_current = true AND ay.deleted_at IS NULL

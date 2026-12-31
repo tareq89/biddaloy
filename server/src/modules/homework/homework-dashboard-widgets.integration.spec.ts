@@ -612,4 +612,30 @@ describe('homework dashboard widgets (integration)', () => {
       });
     });
   });
+  it('[#4471] deleted homework leaves the to-check card, the class rate and every rollup', async () => {
+    const t = await mkTeacher();
+    await assignTeacher(t.teacherId, sec7A, T.SUBJECT_TEACHER, math);
+    const due = localToday();
+    const a = await mkAssignment(class7, math, { section_id: sec7A }, { due_date: due });
+    const st = await mkStudent(sec7A);
+    await dataSource
+      .getRepository(HomeworkSubmission)
+      .save({ assignment_id: a.id, student_id: st.id, status: S.SUBMITTED, tenant_id: TENANT });
+    const read = async () => ({
+      toCheck: (
+        await homework.submissionsToCheck({ role: 'TEACHER', userId: t.userId, tenantId: TENANT })
+      ).total_submitted,
+      card: (await analytics.getSubmissionRateByClass(TENANT)).classes.length,
+      student: (await analytics.getStudentRollup(st.id, TENANT, SCHOOL_TZ)).totalAssignments,
+      section: (await analytics.getSectionRollup(sec7A, TENANT, SCHOOL_TZ)).totalAssignments,
+      cls: (await analytics.getClassRollup(class7, TENANT, SCHOOL_TZ)).totalAssignments,
+    });
+    expect(await read()).toEqual({ toCheck: 1, card: 1, student: 1, section: 1, cls: 1 });
+
+    await dataSource
+      .getRepository(Homework)
+      .update({ id: a.homework_id }, { deleted_at: new Date() });
+
+    expect(await read()).toEqual({ toCheck: 0, card: 0, student: 0, section: 0, cls: 0 });
+  });
 });

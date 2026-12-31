@@ -13,6 +13,7 @@ import { FamilyAccessService } from '../../../students/family-access.service';
 import { AlertWriterService } from '../../engine/alert-writer.service';
 import type { RuleContext } from '../rule.types';
 import { HomeworkNotSubmittedRule } from './homework-not-submitted.rule';
+import { HomeworkToGradeRule } from './homework-to-grade.rule';
 
 // A Monday inside both tenants' 2043 academic year.
 const DAY = '2043-03-02';
@@ -22,6 +23,7 @@ describe('Homework rules (integration)', () => {
   let redis: Redis;
   let writer: AlertWriterService;
   let rule: HomeworkNotSubmittedRule;
+  let toGrade: HomeworkToGradeRule;
 
   interface Tenant {
     id: string;
@@ -219,12 +221,14 @@ describe('Homework rules (integration)', () => {
           useValue: { getWorkingDays: async () => ({ dates: [DAY] }) },
         },
         HomeworkNotSubmittedRule,
+        HomeworkToGradeRule,
       ],
       [],
     );
     ds = module.get(DataSource);
     writer = module.get(AlertWriterService);
     rule = module.get(HomeworkNotSubmittedRule);
+    toGrade = module.get(HomeworkToGradeRule);
   }, 60000);
 
   afterAll(async () => {
@@ -291,5 +295,14 @@ describe('Homework rules (integration)', () => {
       'RESOLVED',
     );
     expect(after.find((a: any) => a.dedupe_key.startsWith('section:')).params.count).toBe(1);
+  });
+  it('[#4471] deleted homework raises neither not-submitted nor to-grade', async () => {
+    expect(await rule.evaluate(ctx(A, '10:00'))).not.toEqual([]);
+    expect(await toGrade.evaluate(ctx(A, '10:00'))).not.toEqual([]);
+
+    await q(`UPDATE homework SET deleted_at = NOW() WHERE id = $1`, [A.homeworkId]);
+
+    expect(await rule.evaluate(ctx(A, '10:00'))).toEqual([]);
+    expect(await toGrade.evaluate(ctx(A, '10:00'))).toEqual([]);
   });
 });

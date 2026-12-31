@@ -47,7 +47,10 @@ describe('HomeworkService.findForStudent (integration)', () => {
   beforeAll(async () => {
     const module = await createTestModule(ALL_ENTITIES, [
       HomeworkService,
-      { provide: HomeworkAccessService, useValue: { canManageTenantWide: () => true } },
+      {
+        provide: HomeworkAccessService,
+        useValue: { canManageTenantWide: () => true, assertCanManageClass: async () => {} },
+      },
       { provide: HomeworkNoticeService, useValue: {} },
     ]);
     service = module.get(HomeworkService);
@@ -298,5 +301,23 @@ describe('HomeworkService.findForStudent (integration)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  it('[#4471] deleted homework leaves the family list, the staff list and findOne', async () => {
+    const id = await assign({ section_id: sectionA }, '2026-10-08');
+    const { homework_id } = await dataSource
+      .getRepository(HomeworkAssignment)
+      .findOneByOrFail({ id });
+    const admin = { role: UserRole.ADMIN, userId: 'x', tenantId: TENANT };
+    expect(await ids()).toEqual([id]);
+    expect((await service.findAll({}, admin)).map((h) => h.id)).toContain(homework_id);
+    await expect(service.findOne(homework_id, admin)).resolves.toBeDefined();
+
+    await dataSource
+      .getRepository(Homework)
+      .update({ id: homework_id }, { deleted_at: new Date() });
+
+    expect(await ids()).toEqual([]);
+    expect((await service.findAll({}, admin)).map((h) => h.id)).not.toContain(homework_id);
+    await expect(service.findOne(homework_id, admin)).rejects.toThrow('Homework not found');
   });
 });

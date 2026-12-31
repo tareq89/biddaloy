@@ -2116,9 +2116,7 @@ describe('workbook round trip (integration)', () => {
       expect(messages).toContain(
         `promotion_runs.approved_by: Column "approved_by": no user was found.`,
       );
-      expect(messages).toContain(
-        `marks.entered_by: Column "entered_by": no user was found.`,
-      );
+      expect(messages).toContain(`marks.entered_by: Column "entered_by": no user was found.`);
       expect(messages).toContain(
         `mark_grids.submitted_by: Column "submitted_by": no user was found.`,
       );
@@ -2685,6 +2683,58 @@ describe('workbook round trip (integration)', () => {
       );
       expect(tagErrors.length).toBeGreaterThan(0);
       expect(tagErrors.some((e) => e.column === 'user')).toBe(true);
+    }, 90_000);
+
+    it('[#4471] leaves deleted homework out of the export, and restore keeps its rows', async () => {
+      const tenant = randomUUID();
+      const { klass, section, student } = await seedT(tenant);
+      const subject = await dataSource
+        .getRepository(Subject)
+        .save({ tenant_id: tenant, code: `HW-${tenant.slice(0, 6)}`, name_en: 'Math' });
+      // Same natural key twice: the live one must not overwrite the deleted one on restore.
+      const mk = async (deleted_at: Date | null) => {
+        const hw = await dataSource.getRepository(Homework).save({
+          tenant_id: tenant,
+          title: 'Twin HW',
+          subject_id: subject.id,
+          class_id: klass.id,
+          grading_mode: HomeworkGradingMode.TICK,
+          deleted_at,
+        });
+        const asg = await dataSource.getRepository(HomeworkAssignment).save({
+          tenant_id: tenant,
+          homework_id: hw.id,
+          section_id: section.id,
+          assigned_date: '2026-01-10',
+          due_date: '2026-01-20',
+        });
+        await dataSource.getRepository(HomeworkSubmission).save({
+          tenant_id: tenant,
+          assignment_id: asg.id,
+          student_id: student.id,
+          status: HomeworkSubmissionStatus.DONE,
+        });
+        return hw.id;
+      };
+      await mk(null);
+      const deletedId = await mk(new Date());
+
+      const buffer = await exportA(tenant);
+      const sheets = (await readWorkbook(buffer)).sheets;
+      for (const tab of ['homework', 'homework_assignments', 'homework_submissions']) {
+        expect(sheets.get(tab)?.rows, tab).toHaveLength(1);
+      }
+
+      expect((await restoreInto(tenant, buffer)).status).toBe(WorkbookJobStatus.DONE);
+
+      const kept = await dataSource.query(
+        `SELECT h.id FROM homework h
+           JOIN homework_assignments a ON a.homework_id = h.id
+           JOIN homework_submissions s ON s.assignment_id = a.id
+          WHERE h.id = $1 AND h.deleted_at IS NOT NULL`,
+        [deletedId],
+      );
+      expect(kept).toHaveLength(1);
     }, 90_000);
 
     // ---- #2687. Each test below seeds a school of its own with `seedT(tenant)`

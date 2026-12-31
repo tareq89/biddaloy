@@ -481,4 +481,46 @@ describe('Homework Submission E2E', () => {
       await getFile(parentToken, 0, 'not-a-uuid').expect(401);
     });
   });
+  it('[#4471] deleted homework: every write and the family file answer the unknown-id 404', async () => {
+    const http = () => supertest(app.getHttpServer());
+    const asAdmin = (r: supertest.Test) =>
+      r.set('Authorization', `Bearer ${adminToken}`).set('X-Tenant-ID', TENANT_ID);
+    const asParent = (r: supertest.Test) =>
+      r.set('Authorization', `Bearer ${parentToken}`).set('X-Tenant-ID', TENANT_ID);
+    const upload = (id: string) =>
+      asParent(http().post(`${API}/homework-assignments/${id}/submissions`))
+        .field('student_id', studentId)
+        .attach('files', Buffer.from('%PDF-1.4 x'), {
+          filename: 'a.pdf',
+          contentType: 'application/pdf',
+        });
+    const submissionId = (await upload(assignmentId).expect(201)).body.id;
+    const [{ homework_id }] = await dataSource.query(
+      'SELECT homework_id FROM homework_assignments WHERE id = $1',
+      [assignmentId],
+    );
+    await asParent(http().get(`${API}/homework-submissions/${submissionId}/files/0`)).expect(200);
+    await dataSource.query('UPDATE homework SET deleted_at = NOW() WHERE id = $1', [homework_id]);
+
+    const target = { section_id: SECTION_ID, assigned_date: '2026-01-01', due_date: '2999-01-08' };
+    const calls: ((id: { a: string; s: string; h: string }) => supertest.Test)[] = [
+      ({ s }) => asParent(http().get(`${API}/homework-submissions/${s}/files/0`)),
+      ({ a }) => upload(a),
+      ({ s }) => asAdmin(http().patch(`${API}/homework-submissions/${s}`)).send({ status: 'DONE' }),
+      ({ a }) =>
+        asAdmin(http().patch(`${API}/homework-assignments/${a}/submissions`)).send({
+          items: [{ student_id: studentId, status: 'DONE' }],
+        }),
+      ({ a }) => asAdmin(http().get(`${API}/homework-assignments/${a}/submissions`)),
+      ({ a }) =>
+        asAdmin(http().patch(`${API}/homework-assignments/${a}`)).send({ due_date: '2999-02-01' }),
+      ({ h }) => asAdmin(http().post(`${API}/homework/${h}/assign`)).send(target),
+      ({ a }) => asAdmin(http().post(`${API}/homework-assignments/${a}/reassign`)).send(target),
+    ];
+    for (const call of calls) {
+      const deleted = await call({ a: assignmentId, s: submissionId, h: homework_id });
+      const unknown = await call({ a: randomUUID(), s: randomUUID(), h: randomUUID() });
+      expect([deleted.status, deleted.body.message]).toEqual([404, unknown.body.message]);
+    }
+  });
 });

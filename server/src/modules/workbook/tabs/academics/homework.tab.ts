@@ -1,4 +1,4 @@
-import type { EntityManager } from 'typeorm';
+import { IsNull, type EntityManager } from 'typeorm';
 import { HomeworkGradingMode } from '@biddaloy/shared';
 import { Homework } from '../../../homework/entities/homework.entity';
 import { fromCell } from '../../codec/cell-format';
@@ -74,7 +74,7 @@ export const homeworkTab: TabSpec<Homework, HomeworkRow> = {
 
   load(tenantId: string, m: EntityManager): Promise<Homework[]> {
     return m.find(Homework, {
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: IsNull() },
       // `klass.academic_year` must be eager-loaded too — `keyOf` calls
       // `classesTab.keyOf(x.klass)`, which reads `klass.academic_year?.name`
       // (see classes.tab.ts). Without the nested relation that comes back
@@ -210,8 +210,8 @@ export const homeworkTab: TabSpec<Homework, HomeworkRow> = {
   },
 
   async remove(entity: Homework, m: EntityManager): Promise<void> {
-    // `Homework` has no `deleted_at` column — hard delete, same as
-    // `TeacherClassSection`.
+    // Hard delete on restore. User-deleted rows (`deleted_at`) never get here: `load()`
+    // leaves them out.
     await m.remove(Homework, entity);
   },
 };

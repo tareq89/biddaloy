@@ -1,4 +1,4 @@
-import { Not, type EntityManager } from 'typeorm';
+import { IsNull, Not, type EntityManager } from 'typeorm';
 import { HomeworkAssignmentStatus } from '@biddaloy/shared';
 import { HomeworkAssignment } from '../../../homework/entities/homework-assignment.entity';
 import { fromCell } from '../../codec/cell-format';
@@ -104,7 +104,8 @@ export const homeworkAssignmentTab: TabSpec<HomeworkAssignment, HomeworkAssignme
 
   load(tenantId: string, m: EntityManager): Promise<HomeworkAssignment[]> {
     return m.find(HomeworkAssignment, {
-      where: { tenant_id: tenantId },
+      // Deleted homework leaves with its rows, or restore's `deleteByAbsence` would drop them.
+      where: { tenant_id: tenantId, homework: { deleted_at: IsNull() } },
       // Nested `.academic_year` is required on both branches: `keyOf` calls
       // `homeworkTab.keyOf`/`sectionsTab.keyOf`, which each read
       // `klass.academic_year?.name` (see homework.tab.ts/sections.tab.ts).

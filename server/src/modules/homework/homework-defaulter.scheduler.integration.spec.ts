@@ -228,4 +228,17 @@ describe('HomeworkDefaulterScheduler (integration)', () => {
     expect(notifiedIds()).toContain(lazy.id);
     await cleanup(asg.id);
   });
+  it('[#4471] deleted homework has no defaulters', async () => {
+    const lazy = await student();
+    const asg = await assign({ section_id: sectionId });
+    await scheduler.process();
+    expect(notifiedIds()).toContain(lazy.id);
+    notify.mockClear();
+    await dataSource.getRepository(Homework).update({ id: homeworkId }, { deleted_at: new Date() });
+
+    await scheduler.process();
+
+    expect(notify).not.toHaveBeenCalled();
+    await cleanup(asg.id);
+  });
 });
