@@ -1,6 +1,6 @@
 <!-- guide:meta
 feature: academics.myRoutine
-title: Seeing your routine and reporting periods
+title: Today: your periods and lesson reports
 summary: Teachers see their own periods for today and the next days, see whom they are covering for, and report whether each period was taught.
 roles: [ADMIN, TEACHER, EXECUTIVE, OFFICE_STAFF, EXAM_CONTROLLER]
 sources:
@@ -11,6 +11,7 @@ sources:
   - client-admin/src/routes/_staff/routines/-marking/period-card.tsx
   - client-admin/src/routes/_staff/routines/-marking/not-taught-dialog.tsx
   - client-admin/src/routes/_staff/routines/-marking/next-days.tsx
+  - client-admin/src/routes/_staff/routines/-marking/to-check.tsx
   - client-admin/src/nav-tree.ts
   - client-admin/src/action-registry.ts
   - server/src/modules/routines/resolve-routine.controller.ts
@@ -21,9 +22,10 @@ labels:
     routines:myRoutine.*,
     routines:marking.*,
     routines:agenda.*,
+    routines:toCheck.*,
     nav:items.myRoutine,
     nav:groups.academics,
-    nav:bottomNavCells.routine,
+    nav:bottomNavCells.today,
   ]
 helpIds:
   [
@@ -36,23 +38,23 @@ helpIds:
 devices: [desktop, phone]
 entry: [sidebar, palette, page:dashboard]
 keywords:
-  [my routine, routine, today's periods, report periods, taught, substitute, lesson, timetable, today, agenda]
+  [today, my routine, routine, today's periods, report periods, taught, substitute, lesson, timetable, today, agenda]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
-lastVerified: 2026-12-28
+lastVerified: 2026-12-31
 knownIssues: []
 -->
 
-# Seeing your routine and reporting periods
+# Today: your periods and lesson reports
 
-See which of your periods are when, and in which section, today and over the next few days, and report whether each period was taught.
+See which of your periods are when, and in which section, today and over the next few days, report whether each period was taught, give homework and see the work waiting for you.
 
-**Go to:** **Academics → My routine** in the left menu. On a phone, the **Routine** button at the bottom of the screen (for teachers).
+**Go to:** **Academics → Today** in the left menu. On a phone, the **Today** button at the bottom of the screen (for teachers).
 **Before you start:** your account must have a teacher profile ([Adding and managing staff](../people/staff.md#task-teacher)), and the school's routine must have been sent for review or published ([Reviewing and publishing the routine](routine-review.md)).
 
-This page is your own **day's routine**: one card for each of today's periods, and the next days below. If there is a study plan, you report after each period whether it was **Taught**, **Partly** or **Not taught**. We call this "reporting a period".
+The **Today** page is your own **day's routine**: one card for each of today's periods, and the next days below. If there is a study plan, you report after each period whether it was **Taught**, **Partly** or **Not taught**. We call this "reporting a period".
 
-[Report today's periods](#task-main) · [All in one go](#task-all) · [Report an earlier day](#task-past) · [Next days](#task-next) · [Problems and fixes](#trouble)
+[Report today's periods](#task-main) · [All in one go](#task-all) · [Report an earlier day](#task-past) · [Give homework](#task-homework) · [To check](#task-check) · [Next days](#task-next) · [Problems and fixes](#trouble)
 
 **On this page**
 
@@ -64,6 +66,8 @@ This page is your own **day's routine**: one card for each of today's periods, a
   - [Report a period as not taught](#task-not-taught)
   - [Report yesterday's or an earlier day's periods](#task-past)
   - [Substitute or cancelled periods](#task-cover)
+  - [Give homework from a period](#task-homework)
+  - [Check submitted homework](#task-check)
   - [See the periods of the next days](#task-next)
 - [Problems and fixes](#trouble)
 - [Who can do what](#roles)
@@ -73,21 +77,21 @@ This page is your own **day's routine**: one card for each of today's periods, a
 
 ## How you get here <a href="#arrive" id="arrive"></a>
 
-**From the left menu or the button at the bottom of the phone:** press **Academics → My routine**, or on a phone press **Routine** at the bottom. Start at step 1 below.
+**From the left menu or the button at the bottom of the phone:** press **Academics → Today**, or on a phone press **Today** at the bottom. Start at step 1 below.
 
-**From search:** in the search box at the top (Ctrl+K) type **Open my routine** or **Mark today's lessons** and choose it. → This page opens, on today. How search works: [Find any page](../start/find-anything.md).
+**From search:** in the search box at the top (Ctrl+K) type **Open Today** or **Mark today's lessons** and choose it. → This page opens, on today. How search works: [Find any page](../start/find-anything.md).
 
-**From the dashboard:** on a teacher's [dashboard](../dashboard/dashboard.md), the **My routine today** card shows today's periods; from the card you can go to My routine to see the whole week. (The name of the card's button has not been tried in the app.)
+**From the dashboard:** on a teacher's [dashboard](../dashboard/dashboard.md), the **My routine today** card shows today's periods; from the card you can go to Today to see the whole week. (The name of the card's button has not been tried in the app.)
 
 ---
 
 ## See and report today's periods <a href="#task-main" id="task-main"></a>
 
-1. Press **Academics → My routine** in the left menu. On a phone, press **Routine** at the bottom.
+1. Press **Academics → Today** in the left menu. On a phone, press **Today** at the bottom.
 
-   → **My routine** at the top: "Your periods today and over the next 6 days." Below it is the **Today, {weekday}** card: how many periods, **Report by {time}**, and how many are left, reported, cancelled and without a study plan.
+   → **Today** at the top: "Your periods today and over the next 6 days." Below it is the **Today, {weekday}** card: how many periods, **Report by {time}**, and how many are left, reported, cancelled and without a study plan.
 
-<img src="img/my-routine-01.png" alt="My routine on a phone, today's card, one period card and three buttons" width="300">
+<img src="img/my-routine-01.png" alt="Today on a phone, today's card, one period card and three buttons" width="300">
 
 2. Look at each period's card: at the top **Period {number} · {time}**, on the right its state (**Not reported yet**, **Reported** and so on). Below it is section · subject · room, and if there is a study plan, **Today's lesson**: "Lesson {number}: {title}".
 
@@ -100,6 +104,8 @@ This page is your own **day's routine**: one card for each of today's periods, a
 > **Remember:** there is no separate submit button; pressing the button reports it. If you get it wrong, press another button within 7 days to change it. A period without a study plan needs no report.
 
 A period with no study plan shows **No study plan** on its card and the text "This section has no study plan for {subject} yet, so nothing to report." If you have permission, there is also a **Make a study plan** button.
+
+**If you reported by mistake:** press **Remove record** on the card, then **Remove** in the **Remove this record?** dialog. The card goes back to **Not reported yet** and you can report it again. The button is there only while you can still change the period, and not on periods reported for you.
 
 ---
 
@@ -144,7 +150,7 @@ Reporting a period is saved only when you are online. You cannot keep it on the 
 
 ### Report yesterday's or an earlier day's periods <a href="#task-past" id="task-past"></a>
 
-If periods from an earlier day have not been reported, a warning appears at the top of today's page, for example **{number} periods from yesterday not reported**. Below it says how many more school days must pass before the head teacher and admin are told, or **The head teacher and admin have been told.**
+If periods from an earlier day have not been reported, a warning appears at the top of today's page, for example **{number} periods from yesterday not reported**. Below it says how many more school days must pass before the academic coordinator and admin are told, or **The academic coordinator and admin have been told.**
 
 1. In the warning, press **Report yesterday's periods** (or **Report {weekday}'s periods**).
 
@@ -162,6 +168,26 @@ You can report or change periods up to 7 days back from today. This page does no
 - If a period is cancelled, the card says **Not taught · cancelled**: "The period was cancelled in the routine, so it was reported for you. Nothing to do."
 - If you were on approved leave, it says **Not taught · on leave**: "You were on approved leave, so it was reported for you."
 - No periods come on holidays and weekly off days; the day says **No periods.** How holidays are worked out: [Off days in the calendar](../people/calendar.md#task-offdays).
+
+### Give homework from a period <a href="#task-homework" id="task-homework"></a>
+
+1. On the period's card, press **Give homework**.
+
+   → The new homework form opens with the class, section and subject already filled in.
+
+2. Write the rest and save: [Homework](homework.md).
+
+The button is not there on a period you are covering for someone else, on a cancelled period, or if you are not allowed to give homework or the school has homework switched off.
+
+### Check submitted homework <a href="#task-check" id="task-check"></a>
+
+1. Below the period cards, go to the **To check** section. Only teachers see it.
+
+   → Each line shows the homework's title, class and section, subject and how many have submitted. If there is none, it says **Nothing to check.**
+
+2. Press **View**.
+
+   → That homework opens at that section, where you check the work.
 
 ### See the periods of the next days <a href="#task-next" id="task-next"></a>
 
@@ -215,15 +241,15 @@ Students and guardians see the published routine in their own portal.
 4. **Next days**.
 5. **My week** — your periods as a grid, days down and periods across.
 
-<img src="img/my-routine-03.png" alt="the four parts of My routine" width="300">
+<img src="img/my-routine-03.png" alt="the four parts of Today" width="300">
 
 </details>
 
 <details>
-<summary><strong>A teacher's day in My routine</strong></summary>
+<summary><strong>A teacher's day on Today</strong></summary>
 
 <figure>
-  <img src="diagrams/academics-my-routine-overview.svg" alt="My routine shows a card for each of today's periods; pressing Taught or Partly reports it, pressing Not taught reports it with a reason; the next days are below" width="720">
+  <img src="diagrams/academics-my-routine-overview.svg" alt="Today shows a card for each of today's periods; pressing Taught or Partly reports it, pressing Not taught reports it with a reason; the next days are below" width="720">
   <figcaption><em>Seeing and reporting periods</em></figcaption>
 </figure>
 

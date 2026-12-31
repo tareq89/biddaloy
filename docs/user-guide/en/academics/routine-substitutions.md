@@ -97,7 +97,7 @@ This page works on the **list of substitute teachers**: who took whose period on
 
 | You press  | What happens                                                                                                                                 | Saved? |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| **Save**   | The period for that day goes to the substitute teacher. They see it on that day in [My routine](my-routine.md), marked "Covering for {name}" | Yes    |
+| **Save**   | The period for that day goes to the substitute teacher. They see it on that day in [Today](my-routine.md), marked "Covering for {name}" | Yes    |
 | **Cancel** | Nothing is recorded                                                                                                                          | No     |
 
 > **Remember:** nothing reaches the system until you press **Save**. The button stays off until you have picked a date, a period and a substitute teacher (or ticked cancel). If the substitute teacher is busy in another period at that time, it will not save.
@@ -133,7 +133,7 @@ If nobody will teach:
 
 3. If you want, write a **Reason (optional)** and press **Save**.
 
-   → In the list, the row's **Status** says **Period cancelled**. In the teacher's My routine, that day's period shows **Not taught · cancelled**, and they do not have to report the period themselves.
+   → In the list, the row's **Status** says **Period cancelled**. On the teacher's Today page, that day's period shows **Not taught · cancelled**, and they do not have to report the period themselves.
 
 ### Correct a wrong substitution <a href="#task-correct" id="task-correct"></a>
 
@@ -182,7 +182,7 @@ The columns of the list: **Date**, **Period**, **Class and section**, **Absent t
 | Admin                                                                                      | Yes                           | Yes                                  |
 | Academic coordinator, Teacher, Accountant, Office staff, Exam controller, Committee member | No                            | No                                   |
 
-A substitute teacher sees their substitute period on the [**My routine**](my-routine.md) page. People without permission do not have **Substitute teachers** in their left menu.
+A substitute teacher sees their substitute period on the [**Today**](my-routine.md) page. People without permission do not have **Substitute teachers** in their left menu.
 
 ---
 
@@ -229,7 +229,7 @@ A substitute teacher sees their substitute period on the [**My routine**](my-rou
 **Related pages**
 
 - [**Arranging a class's weekly routine**](routine-builder.md) — lasting changes are made there; here it is for one day only.
-- [**Seeing your routine and reporting periods**](my-routine.md) — the substitute teacher sees that day's period there.
+- [**Today: your periods and lesson reports**](my-routine.md) — the substitute teacher sees that day's period there.
 - [**Staff attendance and leave**](../attendance/staff-attendance.md) — a teacher on leave is what makes a substitute necessary.
 
 ---

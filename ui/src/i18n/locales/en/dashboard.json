@@ -706,7 +706,7 @@
       "my-routine-today": {
         "means": "Your periods today, in time order: class, subject and room. It also marks periods you are covering, cancelled periods and your own section.",
         "source": "It comes from the class routine and any substitute teacher changes for today.",
-        "action": "Check your next period and room. Whole week's routine opens My routine."
+        "action": "Check your next period and room. Whole week's routine opens Today."
       },
       "my-pending-sections": {
         "means": "How many of your sections still have no submitted attendance register today.",
@@ -841,7 +841,7 @@
       "my-lessons-to-mark": {
         "means": "Your past routine periods in a study plan that you have not yet marked as taught or not taught. Today does not count.",
         "source": "It comes from your study plans, the class routine and periods you covered for others.",
-        "action": "Mark each lesson's status. Mark lessons opens My routine."
+        "action": "Mark each lesson's status. Mark lessons opens Today."
       },
       "latest-notices": {
         "means": "The latest three current notices addressed to you, pinned ones first.",

@@ -218,9 +218,9 @@
     "note": "Note",
     "save": "Log extra class",
     "taken": "This period is already recorded for this day.",
-    "isRoutine": "{{subject}} already has this period in the routine — mark it on My routine instead.",
+    "isRoutine": "{{subject}} already has this period in the routine — mark it on Today instead.",
     "windowClosed": "Only an admin can record a day older than 7 days.",
-    "openMyRoutine": "Open My routine"
+    "openMyRoutine": "Open Today"
   },
   "copy": {
     "title": "Copy to another section",

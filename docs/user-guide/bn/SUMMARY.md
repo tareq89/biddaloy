@@ -63,7 +63,7 @@
   - [শ্রেণির সাপ্তাহিক রুটিন সাজানো](academics/routine-builder.md)
   - [রুটিন পর্যালোচনা ও প্রকাশ করা](academics/routine-review.md)
   - [বদলি শিক্ষক রেকর্ড করা](academics/routine-substitutions.md)
-  - [আমার রুটিন দেখা ও পিরিয়ড জানানো](academics/my-routine.md)
+  - [আজ: আপনার পিরিয়ড ও পাঠ জানানো](academics/my-routine.md)
 - [উপস্থিতি](attendance/attendance.md)
   - [উপস্থিতি নেওয়া](attendance/attendance.md)
   - [উপস্থিতির খাতা](attendance/attendance-register.md)

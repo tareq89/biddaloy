@@ -32,7 +32,7 @@ test.describe('Academics (admin)', () => {
     await expectReachableInMain(page);
   });
 
-  test('my routine', async ({ page }) => {
+  test('today', async ({ page }) => {
     await openFromSidebar(page, t('nav.items.myRoutine'));
     await expectReachableInMain(page);
   });
