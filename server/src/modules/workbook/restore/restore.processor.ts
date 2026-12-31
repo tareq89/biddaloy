@@ -100,7 +100,8 @@ function resolvePendingRefs(
     const resolved = indexes.get(refTab)?.get(key);
     // The target row was skipped on purpose (#2344), e.g. a person who still has to accept the
     // join request: this row waits too, the rest of the restore carries on.
-    if (resolved === undefined && skipped.has(`${refTab}:${key}`)) throw new RowSkipped(refTab, key);
+    if (resolved === undefined && skipped.has(`${refTab}:${key}`))
+      throw new RowSkipped(refTab, key);
     if (resolved === undefined) {
       // Failing open here would write the literal placeholder string into a
       // real column (silently, if the column is text/jsonb) — never do that.
@@ -369,7 +370,7 @@ export class RestoreProcessor extends WorkerHost {
           if (tab.deleteByAbsence && !insertOnly && validated.meta.kind !== 'TEMPLATE') {
             for (const entity of existingEntities) {
               const id = (entity as { id: string }).id;
-              if (!matchedIds.has(id)) {
+              if (!matchedIds.has(id) && !tab.keeps?.(entity)) {
                 await tab.remove(entity, m);
                 deleted += 1;
               }
@@ -401,18 +402,16 @@ export class RestoreProcessor extends WorkerHost {
       const landed = await this.dataSource.transaction(async (m) => {
         // Only a still-RUNNING job may become DONE (#4091): the owner's lock release may have
         // failed it meanwhile, and a late DONE must not hide a half-applied restore.
-        const written = await m
-          .getRepository(WorkbookJob)
-          .update(
-            { id: row.id, status: WorkbookJobStatus.RUNNING },
-            {
-              status: WorkbookJobStatus.DONE,
-              row_counts: rowCounts,
-              finished_at: finishedAt,
-              error: null,
-              failed_tab: null,
-            },
-          );
+        const written = await m.getRepository(WorkbookJob).update(
+          { id: row.id, status: WorkbookJobStatus.RUNNING },
+          {
+            status: WorkbookJobStatus.DONE,
+            row_counts: rowCounts,
+            finished_at: finishedAt,
+            error: null,
+            failed_tab: null,
+          },
+        );
         if (!written.affected) return false;
         await this.audit.record(
           {
@@ -434,7 +433,9 @@ export class RestoreProcessor extends WorkerHost {
         return true;
       });
       if (!landed) {
-        this.logger.warn(`RestoreProcessor: job ${row.id} left RUNNING before it finished, DONE not written`);
+        this.logger.warn(
+          `RestoreProcessor: job ${row.id} left RUNNING before it finished, DONE not written`,
+        );
         return;
       }
 

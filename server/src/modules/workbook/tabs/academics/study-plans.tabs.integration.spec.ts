@@ -334,6 +334,7 @@ describe('study plan tabs (round trip, integration)', () => {
       .update({ tenant_id: TENANT }, { deleted_at: new Date() });
     const { before, after } = await roundTrip(lessonDeliveriesTab, w);
     expect(before).toHaveLength(3);
+    expect(after).toHaveLength(3);
     expect(after.every((r) => r.deleted_at !== null)).toBe(true);
   });
 

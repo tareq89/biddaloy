@@ -6,7 +6,9 @@ import type { TabSpec } from './tab-spec';
 function softDeleteTarget(tab: TabSpec<any, any>, m: EntityManager) {
   if (!m.connection?.hasMetadata(tab.entity)) return null; // test doubles have no schema
   const meta = m.connection.getMetadata(tab.entity);
-  const deleted = meta.deleteDateColumn;
+  const deleted =
+    meta.deleteDateColumn ??
+    (tab.softDeleteProperty ? meta.findColumnWithPropertyName(tab.softDeleteProperty) : undefined);
   const tenant = meta.findColumnWithPropertyName('tenant_id');
   const id = meta.findColumnWithPropertyName('id');
   if (!deleted || !tenant || !id) return null;

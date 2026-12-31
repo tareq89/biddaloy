@@ -2687,7 +2687,7 @@ describe('workbook round trip (integration)', () => {
 
     it('[#4471] leaves deleted homework out of the export, and restore keeps its rows', async () => {
       const tenant = randomUUID();
-      const { klass, section, student } = await seedT(tenant);
+      const { admin, klass, section, student } = await seedT(tenant);
       const subject = await dataSource
         .getRepository(Subject)
         .save({ tenant_id: tenant, code: `HW-${tenant.slice(0, 6)}`, name_en: 'Math' });
@@ -2725,7 +2725,7 @@ describe('workbook round trip (integration)', () => {
         expect(sheets.get(tab)?.rows, tab).toHaveLength(1);
       }
 
-      expect((await restoreInto(tenant, buffer)).status).toBe(WorkbookJobStatus.DONE);
+      expect((await restoreInto(tenant, buffer, admin.id)).status).toBe(WorkbookJobStatus.DONE);
 
       const kept = await dataSource.query(
         `SELECT h.id FROM homework h
@@ -2735,6 +2735,19 @@ describe('workbook round trip (integration)', () => {
         [deletedId],
       );
       expect(kept).toHaveLength(1);
+
+      // A backup taken before a delete brings the same row back, not a twin.
+      const [live] = await dataSource.query(
+        `SELECT id FROM homework WHERE tenant_id = $1 AND deleted_at IS NULL`,
+        [tenant],
+      );
+      await dataSource.query(`UPDATE homework SET deleted_at = now() WHERE id = $1`, [live.id]);
+      expect((await restoreInto(tenant, buffer, admin.id)).status).toBe(WorkbookJobStatus.DONE);
+      const after = await dataSource.query(
+        `SELECT id FROM homework WHERE tenant_id = $1 AND deleted_at IS NULL`,
+        [tenant],
+      );
+      expect(after).toEqual([{ id: live.id }]);
     }, 90_000);
 
     // ---- #2687. Each test below seeds a school of its own with `seedT(tenant)`

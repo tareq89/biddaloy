@@ -307,4 +307,16 @@ describe('homework_overrides column (103.6)', () => {
   it('refuses a value that is not an object', () => {
     expect(parse('[1]')).toHaveProperty('errors');
   });
+
+  it('leaves stored overrides alone when the column is absent, clears them when blank', () => {
+    const section = makeSection({ homework_overrides: { defaultDueDays: 3 } });
+    const { homework_overrides: _omit, ...cells } = toCells(section);
+    const absent = sectionsTab.fromRow(cells, 2, makeImportCtx());
+    const blank = parse('');
+    if ('errors' in absent || 'errors' in blank) throw new Error('rows must parse');
+    expect(absent.row.homework_overrides).toBeUndefined();
+    expect(sectionsTab.diffFields(absent.row, section)).toEqual([]);
+    expect(blank.row.homework_overrides).toBeNull();
+    expect(sectionsTab.diffFields(blank.row, section)).toEqual(['homework_overrides']);
+  });
 });

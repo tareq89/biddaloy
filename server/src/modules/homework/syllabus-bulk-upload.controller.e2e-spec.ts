@@ -16,6 +16,7 @@ import {
 } from '@test/constants';
 import { AppModule } from '../../app.module';
 import { buildValidationPipeOptions } from '../../validation-pipe';
+import { AllExceptionsFilter } from '../../common/filters/http-exception.filter';
 
 /** [103.8] `/syllabus-topics/bulk`: teacher scope, file cap and tenant header. */
 describe('Syllabus Bulk Upload E2E', () => {
@@ -34,6 +35,7 @@ describe('Syllabus Bulk Upload E2E', () => {
     }).compile();
     app = moduleFixture.createNestApplication();
     configureApiVersioning(app);
+    app.useGlobalFilters(new AllExceptionsFilter()); // as main.ts: parse errors become 400
     app.useGlobalPipes(new ValidationPipe(buildValidationPipeOptions()));
     await app.init();
     dataSource = app.get(DataSource);
@@ -120,6 +122,20 @@ describe('Syllabus Bulk Upload E2E', () => {
     await dataSource.query(`DELETE FROM teacher_class_sections WHERE subject_id = $1`, [subjectId]);
     const res = await commit(UserRole.TEACHER, checked.body.staging_id).expect(403);
     expect(res.body.details?.code ?? res.body.message?.details?.code).toBe('SYLLABUS_OUT_OF_SCOPE');
+  });
+
+  it('refuses non-XLSX bytes named .xlsx and writes nothing', async () => {
+    const count = async () =>
+      (await dataSource.query('SELECT COUNT(*)::int AS n FROM syllabus_topics'))[0].n;
+    const before = await count();
+    const res = await post('validate', UserRole.ADMIN, SEED_TENANT_ID).attach(
+      'file',
+      Buffer.from('not a zip'),
+      'topics.xlsx',
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect(await count()).toBe(before);
   });
 
   it('refuses a file over 5MB', async () => {

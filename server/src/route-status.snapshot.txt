@@ -494,10 +494,10 @@ POST   /api/v1/legal/accept                                                     
 GET    /api/v1/legal/status                                                      401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
 GET    /api/v1/lesson-deliveries                                                 401 401 PASS PASS PASS 403 PASS PASS PASS PASS 403 403 403 studyPlans
 PUT    /api/v1/lesson-deliveries                                                 401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
+DELETE /api/v1/lesson-deliveries/:id                                             401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 POST   /api/v1/lesson-deliveries/extra                                           401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 POST   /api/v1/lesson-deliveries/today-all-taught                                401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 GET    /api/v1/me/push/public-key                                                401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
-DELETE /api/v1/lesson-deliveries/:id                                             401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 DELETE /api/v1/me/push/subscriptions                                             401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
 GET    /api/v1/me/push/subscriptions                                             401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
 POST   /api/v1/me/push/subscriptions                                             401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -

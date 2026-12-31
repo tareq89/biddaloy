@@ -71,6 +71,7 @@ export const homeworkTab: TabSpec<Homework, HomeworkRow> = {
   columns,
   naturalKey: ['class', 'subject', 'title'],
   deleteByAbsence: true,
+  softDeleteProperty: 'deleted_at',
 
   load(tenantId: string, m: EntityManager): Promise<Homework[]> {
     return m.find(Homework, {

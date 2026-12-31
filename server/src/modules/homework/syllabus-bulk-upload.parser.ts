@@ -40,16 +40,18 @@ export async function parseSpreadsheet(buffer: Buffer, filename: string): Promis
   }
 
   const rows: ParsedRow[] = [];
-  for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {
-    const row = worksheet.getRow(rowNumber);
+  // `eachRow` visits only rows that exist: indexing up to `rowCount` would build a Row per gap,
+  // and one cell at row 1,048,576 exhausts the heap.
+  worksheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
     const values = {} as Record<SyllabusUploadHeader, string>;
     for (const header of ALL_HEADERS) {
       const colNumber = columnIndex.get(header);
       values[header] = colNumber === undefined ? '' : cellToString(row.getCell(colNumber).value);
     }
-    if (Object.values(values).every((v) => v === '')) continue;
+    if (Object.values(values).every((v) => v === '')) return;
     rows.push({ rowNumber, values });
-  }
+  });
 
   if (rows.length === 0) {
     throw new SyllabusUploadParseError(ImportFileErrorCode.NO_ROWS, 'File contains no data rows');

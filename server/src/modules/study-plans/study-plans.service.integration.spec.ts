@@ -782,38 +782,42 @@ describe('StudyPlansService (integration)', () => {
       ]);
     });
 
-    it.each(['create', 'copy'])(
-      '%s: a topic deleted while the insert is in flight is 400, no plan (103.4/D5)',
-      async (path) => {
-        const deleter = dataSource.createQueryRunner();
-        await deleter.startTransaction();
-        try {
-          await deleter.query('DELETE FROM syllabus_topics WHERE id = $1', [topicId]);
-          const result = (
-            path === 'copy'
-              ? service.copyToSection(planId, sec7B, TENANT, admin())
-              : service.create(
-                  {
-                    section_id: sec7B,
-                    subject_id: math,
-                    academic_term_id: null,
-                    lessons: [{ id: 'l1', title: 'One', periods: 1, topic_id: topicId }],
-                  },
-                  TENANT,
-                  admin(),
-                )
-          ).catch((e) => e);
-          await lockWaiter(deleter);
-          await deleter.commitTransaction();
-          expect(code(await result)).toBe('STUDY_PLAN_TOPIC_MISMATCH');
-        } finally {
-          if (deleter.isTransactionActive) await deleter.rollbackTransaction();
-          await deleter.release();
-        }
-        const rows = await dataSource.getRepository(StudyPlan).findBy({ section_id: sec7B });
-        expect(rows).toEqual([]);
-      },
-    );
+    /** Runs `insert` while a topic delete is still uncommitted. */
+    async function insertDuringTopicDelete(insert: () => Promise<unknown>): Promise<void> {
+      const deleter = dataSource.createQueryRunner();
+      await deleter.startTransaction();
+      try {
+        await deleter.query('DELETE FROM syllabus_topics WHERE id = $1', [topicId]);
+        const result = insert().catch((e) => e);
+        await lockWaiter(deleter);
+        await deleter.commitTransaction();
+        expect(code(await result)).toBe('STUDY_PLAN_TOPIC_MISMATCH');
+      } finally {
+        if (deleter.isTransactionActive) await deleter.rollbackTransaction();
+        await deleter.release();
+      }
+      const rows = await dataSource.getRepository(StudyPlan).findBy({ section_id: sec7B });
+      expect(rows).toEqual([]);
+    }
+
+    it('create: a topic deleted while the insert is in flight is 400, no plan (103.4/D5)', async () => {
+      await insertDuringTopicDelete(() =>
+        service.create(
+          {
+            section_id: sec7B,
+            subject_id: math,
+            academic_term_id: null,
+            lessons: [{ id: 'l1', title: 'One', periods: 1, topic_id: topicId }],
+          },
+          TENANT,
+          admin(),
+        ),
+      );
+    });
+
+    it('copy: a topic deleted while the insert is in flight is 400, no plan (103.4/D5)', async () => {
+      await insertDuringTopicDelete(() => service.copyToSection(planId, sec7B, TENANT, admin()));
+    });
 
     it('a dead topic link is dropped from the copy (103.4)', async () => {
       await dataSource.query('DELETE FROM syllabus_topics WHERE id = $1', [topicId]);

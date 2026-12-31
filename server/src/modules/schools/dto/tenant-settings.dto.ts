@@ -848,14 +848,14 @@ export class HomeworkSettingsDto {
 
   /** [103.6] Days from assigned date to due date a new homework form starts with. */
   @ApiPropertyOptional({ minimum: 0, maximum: 365 })
-  @IsOptional()
+  @OptionalSetting()
   @IsInt()
   @Min(0)
   @Max(365)
   defaultDueDays?: number;
 
   @ApiPropertyOptional({ enum: HomeworkGradingMode })
-  @IsOptional()
+  @OptionalSetting()
   @IsIn(Object.values(HomeworkGradingMode))
   defaultGradingMode?: HomeworkGradingMode;
 }
