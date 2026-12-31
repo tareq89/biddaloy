@@ -577,7 +577,9 @@ describe('Homework E2E', () => {
 
       it('a closed year is 409 on PUT and still readable', async () => {
         const year = `(SELECT academic_year_id FROM classes WHERE id = '${SEED_CLASS_1_ID}')`;
-        await dataSource.query(`UPDATE academic_years SET closed_at = now() WHERE id = ${year}`);
+        await dataSource.query(
+          `UPDATE academic_years SET closed_at = now(), is_current = false WHERE id = ${year}`,
+        );
         try {
           await withAdmin(
             supertest(app.getHttpServer()).put(url(MAPPED_SECTION_ID)),
@@ -590,7 +592,9 @@ describe('Homework E2E', () => {
             await adminToken(),
           ).expect(200);
         } finally {
-          await dataSource.query(`UPDATE academic_years SET closed_at = NULL WHERE id = ${year}`);
+          await dataSource.query(
+            `UPDATE academic_years SET closed_at = NULL, is_current = true WHERE id = ${year}`,
+          );
         }
       });
 

@@ -97,7 +97,7 @@ export class HomeworkService {
   ): Promise<{ submitted_count: number; grading_locked: boolean }> {
     // The `grading_locked` condition is `isSubmissionChecked` in SQL.
     const [stats] = await manager.query(
-      `SELECT COUNT(DISTINCT hs.student_id) FILTER (WHERE hs.status <> 'NOT_SUBMITTED'
+      `SELECT COUNT(DISTINCT hs.student_id) FILTER (WHERE (hs.status <> 'NOT_SUBMITTED' OR hs.marks IS NOT NULL)
                 AND ($3::uuid[] IS NULL
                      OR COALESCE(ha.section_id, st.class_section_id) = ANY($3::uuid[])))::int
                 AS submitted_count,

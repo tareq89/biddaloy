@@ -277,3 +277,10 @@ describe('studyPlanTemplatesTab', () => {
     expect(errors[0].column).toBe('lessons');
   });
 });
+
+describe('lesson deliveries retained rows', () => {
+  it('keeps (and so never counts as deleted) only a removed marker', () => {
+    expect(lessonDeliveriesTab.keeps!({ deleted_at: new Date() } as never)).toBe(true);
+    expect(lessonDeliveriesTab.keeps!({ deleted_at: null } as never)).toBe(false);
+  });
+});

@@ -259,7 +259,7 @@ const BY_TABLE: Record<string, Partial<Record<ScrubHandling, string[]>>> = {
   attendance_sessions: { 'kept-public': ['period_no'] },
   academic_years: { 'kept-public': ['name'] },
   calendar_events: { 'kept-public': ['name', 'description', 'external_refs'] },
-  class_sections: { 'kept-public': ['section_name', 'group_name'] },
+  class_sections: { 'kept-public': ['section_name', 'group_name', 'homework_overrides'] },
   class_subjects: { 'kept-public': ['group_name'] },
   classes: { 'kept-public': ['name'] },
   discount_rules: { 'kept-public': ['fee_types', 'reason'] },

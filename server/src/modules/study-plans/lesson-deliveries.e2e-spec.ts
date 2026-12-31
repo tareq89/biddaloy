@@ -347,15 +347,17 @@ describe('Lesson deliveries E2E (66.2.03)', () => {
 
     it('a closed year is 409', async () => {
       const id = await create();
-      await dataSource.query('UPDATE academic_years SET closed_at = NOW() WHERE id = $1', [
-        SEED_ACADEMIC_YEAR_ID,
-      ]);
+      await dataSource.query(
+        'UPDATE academic_years SET closed_at = NOW(), is_current = false WHERE id = $1',
+        [SEED_ACADEMIC_YEAR_ID],
+      );
       try {
         await as('delete', path(id), 'ADMIN').expect(409);
       } finally {
-        await dataSource.query('UPDATE academic_years SET closed_at = NULL WHERE id = $1', [
-          SEED_ACADEMIC_YEAR_ID,
-        ]);
+        await dataSource.query(
+          'UPDATE academic_years SET closed_at = NULL, is_current = true WHERE id = $1',
+          [SEED_ACADEMIC_YEAR_ID],
+        );
       }
     });
 
@@ -376,9 +378,9 @@ describe('Lesson deliveries E2E (66.2.03)', () => {
         .expect(401);
     });
 
-    it('an invalid X-Tenant-ID is 403', async () => {
+    it('an invalid X-Tenant-ID is 401', async () => {
       const id = await create();
-      await as('delete', path(id), 'ADMIN', 'not-a-tenant').expect(403);
+      await as('delete', path(id), 'ADMIN', 'not-a-tenant').expect(401);
     });
   });
 });

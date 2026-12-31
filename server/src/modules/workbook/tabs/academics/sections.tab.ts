@@ -43,7 +43,8 @@ export interface ClassSectionRow {
   class_key: string;
   academic_year_key: string;
   group_name: string | null;
-  homework_overrides: HomeworkSectionOverrides | null;
+  /** Absent (an older file without the column) leaves the stored value alone; blank clears it. */
+  homework_overrides?: HomeworkSectionOverrides | null;
 }
 
 const columns: readonly ColumnSpec[] = [
@@ -255,9 +256,10 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
         class_key: classKey,
         academic_year_key: academicYearKey,
         group_name: (values.group_name as string | null) ?? null,
-        homework_overrides: normalizeHomeworkOverrides(
-          overrides as HomeworkSectionOverrides | null | undefined,
-        ),
+        homework_overrides:
+          cells.homework_overrides === undefined
+            ? undefined
+            : normalizeHomeworkOverrides(overrides as HomeworkSectionOverrides | null | undefined),
       },
     };
   },
@@ -280,8 +282,9 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
     if (row.capacity !== existing.capacity) changed.push('capacity');
     if (row.group_name !== existing.group_name) changed.push('group_name');
     if (
+      row.homework_overrides !== undefined &&
       JSON.stringify(row.homework_overrides) !==
-      JSON.stringify(normalizeHomeworkOverrides(existing.homework_overrides))
+        JSON.stringify(normalizeHomeworkOverrides(existing.homework_overrides))
     ) {
       changed.push('homework_overrides');
     }
@@ -300,7 +303,7 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
     section.section_name = row.section_name;
     section.capacity = row.capacity;
     section.group_name = row.group_name;
-    section.homework_overrides = row.homework_overrides;
+    if (row.homework_overrides !== undefined) section.homework_overrides = row.homework_overrides;
 
     return m.save(ClassSection, section);
   },

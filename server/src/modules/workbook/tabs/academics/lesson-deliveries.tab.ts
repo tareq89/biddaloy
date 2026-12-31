@@ -283,9 +283,11 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
     return m.save(LessonDelivery, delivery);
   },
 
+  // A removed row is the marker that stops the auto job writing the slot again, so a file
+  // taken before the row existed must not hard-delete it.
+  keeps: (entity: LessonDelivery) => !!entity.deleted_at,
+
   async remove(entity: LessonDelivery, m: EntityManager): Promise<void> {
-    // A removed row is the marker that stops the auto job writing the slot again, so a file
-    // taken before the row existed must not hard-delete it.
     if (entity.deleted_at) return;
     await m.remove(LessonDelivery, entity);
   },

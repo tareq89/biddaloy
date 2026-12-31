@@ -143,7 +143,7 @@ export class DiffService {
       ) {
         for (const entity of existing) {
           const id: unknown = (entity as { id?: unknown }).id;
-          if (typeof id === 'string' && !matchedIds.has(id)) {
+          if (typeof id === 'string' && !matchedIds.has(id) && !tabSpec.keeps?.(entity)) {
             counts.deletes++;
             if (samples.deletes.length < SAMPLE_SIZE) samples.deletes.push(tabSpec.keyOf(entity));
           }
