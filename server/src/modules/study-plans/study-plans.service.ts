@@ -655,6 +655,38 @@ export class StudyPlansService {
     return lessons;
   }
 
+  /** Ids of the lessons' topics that exist, share-locked so a topic delete waits (103.4/D5). */
+  private async lockTopics(
+    manager: EntityManager,
+    lessons: StudyPlanLesson[],
+    tenantId: string,
+  ): Promise<Set<string>> {
+    const ids = lessons.flatMap((l) => (l.topic_id ? [l.topic_id] : []));
+    if (!ids.length) return new Set();
+    const rows = await manager.getRepository(SyllabusTopic).find({
+      where: { tenant_id: tenantId, id: In(ids) },
+      select: { id: true },
+      // Outside a transaction (copy's pre-filter) there is nothing to hold a lock on.
+      ...(manager.queryRunner?.isTransactionActive && { lock: { mode: 'for_key_share' } }),
+    });
+    return new Set(rows.map((t) => t.id));
+  }
+
+  /** Re-check inside the save transaction: the topic may have been deleted since validation. */
+  private async assertTopicsStillExist(
+    manager: EntityManager,
+    lessons: StudyPlanLesson[],
+    tenantId: string,
+  ): Promise<void> {
+    const live = await this.lockTopics(manager, lessons, tenantId);
+    if (lessons.some((l) => l.topic_id && !live.has(l.topic_id.toLowerCase()))) {
+      throw badRequest(
+        'STUDY_PLAN_TOPIC_MISMATCH',
+        'A lesson links to a topic outside this class and subject.',
+      );
+    }
+  }
+
   private async assertOffered(
     tenantId: string,
     classId: string,
@@ -710,6 +742,7 @@ export class StudyPlansService {
     try {
       return await this.em.transaction(async (manager) => {
         await assertYearOpen(manager, tenantId, values.academic_year_id); // [69.3.05] D4
+        await this.assertTopicsStillExist(manager, values.lessons ?? [], tenantId);
         const saved = await manager.getRepository(StudyPlan).save(
           manager.getRepository(StudyPlan).create({
             ...values,
@@ -820,6 +853,8 @@ export class StudyPlansService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!locked) throw new NotFoundException('Study plan not found.');
+      // `next`, not `kept`: an old dead link that is carried over must stay saveable (#2034).
+      await this.assertTopicsStillExist(manager, next, tenantId);
       const kept = await this.keepHiddenTopicLinks(
         manager,
         locked,
@@ -1066,6 +1101,11 @@ export class StudyPlansService {
       if (!sameClass) delete copy.topic_id;
       return copy;
     });
+    // Old dead links are not copied, or the save-time topic check would refuse the copy.
+    const liveTopics = await this.lockTopics(this.em, lessons, tenantId);
+    for (const l of lessons) {
+      if (l.topic_id && !liveTopics.has(l.topic_id.toLowerCase())) delete l.topic_id;
+    }
     // Only markers whose exam still exists for the target's class and year are copied (#2034).
     const copyable = sameClass ? src.exam_markers.filter((m) => idMap.has(m.up_to_lesson_id)) : [];
     const liveExams = copyable.length
