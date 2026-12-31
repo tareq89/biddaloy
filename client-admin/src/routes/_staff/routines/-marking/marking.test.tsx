@@ -420,6 +420,33 @@ describe('/routines/my marking', () => {
     expect(screen.getByRole('radio', { name: 'Taught' }).hasAttribute('disabled')).toBe(true);
   });
 
+  it('removes a lesson record after a confirm', async () => {
+    const removed: string[] = [];
+    setup({ periods: [DONE] });
+    server.use(
+      http.delete('/api/v1/lesson-deliveries/:id', ({ params }) => {
+        removed.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove record' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(removed).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(removed).toEqual(['d1']));
+  });
+
+  it('offers no remove outside the window or for an unmarked period', async () => {
+    setup({ periods: [OPEN, { ...DONE, can_mark: false }] });
+    render();
+
+    await screen.findByText('Only an admin can change this now.');
+    expect(screen.queryByRole('button', { name: 'Remove record' })).toBeNull();
+  });
+
   it('shows the covering label for a substituted period', async () => {
     setup({ periods: [{ ...OPEN, substituting: true }] });
     render();

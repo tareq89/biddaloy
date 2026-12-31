@@ -248,5 +248,15 @@
     "name": "Template name",
     "done": "Added to the library.",
     "open": "Open the library"
+  },
+  "records": {
+    "title": "Lesson records",
+    "extra": "Extra class",
+    "remove": "Remove record",
+    "removeLabel": "Remove record: {{record}}",
+    "showAll": "Show all {{total}} records",
+    "confirmTitle": "Remove this record?",
+    "confirmBody": "{{record}}: the lesson record will be removed. The period can be marked again.",
+    "failed": "Couldn't remove the record. Try again."
   }
 }

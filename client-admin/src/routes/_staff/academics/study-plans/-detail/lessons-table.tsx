@@ -5,9 +5,11 @@
  * exam-marker rows. Dates, statuses and taught counts come from the schedule
  * endpoint; nothing date-related is computed here.
  */
+import { STUDY_PLAN_LIMITS, UserRole } from '@biddaloy/shared';
 import {
   Button,
   Card,
+  ConfirmDialog,
   ExamMarkerLine,
   ExamMarkerRow,
   ReorderButtons,
@@ -21,10 +23,12 @@ import {
   TableRow,
   type StatusBadgeProps,
 } from '@biddaloy/ui/components';
-import type {
-  StudyPlanDetail,
-  StudyPlanLesson,
-  StudyPlanScheduleResponse,
+import {
+  useActiveRole,
+  useRemoveLessonDelivery,
+  type StudyPlanDetail,
+  type StudyPlanLesson,
+  type StudyPlanScheduleResponse,
 } from '@biddaloy/ui/hooks';
 import type { SyllabusTopic } from '@biddaloy/ui/hooks';
 import { useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
@@ -462,8 +466,122 @@ export function LessonsTable({
             {moreButton && <li className="px-4 py-2">{moreButton}</li>}
           </ul>
         )}
+        {editable && schedule && <LessonRecords schedule={schedule} lessons={shown} />}
       </div>
     </Card>
+  );
+}
+
+/** Records kept visible before "show all". */
+const KEEP_RECORDS = 5;
+
+/**
+ * [103.3] The plan's lesson records, newest first, each removable. Extra classes only show
+ * here. A teacher gets Remove inside the edit window; an admin always (the server checks both).
+ */
+function LessonRecords({
+  schedule,
+  lessons,
+}: {
+  schedule: StudyPlanScheduleResponse;
+  lessons: StudyPlanLesson[];
+}) {
+  const { t } = useTranslation('studyPlans');
+  const { t: tRoutines } = useTranslation('routines');
+  const regionConfig = useTenantRegionConfig();
+  const isAdmin = useActiveRole() === UserRole.ADMIN;
+  const remove = useRemoveLessonDelivery();
+  const [target, setTarget] = React.useState<string | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+
+  // EXCLUDED rows are the automatic ones (cancelled, on leave): nothing to correct.
+  const records = schedule.periods
+    .filter((p) => p.delivery_id && p.status !== 'EXCLUDED')
+    .reverse();
+  if (records.length === 0) return null;
+
+  const statusLabel = {
+    TAUGHT: tRoutines('marking.status.taught'),
+    PARTLY: tRoutines('marking.status.partly'),
+    NOT_TAUGHT: tRoutines('marking.status.notTaught'),
+  } as Record<string, string>;
+  const removable = (date: string) =>
+    isAdmin ||
+    (Date.parse(schedule.today) - Date.parse(date)) / 86_400_000 <=
+      STUDY_PLAN_LIMITS.teacherEditDays;
+  const describe = (p: (typeof records)[number]) =>
+    [
+      formatDate(p.date, regionConfig),
+      p.kind === 'EXTRA' ? t('records.extra') : null,
+      lessons.find((l) => l.id === p.lesson_id)?.title,
+      statusLabel[p.status],
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const chosen = records.find((p) => p.delivery_id === target);
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-border-subtle p-4 md:px-5">
+      <h3 ref={headingRef} tabIndex={-1} className="font-semibold">
+        {t('records.title')}
+      </h3>
+      {remove.isError && (
+        <p role="alert" className="text-caption text-destructive">
+          {t('records.failed')}
+        </p>
+      )}
+      <ul className="divide-y divide-border-subtle">
+        {(showAll ? records : records.slice(0, KEEP_RECORDS)).map((p) => (
+          <li
+            key={p.delivery_id}
+            className="flex flex-wrap items-center justify-between gap-2 py-2"
+          >
+            <span>{describe(p)}</span>
+            {removable(p.date) && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 text-destructive md:h-9"
+                aria-label={t('records.removeLabel', { record: describe(p) })}
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.reset();
+                  setTarget(p.delivery_id ?? null);
+                }}
+              >
+                <Trash2Icon aria-hidden />
+                {t('records.remove')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {records.length > KEEP_RECORDS && (
+        <CollapseButton
+          expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          label={t('records.showAll', { total: formatNumber(records.length, regionConfig) })}
+        />
+      )}
+      <ConfirmDialog
+        open={chosen !== undefined}
+        onOpenChange={(open) => !open && !remove.isPending && setTarget(null)}
+        title={t('records.confirmTitle')}
+        description={chosen ? t('records.confirmBody', { record: describe(chosen) }) : ''}
+        confirmLabel={t('records.remove')}
+        busy={remove.isPending}
+        onConfirm={() =>
+          chosen?.delivery_id &&
+          remove.mutate(chosen.delivery_id, {
+            onSettled: () => {
+              setTarget(null);
+              setTimeout(() => headingRef.current?.focus(), 0);
+            },
+          })
+        }
+      />
+    </section>
   );
 }
 

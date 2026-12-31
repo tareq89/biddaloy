@@ -549,7 +549,14 @@
     },
     "nextDays": "Next days",
     "nextDayMeta_one": "{{count}} period · first {{section}}",
-    "nextDayMeta_other": "{{count}} periods · first {{section}}"
+    "nextDayMeta_other": "{{count}} periods · first {{section}}",
+    "remove": {
+      "action": "Remove record",
+      "title": "Remove this record?",
+      "body": "{{section}} · {{subject}} · {{period}}: the lesson record will be removed. You can mark it again afterwards.",
+      "confirm": "Remove",
+      "failed": "Couldn't remove the record. Try again."
+    }
   },
   "edit": {
     "action": "Edit"
