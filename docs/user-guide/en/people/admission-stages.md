@@ -50,19 +50,21 @@ Open [Admission rounds](admission-intakes.md) and press a round. After you creat
 
 2. Below it a big card says what to do now, with one button. It changes as the round moves:
 
-   | The card says | What it means |
-   | --- | --- |
-   | **No application yet** | Nobody has applied. Share the link or [enter an application](admission-clerk-entry.md). |
-   | **… fee checks pending** | [Check fees](admission-fee-verify.md). An application joins no list before that. |
-   | **Enter marks** | A test step is not finished: enter its marks. |
-   | **Draw the lottery** | [Lottery](admission-lottery.md) step is not drawn yet. |
-   | **Make the merit list** | All test steps are done: [Merit and waiting lists](admission-lists.md). |
-   | **Start waiting list …** | The last date of the list before it has passed and seats are free. |
-   | **Publish the result** | The lists are right: [Publish](admission-publish.md). |
+   | The card says            | What it means                                                                           |
+   | ------------------------ | --------------------------------------------------------------------------------------- |
+   | **No application yet**   | Nobody has applied. Share the link or [enter an application](admission-clerk-entry.md). |
+   | **… fee checks pending** | [Check fees](admission-fee-verify.md). An application joins no list before that.        |
+   | **Enter marks**          | A test step is not finished: enter its marks.                                           |
+   | **Draw the lottery**     | [Lottery](admission-lottery.md) step is not drawn yet.                                  |
+   | **Make the merit list**  | All test steps are done: [Merit and waiting lists](admission-lists.md).                 |
+   | **Start waiting list …** | The last date of the list before it has passed and seats are free.                      |
+   | **Publish the result**   | The lists are right: [Publish](admission-publish.md).                                   |
 
 3. The row **Steps** lists "Applications", one step for each test (**Written test**, **Viva**, **GPA**, **Lottery** or **First come first served**), then **Merit list**, **Waiting list** and **Admission**. Press a step to open it; **Next** goes to the following one. On a phone it reads "Step 2 of 6".
 
    → The panel of that step opens below. The address ends with `?step=…`, so you can bookmark a step.
+
+**First come first served** has no marks: its step only has the date, roll numbers and printing, and if the round has no test, the merit list takes applications in the order they arrived.
 
 ---
 
@@ -111,24 +113,24 @@ If some children have no marks, it says **Some applicants have no marks yet. Sav
 
 ## Problems and fixes <a href="#trouble" id="trouble"></a>
 
-| What you see | What to do | Who can help |
-| --- | --- | --- |
-| **Could not load the round. Try again.** | Reload the page. | Admin |
-| **Open this on a computer to enter marks.** | Use a computer. | — |
-| **Marks must be from 0 to …** | Fix the red cell. | — |
-| **Fix the red cells first.** | Fix every red cell, then **Save marks**. | — |
-| **Nobody goes on with this value.** | Lower the **Value**, then **Show result**. | — |
-| **Could not create roll numbers. Try again.** | Check the internet and press again. | Admin |
+| What you see                                  | What to do                                 | Who can help |
+| --------------------------------------------- | ------------------------------------------ | ------------ |
+| **Could not load the round. Try again.**      | Reload the page.                           | Admin        |
+| **Open this on a computer to enter marks.**   | Use a computer.                            | —            |
+| **Marks must be from 0 to …**                 | Fix the red cell.                          | —            |
+| **Fix the red cells first.**                  | Fix every red cell, then **Save marks**.   | —            |
+| **Nobody goes on with this value.**           | Lower the **Value**, then **Show result**. | —            |
+| **Could not create roll numbers. Try again.** | Check the internet and press again.        | Admin        |
 
 ---
 
 ## Who can do what <a href="#roles" id="roles"></a>
 
-| Role | Use the desk |
-| --- | --- |
-| Admin | Yes |
-| Office staff | Yes |
-| Other roles | No |
+| Role         | Use the desk |
+| ------------ | ------------ |
+| Admin        | Yes          |
+| Office staff | Yes          |
+| Other roles  | No           |
 
 ---
 

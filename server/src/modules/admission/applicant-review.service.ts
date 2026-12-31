@@ -539,7 +539,7 @@ export class ApplicantReviewService {
     const [prev] = (await manager.query(
       `SELECT id FROM admission_stages
         WHERE tenant_id = $1 AND intake_id = $2 AND deleted_at IS NULL
-          AND position < $3 AND kind <> 'NONE'
+          AND position < $3 AND kind NOT IN ('NONE', 'FIRST_COME')
         ORDER BY position DESC LIMIT 1`,
       [tenantId, stage.intake_id, stage.position],
     )) as { id: string }[];

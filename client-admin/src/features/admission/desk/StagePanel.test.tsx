@@ -147,6 +147,13 @@ describe('StagePanel', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull());
   });
 
+  it('a first-come stage asks for no marks, only rolls', async () => {
+    setup({ kind: 'FIRST_COME', mode: 'PASS_FAIL' });
+    expect(await screen.findByRole('button', { name: 'Create roll numbers' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('table')).toBeNull());
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('a pass/fail stage shows two buttons, not a number box', async () => {
     const puts = setup({ mode: 'PASS_FAIL' });
     const passed = (await screen.findAllByRole('button', { name: 'Passed' }))[0]!;

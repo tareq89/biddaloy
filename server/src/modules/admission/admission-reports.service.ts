@@ -164,8 +164,8 @@ export class AdmissionReportsService {
       ? await Promise.all([
           this.qb(AdmissionStage, 'st')
             .where('st.tenant_id = :tenantId AND st.deleted_at IS NULL', { tenantId })
-            .andWhere('st.kind != :none AND st.intake_id IN (:...intakeIds)', {
-              none: AdmissionStageKind.NONE,
+            .andWhere('st.kind NOT IN (:...ungated) AND st.intake_id IN (:...intakeIds)', {
+              ungated: [AdmissionStageKind.NONE, AdmissionStageKind.FIRST_COME],
               intakeIds,
             })
             .orderBy('st.position', 'ASC')
