@@ -149,6 +149,31 @@ describe('AdmissionDesk', () => {
     expect(body).toEqual({ title: null, config: { ...written.config, total_marks: 50 } });
   });
 
+  it('renames a step whose stored marks have 3 decimals, sending them back unchanged', async () => {
+    api({ applicants: 0, feePending: 0 });
+    const old = {
+      ...written,
+      max_score: 10.001,
+      config: { ...written.config, total_marks: 10.001 },
+    };
+    stages(old);
+    let body: unknown;
+    server.use(
+      http.patch('/api/v1/admission-intakes/r1/stages/s1', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(old);
+      }),
+    );
+    render('?step=s1');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit step' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit step' });
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Paper');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(body).toEqual({ title: 'Paper', config: old.config });
+  });
+
   it('says why a step with results cannot be removed', async () => {
     api({ applicants: 0, feePending: 0 });
     stages(written);

@@ -100,11 +100,11 @@ export function StageFormDialog({
     event.preventDefault();
     if (inFlight.current) return;
     const total = Number(marks);
-    // An old step with no full marks (pass or fail only) may stay that way.
-    const keepsNoMarks = stage?.max_score === null && marks.trim() === '';
+    // Untouched marks of a saved step go back as stored, even none or ones older rules allowed.
+    const marksUnchanged = !!stage && marks.trim() === initialMarks;
     if (
       hasMarks &&
-      !keepsNoMarks &&
+      !marksUnchanged &&
       !(total > 0 && total <= MARKS_MAX && Number(total.toFixed(2)) === total)
     ) {
       setMarksInvalid(true);
@@ -115,7 +115,7 @@ export function StageFormDialog({
       onSuccess: (saved: AdmissionStageRow) => onSaved(saved.id),
       onSettled: () => void (inFlight.current = false),
     };
-    const total_marks = hasMarks && !keepsNoMarks ? { total_marks: total } : {};
+    const total_marks = hasMarks && !marksUnchanged ? { total_marks: total } : {};
     if (stage) {
       update.mutate(
         {

@@ -23,11 +23,13 @@ import { toHundredths } from './admission-merit.util';
 const MAX_CONFIG_CHARS = 2000;
 const MAX_TOTAL_MARKS = 1000;
 
-function assertConfig(config: Record<string, unknown> | undefined): void {
+function assertConfigSize(config: Record<string, unknown> | undefined): void {
   if (config && JSON.stringify(config).length > MAX_CONFIG_CHARS) {
     throw new BadRequestException('Stage config is too large');
   }
-  const total = config?.total_marks;
+}
+
+function assertTotalMarks(total: unknown): void {
   if (total === undefined || total === null) return;
   if (typeof total !== 'number' || !(total > 0) || total > MAX_TOTAL_MARKS) {
     throw new BadRequestException(`total_marks must be more than 0 and at most ${MAX_TOTAL_MARKS}`);
@@ -120,7 +122,8 @@ export class AdmissionStageService {
     dto: CreateStageDto,
     tenantId: string,
   ): Promise<AdmissionStageResponseDto> {
-    assertConfig(dto.config);
+    assertConfigSize(dto.config);
+    assertTotalMarks(dto.config?.total_marks);
     return this.dataSource.transaction(async (manager) => {
       await this.lockIntake(manager, intakeId, tenantId);
       await this.assertNoLists(manager, intakeId, tenantId);
@@ -160,7 +163,7 @@ export class AdmissionStageService {
     if (dto.kind === null || dto.config === null) {
       throw new BadRequestException('kind and config cannot be cleared');
     }
-    assertConfig(dto.config);
+    assertConfigSize(dto.config);
     return this.dataSource.transaction(async (manager) => {
       await this.lockIntake(manager, intakeId, tenantId);
       const stage = await this.getStage(manager, id, intakeId, tenantId);
@@ -170,6 +173,10 @@ export class AdmissionStageService {
       }
       if (dto.title !== undefined) stage.title = dto.title;
       if (dto.config !== undefined) {
+        // A stored value from before these limits may go back unchanged.
+        if (dto.config.total_marks !== stage.config?.total_marks) {
+          assertTotalMarks(dto.config.total_marks);
+        }
         const marksChanged =
           Number(dto.config.total_marks ?? 0) !== Number(stage.config?.total_marks ?? 0);
         if (marksChanged && (await this.hasResults(manager, stage.id, tenantId))) {

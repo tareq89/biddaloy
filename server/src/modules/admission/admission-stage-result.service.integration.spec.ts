@@ -131,6 +131,18 @@ describe('AdmissionStageResultService (integration)', () => {
     await expect(put2(b)).rejects.toThrow();
   });
 
+  it('a stored total_marks older rules allowed goes back unchanged, but no new bad value', async () => {
+    await put(await applicant());
+    await ds.query(`UPDATE admission_stages SET config = '{"total_marks": 10.001}' WHERE id = $1`, [
+      stage,
+    ]);
+    const patch = (total_marks: number) =>
+      stages.update(intake, stage, { config: { total_marks, venue: 'Hall' } } as never, tenant);
+    await expect(patch(10.001)).resolves.toBeDefined();
+    await expect(patch(10.002)).rejects.toMatchObject({ status: 400 });
+    await expect(patch(20)).rejects.toMatchObject({ status: 409 });
+  });
+
   it('delete and kind change are refused once results exist', async () => {
     await put(await applicant());
     await expect(stages.remove(intake, stage, tenant)).rejects.toMatchObject({ status: 409 });
