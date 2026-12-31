@@ -63,7 +63,7 @@
   - [Arranging a class's weekly routine](academics/routine-builder.md)
   - [Reviewing and publishing the routine](academics/routine-review.md)
   - [Recording a substitute teacher](academics/routine-substitutions.md)
-  - [Today: your periods and lesson reports](academics/my-routine.md)
+  - [Today — your periods and lesson reports](academics/my-routine.md)
 - [Attendance](attendance/attendance.md)
   - [Taking attendance](attendance/attendance.md)
   - [Attendance register](attendance/attendance-register.md)

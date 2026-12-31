@@ -229,7 +229,7 @@ A substitute teacher sees their substitute period on the [**Today**](my-routine.
 **Related pages**
 
 - [**Arranging a class's weekly routine**](routine-builder.md) — lasting changes are made there; here it is for one day only.
-- [**Today: your periods and lesson reports**](my-routine.md) — the substitute teacher sees that day's period there.
+- [**Today — your periods and lesson reports**](my-routine.md) — the substitute teacher sees that day's period there.
 - [**Staff attendance and leave**](../attendance/staff-attendance.md) — a teacher on leave is what makes a substitute necessary.
 
 ---

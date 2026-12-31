@@ -1,6 +1,6 @@
 <!-- guide:meta
 feature: academics.myRoutine
-title: Today: your periods and lesson reports
+title: Today — your periods and lesson reports
 summary: Teachers see their own periods for today and the next days, see whom they are covering for, and report whether each period was taught.
 roles: [ADMIN, TEACHER, EXECUTIVE, OFFICE_STAFF, EXAM_CONTROLLER]
 sources:
@@ -38,14 +38,14 @@ helpIds:
 devices: [desktop, phone]
 entry: [sidebar, palette, page:dashboard]
 keywords:
-  [today, my routine, routine, today's periods, report periods, taught, substitute, lesson, timetable, today, agenda]
+  [today, my routine, routine, today's periods, report periods, taught, substitute, lesson, timetable, agenda]
 appVersion: 0.1.0 (e81ef857f)
 owner: tareq89
 lastVerified: 2026-12-31
 knownIssues: []
 -->
 
-# Today: your periods and lesson reports
+# Today — your periods and lesson reports
 
 See which of your periods are when, and in which section, today and over the next few days, report whether each period was taught, give homework and see the work waiting for you.
 

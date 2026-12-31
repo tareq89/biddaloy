@@ -238,7 +238,7 @@ The buttons at the top of the plan page:
 | **Change owner**             | Moves the plan's owner from **Routine's teacher** to **A specific teacher**                     | Admin only                  |
 | **Delete plan**              | Deletes the lesson list; recorded periods stay                                                  | Whoever can change the plan |
 
-- **Extra class:** a teacher cannot log a day older than 7 days; only an admin can. If the routine already has that subject in that period, it is not an extra class, and the app asks you to mark it from **My routine**.
+- **Extra class:** a teacher cannot log a day older than 7 days; only an admin can. If the routine already has that subject in that period, it is not an extra class, and the app asks you to mark it from **Today**.
 - **Copy to another section:** a teacher can copy only to a section where they teach the subject. If that section already has a plan for this term, nothing is copied.
 - **Delete plan:** the app asks **Delete the plan for {name}? Recorded periods stay; the lesson list is removed.** This cannot be undone from this app.
 
