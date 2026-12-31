@@ -520,7 +520,7 @@ export function TopicsTab({
           <ul className="divide-y divide-border-subtle">
             {blocked.plans.map((plan) => {
               const name = `${selectedClass?.name ?? ''} ${plan.section_name ?? ''} · ${subjectName(
-                { name_en: plan.subject_name_en, name_bn: plan.subject_name_bn },
+                { name_en: plan.subject_name_en ?? '', name_bn: plan.subject_name_bn },
                 i18n.language,
               )}`;
               const term = plan.term_name ?? t('blocked.wholeYear');
