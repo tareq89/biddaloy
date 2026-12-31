@@ -37,7 +37,9 @@ export function ToCheck() {
                 <span className="text-caption text-text-secondary">
                   {item.class_name} {item.section_name} ·{' '}
                   {(locale === 'bn' && item.subject_name_bn) || item.subject_name_en} ·{' '}
-                  {t('toCheck.submitted', { count: formatNumber(item.submitted_count, region) })}
+                  {t('toCheck.submitted', {
+                    submitted: formatNumber(item.submitted_count, region),
+                  })}
                 </span>
               </span>
               <Button variant="outline" className="h-11" asChild>

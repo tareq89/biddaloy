@@ -236,6 +236,19 @@ describe('/routines/my marking', () => {
     );
   });
 
+  it('offers no Give homework on a covered period: the server would refuse it', async () => {
+    setup({ periods: [period({ routine_slot_id: 'slot-cover', substituting: true })] });
+    server.use(
+      http.get('/api/v1/classes', () => HttpResponse.json(page([{ id: 'class-7', name: '7' }]))),
+      http.get('/api/v1/classes/class-7/sections', () =>
+        HttpResponse.json([{ id: 'section-1', section_name: 'B' }]),
+      ),
+    );
+    render();
+    expect(await screen.findByText(/7 – B/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Give homework' })).toBeNull();
+  });
+
   it('lists homework to check with a link to the assignment', async () => {
     setup({ periods: [OPEN] });
     server.use(

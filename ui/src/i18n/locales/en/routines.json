@@ -345,7 +345,7 @@
       "startsOn": "From {{date}}"
     },
     "backAction": "Back to class routine",
-    "backToMineAction": "Back to my routine"
+    "backToMineAction": "Back to Today"
   },
   "changeRequestDialog": {
     "title": "Request a change",
@@ -619,7 +619,7 @@
     "loading": "Loading homework to check",
     "error": "Could not load homework to check.",
     "empty": "Nothing to check.",
-    "submitted": "{{count}} submitted",
+    "submitted": "{{submitted}} submitted",
     "view": "View",
     "viewLabel": "View {{title}}"
   }

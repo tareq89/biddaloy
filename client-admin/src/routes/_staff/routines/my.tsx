@@ -333,7 +333,7 @@ function MyRoutinePage() {
               }
               canMakePlan={canMakePlan}
               homeworkSearch={
-                canAssign && classId
+                canAssign && classId && !period.substituting
                   ? {
                       class_id: classId,
                       section_id: period.section.id,

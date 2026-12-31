@@ -345,7 +345,7 @@
       "startsOn": "{{date}} থেকে"
     },
     "backAction": "$t(common:entities.class_one) রুটিনে ফিরে যান",
-    "backToMineAction": "আমার রুটিনে ফিরে যান"
+    "backToMineAction": "আজকের পাতায় ফিরে যান"
   },
   "changeRequestDialog": {
     "title": "পরিবর্তনের অনুরোধ করুন",
@@ -619,7 +619,7 @@
     "loading": "দেখা বাকি বাড়ির কাজ লোড হচ্ছে",
     "error": "দেখা বাকি বাড়ির কাজ লোড করা যায়নি।",
     "empty": "দেখা বাকি কিছু নেই।",
-    "submitted": "{{count}} জন জমা দিয়েছে",
+    "submitted": "{{submitted}} জন জমা দিয়েছে",
     "view": "দেখুন",
     "viewLabel": "{{title}} দেখুন"
   }
