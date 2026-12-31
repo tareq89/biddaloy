@@ -12,11 +12,13 @@ test.describe('portal homework photo', () => {
 
   test('guardian sends a photo and sees it listed', async ({ page }) => {
     await page.goto('/portal/homework');
+    // Scoped to the item: the other seeded one (due today) sorts first and its title extends this one.
     await page
+      .getByRole('listitem')
+      .filter({ has: page.getByText(SEED_DASHBOARD_GROUP_C.familyHomework, { exact: true }) })
       .getByRole('button', {
         name: new RegExp(`${t('portal.homework.sendPhoto')}|${t('portal.homework.changePhoto')}`),
       })
-      .first()
       .click();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'page.pdf',

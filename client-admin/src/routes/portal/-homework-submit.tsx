@@ -62,6 +62,7 @@ export function HomeworkSubmit({
     send.reset();
     setLocked(undefined);
     setFiles([]);
+    setBusy(false);
     setOpen(true);
   }
 

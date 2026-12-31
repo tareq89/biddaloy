@@ -1043,6 +1043,7 @@ describe('/academics/homework/$homeworkId edit and delete', () => {
 
   it('delete states the submitted count and calls DELETE', async () => {
     let deleted = false;
+    let readsAfterDelete = 0;
     server.use(
       http.delete('/api/v1/homework/:id', () => {
         deleted = true;
@@ -1051,12 +1052,20 @@ describe('/academics/homework/$homeworkId edit and delete', () => {
       http.get('/api/v1/homework', () => HttpResponse.json([])),
     );
     await show();
+    server.events.on('request:start', ({ request }) => {
+      if (deleted && request.url.includes('/homework/hw-1')) readsAfterDelete += 1;
+    });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/12 students have handed it in/)).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleted).toBe(true));
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Algebra worksheet' })).toBeNull(),
+    );
+    expect(readsAfterDelete).toBe(0);
+    server.events.removeAllListeners();
   });
 
   it('a checked homework locks the grading mode with the reason, and saves the rest', async () => {

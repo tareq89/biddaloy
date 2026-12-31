@@ -102,7 +102,10 @@ function HomeworkDetailPage() {
   const { t, i18n } = useTranslation('homework');
   const { t: tCommon } = useTranslation('common');
 
-  const homeworkQuery = useHomework(homeworkId);
+  const deleteHomework = useDeleteHomework();
+  // Once deleted, stop observing: the removed queries must not refetch a 404 before we leave.
+  const liveId = deleteHomework.isSuccess ? undefined : homeworkId;
+  const homeworkQuery = useHomework(liveId);
   const canAssign = useHasPermission(Permission.HOMEWORK_ASSIGN);
   const regionConfig = useTenantRegionConfig();
 
@@ -112,7 +115,7 @@ function HomeworkDetailPage() {
 
   const [assignOpen, setAssignOpen] = React.useState(false);
   const assignHomework = useAssignHomework();
-  const assignmentsQuery = useHomeworkAssignments(homeworkId);
+  const assignmentsQuery = useHomeworkAssignments(liveId);
   const reassign = useReassignHomeworkAssignment();
   const [reassignRow, setReassignRow] = React.useState<HomeworkAssignmentListItem | null>(null);
   const update = useUpdateHomeworkAssignment();
@@ -121,7 +124,6 @@ function HomeworkDetailPage() {
   const [editOpen, setEditOpen] = React.useState(false);
   const [removal, setRemoval] = React.useState<'delete' | 'mySection' | null>(null);
   const [removing, setRemoving] = React.useState(false);
-  const deleteHomework = useDeleteHomework();
   // Double-click guard: `isPending` flips a render late, a ref does not.
   const inFlight = React.useRef(false);
   const search = Route.useSearch();

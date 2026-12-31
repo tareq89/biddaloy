@@ -91,7 +91,8 @@
       "title": "Change the homework",
       "description": "The change shows in every section that has this homework.",
       "gradingLocked": "Checking has started, so this cannot be changed now.",
-      "done": "Saved."
+      "done": "Saved.",
+      "gradingModeLabel": "How you check it"
     },
     "delete": {
       "action": "Delete",
@@ -275,7 +276,7 @@
     "subject": "One subject attached to the class. It does not change later.",
     "title": "A short name for the homework, for example Exercise 3.2.",
     "description": "What to do, in detail.",
-    "gradingMode": "Tick, partial completion or marks. Tick at the start. It does not change later.",
+    "gradingMode": "Tick, partial completion or marks. Tick at the start. It can change until checking starts.",
     "target": "A whole section, or one student.",
     "section": "A section of the class. Even to pick a student, pick the section first.",
     "student": "One student of the section. It shows only when giving to a student.",

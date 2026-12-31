@@ -109,6 +109,14 @@ export function FileUploadWidget({
   // Read after an await, when the render's `items` may be stale.
   const itemsRef = React.useRef(items);
   itemsRef.current = items;
+  // A shrink can outlive the widget (dialog closed): its files must not reach the caller.
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   function handleFiles(fileList: File[]) {
     if (fileList.length === 0) return;
@@ -121,6 +129,7 @@ export function FileUploadWidget({
     onBusyChange?.(true);
     void Promise.all(fileList.map(async (f) => (needsShrink(f) ? shrinkPhoto(f) : f))).then(
       (files) => {
+        if (!mounted.current) return;
         addFiles(files);
         setShrinking(false);
         onBusyChange?.(false);
