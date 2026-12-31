@@ -236,6 +236,15 @@ describe('mapLessonsToPeriods', () => {
     expect(r.periods_behind).toBe(-1);
   });
 
+  it('a period carries the id of its record, so the screen can remove it', () => {
+    const r = run(
+      [L('L1', 2)],
+      [occ('2026-10-11'), occ('2026-10-18')],
+      [del('2026-10-11', 'TAUGHT', { id: 'd1' })],
+    );
+    expect(r.periods.map((p) => p.delivery_id)).toEqual(['d1', undefined]);
+  });
+
   it("extra class (D40): another subject's extra in this slot excludes the occurrence", () => {
     const r = run(
       [L('L1', 1)],

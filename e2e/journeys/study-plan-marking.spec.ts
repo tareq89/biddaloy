@@ -207,6 +207,19 @@ test('teacher reports taught and not taught, a no-plan period has no buttons, th
       await expect(card(page, 1).getByText(t('routines.marking.badge.reported'))).toBeVisible();
     });
 
+    await test.step('remove the record, then mark it again (103.3)', async () => {
+      await card(page, 1)
+        .getByRole('button', { name: t('routines.marking.remove.action') })
+        .click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: t('routines.marking.remove.confirm') })
+        .click();
+      await expect(card(page, 1).getByText(t('routines.marking.badge.pending'))).toBeVisible();
+      await mark(page, 1, 'taught');
+      await expect(card(page, 1).getByText(t('routines.marking.badge.reported'))).toBeVisible();
+    });
+
     await test.step('period 2 not taught -> reason dialog -> Teacher absent -> Reported', async () => {
       await mark(page, 2, 'notTaught');
       const dialog = page.getByRole('dialog');

@@ -38,11 +38,13 @@
       "SUBJECT_AMBIGUOUS": "একাধিক বিষয়ের একই নাম আছে। আলাদা নাম ব্যবহার করুন।",
       "SUBJECT_NOT_FOUND": "এই নামে কোনো বিষয় নেই।",
       "DUE_BEFORE_ASSIGNED": "জমার তারিখ দেওয়ার তারিখের আগে।",
-      "NO_ACCESS": "এই $t(common:entities.class_one), $t(common:entities.section_one) ও বিষয়ে আপনার অনুমতি নেই।",
+      "NO_ACCESS": "এই $t(common:entities.class_one) বা বিষয়ে আপনার অনুমতি নেই।",
       "ROW_INVALID": "এই সারিটি সঠিক নয়।",
       "TOO_LONG": "লেখাটি বেশি বড়।",
       "SUBJECT_CODE_TAKEN": "এই কোডের একটি বিষয় আগে থেকেই আছে।",
-      "SUBJECT_CODE_REPEATED": "ফাইলে এই কোড একাধিকবার আছে।"
+      "SUBJECT_CODE_REPEATED": "ফাইলে এই কোড একাধিকবার আছে।",
+      "DUPLICATE_TOPIC": "এই বিষয়টি এই $t(common:entities.class_one) ও পাঠ্যবিষয়ে আগে থেকেই আছে, অথবা ফাইলে দুইবার আছে।",
+      "CLASS_AMBIGUOUS": "একাধিক $t(common:entities.class_one)-এর একই নাম আছে। আলাদা নাম ব্যবহার করুন।"
     },
     "columnRowData": "সারির তথ্য"
   },

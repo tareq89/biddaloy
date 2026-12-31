@@ -549,7 +549,14 @@
     },
     "nextDays": "পরের দিনগুলো",
     "nextDayMeta_one": "{{count}}টি পিরিয়ড · প্রথমটি {{section}}",
-    "nextDayMeta_other": "{{count}}টি পিরিয়ড · প্রথমটি {{section}}"
+    "nextDayMeta_other": "{{count}}টি পিরিয়ড · প্রথমটি {{section}}",
+    "remove": {
+      "action": "রেকর্ড মুছুন",
+      "title": "এই রেকর্ড মুছবেন?",
+      "body": "{{section}} · {{subject}} · {{period}}: পাঠের রেকর্ডটি সরানো হবে। পরে আবার চিহ্নিত করতে পারবেন।",
+      "confirm": "মুছুন",
+      "failed": "রেকর্ড মোছা যায়নি। আবার চেষ্টা করুন।"
+    }
   },
   "edit": {
     "action": "সম্পাদনা"

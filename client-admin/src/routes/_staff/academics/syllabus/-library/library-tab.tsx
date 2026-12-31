@@ -233,6 +233,7 @@ export function LibraryTab({
         <TemplateLessonsDialog
           id={viewing.id}
           name={viewing.name}
+          editable={canManage}
           onClose={() => setViewing(null)}
           onCopy={onCopy ? () => onCopy(viewing.id) : undefined}
         />

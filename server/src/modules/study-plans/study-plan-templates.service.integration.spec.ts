@@ -275,6 +275,9 @@ describe('StudyPlanTemplatesService (integration)', () => {
         .getRepository(AuditLog)
         .find({ where: { entity_type: 'StudyPlanTemplate', entity_id: created.id } });
       expect(audits.map((a) => a.action).sort()).toEqual(['CREATE', 'DELETE', 'UPDATE']);
+      const update = audits.find((a) => a.action === 'UPDATE')!;
+      expect(update.old_values).toMatchObject({ lessons: created.lessons });
+      expect(update.new_values).toMatchObject({ lessons: patched.lessons });
     });
 
     it('a duplicate live name is 409, after delete it is free, another tenant may reuse it', async () => {
@@ -390,6 +393,21 @@ describe('StudyPlanTemplatesService (integration)', () => {
       expect(again.lessons).toHaveLength(2);
       // And the copy left the template as it was.
       expect((await service.get(t.id, TENANT)).lesson_count).toBe(5);
+    });
+
+    it('editing the template leaves a copied plan unchanged', async () => {
+      const t = await service.create(tpl('Copied then edited'), TENANT, adminUser);
+      const plan = await service.copy(
+        t.id,
+        { section_id: sec7A, subject_id: math, academic_term_id: null },
+        TENANT,
+        admin(),
+      );
+      await service.update(t.id, { lessons: lessons(3) }, TENANT, adminUser);
+      const stored = await dataSource.query('SELECT lessons FROM study_plans WHERE id = $1', [
+        plan.id,
+      ]);
+      expect(stored[0].lessons).toEqual(plan.lessons);
     });
 
     it('the template is unchanged by a copy', async () => {
