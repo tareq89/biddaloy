@@ -194,12 +194,13 @@ export class StudyPlanTemplatesService {
           class_grade: live.class_grade,
           subject_code: live.subject_code,
           lesson_count: live.lessons.length,
+          ...(lessons && { lessons: live.lessons }),
         },
         {
           ...(name !== undefined && { name }),
           ...(dto.class_grade !== undefined && { class_grade: dto.class_grade }),
           ...(dto.subject_code !== undefined && { subject_code: dto.subject_code }),
-          ...(lessons && { lesson_count: lessons.length }),
+          ...(lessons && { lesson_count: lessons.length, lessons }),
         },
       );
     });

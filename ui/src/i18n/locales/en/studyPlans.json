@@ -259,5 +259,9 @@
     "confirmTitle": "Remove this record?",
     "confirmBody": "{{record}}: the lesson record will be removed. The period can be marked again.",
     "failed": "Couldn't remove the record. Try again."
+  },
+  "templateLessons": {
+    "note": "Changes here don't affect plans already copied from this template.",
+    "saveFailed": "Couldn't save the lessons. Try again."
   }
 }

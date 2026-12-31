@@ -244,6 +244,40 @@ describe('Syllabus › Template library', () => {
     expect(calls.fromPlan[0]).toEqual({ id: 'plan9', body: { name: 'From a plan' } });
   });
 
+  it('an ADMIN removes, adds and reorders template lessons, then saves the list', async () => {
+    handlers();
+    server.use(
+      http.get('/api/v1/study-plan-templates/tpl1', () =>
+        HttpResponse.json({
+          id: 'tpl1',
+          lessons: [
+            { id: 'l1', title: 'Numbers', periods: 2 },
+            { id: 'l2', title: 'Decimals', periods: 1 },
+          ],
+        }),
+      ),
+    );
+    render('ADMIN');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'View National maths 7' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Move Decimals up' }));
+    await user.click(screen.getByRole('button', { name: 'Edit lesson: Numbers' }));
+    const title = await screen.findByRole('textbox', { name: /title/i });
+    await user.clear(title);
+    await user.type(title, 'Whole numbers');
+    await user.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!);
+    await user.click(await screen.findByRole('button', { name: 'Delete lesson: Decimals' }));
+    await user.click(screen.getByRole('button', { name: 'Add lesson' }));
+    await user.type(await screen.findByRole('textbox', { name: /title/i }), 'Percentages');
+    await user.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!);
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(calls.patched).toHaveLength(1));
+    const saved = calls.patched[0] as { lessons: { title: string }[] };
+    expect(saved.lessons.map((l) => l.title)).toEqual(['Whole numbers', 'Percentages']);
+  });
+
   it('rename with a taken name shows the field error', async () => {
     handlers({ nameTaken: true });
     render('ADMIN');
