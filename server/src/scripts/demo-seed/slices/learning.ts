@@ -8,6 +8,7 @@ import {
   ProgramEnrollmentStatus,
   SyllabusTopicStatus,
 } from '@biddaloy/shared';
+import { ClassSection } from '../../../modules/academics/entities/class-section.entity';
 import { School } from '../../../modules/schools/entities/school.entity';
 import { TenantSettingsCache } from '../../../modules/schools/settings/tenant-settings-cache.service';
 import { Homework } from '../../../modules/homework/entities/homework.entity';
@@ -73,13 +74,7 @@ const PROGRAM_MILESTONES: Record<string, (i: number) => string> = {
   'Debate Club': (i) => `বিতর্ক রাউন্ড ${bnNum(i + 1)}`,
   'Science Club': (i) => `বিজ্ঞান প্রকল্প ${bnNum(i + 1)}`,
   'Cricket Team': (i) =>
-    [
-      'নেট অনুশীলন',
-      'আন্তঃশ্রেণি ম্যাচ',
-      'আন্তঃবিদ্যালয় ম্যাচ',
-      'উপজেলা টুর্নামেন্ট',
-      'জেলা টুর্নামেন্ট',
-    ][i],
+    ['নেট অনুশীলন', 'আন্তঃশ্রেণি ম্যাচ', 'আন্তঃবিদ্যালয় ম্যাচ', 'উপজেলা টুর্নামেন্ট', 'জেলা টুর্নামেন্ট'][i],
   'Cultural Club': (i) => ['আবৃত্তি', 'সংগীত', 'নৃত্য', 'নাটক', 'বার্ষিক অনুষ্ঠানে অংশগ্রহণ'][i],
   Hifz: (i) => `পারা ${bnNum(i + 1)} সম্পন্ন`,
 };
@@ -130,6 +125,19 @@ export const slice: DemoSlice = {
       school.settings = { ...school.settings, homework: { ...hw, notifyDefaulters: true } };
       await schoolRepo.save(school);
       ctx.app.get(TenantSettingsCache).invalidate(t.id);
+    }
+    // [103.6] One section per school keeps its own homework defaults.
+    for (const t of org.tenants) {
+      const section = await ctx.ds.getRepository(ClassSection).findOne({
+        where: { tenant_id: t.id, class: { academic_year: { is_current: true } } },
+        order: { section_name: 'ASC', id: 'ASC' },
+      });
+      if (!section) continue;
+      section.homework_overrides = {
+        defaultDueDays: 3,
+        defaultGradingMode: HomeworkGradingMode.MARKS,
+      };
+      await ctx.ds.getRepository(ClassSection).save(section);
     }
 
     const homework: Record<string, unknown>[] = [];

@@ -203,7 +203,7 @@ export class HomeworkBulkUploadService {
   /**
    * Consumes the staged payload (single use — a second `commit` call 404s)
    * and creates one `Homework` + one section-scoped `HomeworkAssignment`
-   * (default TICK grading mode, per D21) for each staged row.
+   * (the section's default grading mode, else the school's, else TICK) for each staged row.
    */
   async commit(
     stagingId: string,
@@ -390,13 +390,24 @@ export class HomeworkBulkUploadService {
     row: ValidatedBulkUploadRow,
     tenantId: string,
   ): Promise<string> {
+    // [103.6] The one create path with no chosen grading mode: the row's section, else the school.
+    const [defaults]: { grading_mode: HomeworkGradingMode | null }[] = await manager.query(
+      `SELECT COALESCE(cs.homework_overrides->>'defaultGradingMode',
+                       s.settings->'homework'->>'defaultGradingMode') AS grading_mode
+         FROM class_sections cs
+         JOIN schools s ON s.id = cs.tenant_id
+        WHERE cs.id = $1 AND cs.tenant_id = $2`,
+      [row.sectionId, tenantId],
+    );
     const homework = await manager.getRepository(Homework).save(
       manager.getRepository(Homework).create({
         title: `${row.subject} — ${row.assigned_date}`,
         description: row.description ?? null,
         subject_id: row.subjectId,
         class_id: row.classId,
-        grading_mode: HomeworkGradingMode.TICK,
+        grading_mode: Object.values(HomeworkGradingMode).includes(defaults?.grading_mode as never)
+          ? (defaults.grading_mode as HomeworkGradingMode)
+          : HomeworkGradingMode.TICK,
         tenant_id: tenantId,
       }),
     );

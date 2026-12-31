@@ -285,6 +285,7 @@ GET /homework/:id/assignments | HomeworkController | perm: HOMEWORK_READ | roles
 GET /homework/analytics/class/:classId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/analytics/section/:sectionId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/analytics/student/:studentId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
+GET /homework/sections/:sectionId/overrides | HomeworkController | perm: HOMEWORK_ASSIGN
 GET /incidents | IncidentsController | perm: ACR_READ
 GET /incidents/:id | IncidentsController | perm: ACR_READ
 GET /institution-kinds | InstitutionKindController | perm: SETTINGS_MANAGE
@@ -992,6 +993,7 @@ PUT /attendance/sections/:sectionId/register-matrix | AttendanceController | per
 PUT /communications/sms-source | SmsSourceController | perm: SETTINGS_MANAGE
 PUT /exams/:examId/report-card-notes | ReportCardNotesController | perm: RESULT_PROCESS
 PUT /final-results/:id/report-card-notes | ReportCardNotesController | perm: RESULT_PROCESS
+PUT /homework/sections/:sectionId/overrides | HomeworkController | perm: HOMEWORK_ASSIGN
 PUT /leave/policies/:type | LeaveController | perm: LEAVE_APPROVE
 PUT /lesson-deliveries | LessonDeliveriesController | perm: SYLLABUS_MANAGE
 PUT /my-class/sections/:sectionId/report-card-notes | ReportCardNotesController | perm: MY_CLASS_VIEW

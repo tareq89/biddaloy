@@ -2,11 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CommunicationStatus, CommunicationTrigger, EnrollmentStatus } from '@biddaloy/shared';
 import { HomeworkAssignment } from './entities/homework-assignment.entity';
 import { Homework } from './entities/homework.entity';
 import { Student } from '../students/entities/student.entity';
+import { ClassSection } from '../academics/entities/class-section.entity';
 import { Guardian } from '../students/entities/guardian.entity';
 import { CommunicationLog } from '../communications/entities/communication-log.entity';
 import { COMMUNICATIONS_QUEUE } from '../communications/communications.constants';
@@ -57,7 +58,11 @@ export class HomeworkNoticeService {
     // [TIME-11] Off unless the school turned it on.
     const settings = await this.schoolsService.getResolvedSettings(assignment.tenant_id);
     if (settings.homework?.notifyOnAssign !== true) return;
-    const students = await this.loadTargetStudents(assignment);
+    const students = await this.dropSectionsOff(
+      assignment.tenant_id,
+      await this.loadTargetStudents(assignment),
+      'notifyOnAssign',
+    );
     const due = assignment.due_date;
     // [JOBS-09] The title stays as the teacher typed it.
     const bn = resolveFeeNotificationLocale(settings.region?.locale) === 'bn';
@@ -91,6 +96,7 @@ export class HomeworkNoticeService {
       const keep = new Set((await this.loadTargetStudents(keepFor)).map((s) => s.id));
       students = students.filter((s) => !keep.has(s.id));
     }
+    students = await this.dropSectionsOff(assignment.tenant_id, students, 'notifyOnAssign');
     const due = assignment.due_date;
     const bn = resolveFeeNotificationLocale(settings.region?.locale) === 'bn';
     const g = await this.guardianWord(assignment.tenant_id, bn);
@@ -120,14 +126,38 @@ export class HomeworkNoticeService {
   ): Promise<void> {
     const settings = await this.schoolsService.getResolvedSettings(assignment.tenant_id);
     if (settings.homework?.notifyDefaulters !== true) return;
+    const students = await this.dropSectionsOff(
+      assignment.tenant_id,
+      defaulters,
+      'notifyDefaulters',
+    );
     const due = assignment.due_date;
     const bn = resolveFeeNotificationLocale(settings.region?.locale) === 'bn';
     const g = await this.guardianWord(assignment.tenant_id, bn);
-    await this.sendToGuardians(assignment.tenant_id, defaulters, bn, (names) =>
+    await this.sendToGuardians(assignment.tenant_id, students, bn, (names) =>
       bn
         ? `প্রিয় ${g}, ${names}-এর বাড়ির কাজ "${homework.title}" (শেষ তারিখ ${formatFeeNotificationDueDate('bn', due)}) এখনও জমা হয়নি।`
         : `Dear ${g}, homework "${homework.title}" (due ${due}) has not been submitted yet by ${names}.`,
     );
+  }
+
+  /** [103.6] A section may only switch a notice off (D10); the school switch is checked first.
+   * A student's section decides, which for a section assignment is the assignment's own. */
+  private async dropSectionsOff(
+    tenantId: string,
+    students: Student[],
+    key: 'notifyOnAssign' | 'notifyDefaulters',
+  ): Promise<Student[]> {
+    const ids = [...new Set(students.map((s) => s.class_section_id).filter(Boolean))];
+    if (ids.length === 0) return students;
+    const sections = await this.studentRepo.manager.find(ClassSection, {
+      where: { id: In(ids), tenant_id: tenantId },
+      withDeleted: true,
+    });
+    const off = new Set(
+      sections.filter((s) => s.homework_overrides?.[key] === false).map((s) => s.id),
+    );
+    return students.filter((s) => !off.has(s.class_section_id as string));
   }
 
   /** The school's word for "guardian" in the notice language. Read once per job, never per recipient. */

@@ -163,6 +163,7 @@
     "enrollment_status": "ভর্তির অবস্থা",
     "title": "শিরোনাম",
     "description": "বিবরণ",
+    "homework_overrides": "বাড়ির কাজের নিজস্ব নিয়ম",
     "grading_mode": "মূল্যায়ন পদ্ধতি",
     "performedBy": "যিনি করেছেন"
   },

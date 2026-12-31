@@ -1,5 +1,12 @@
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import type { HomeworkSectionOverrides } from '@biddaloy/shared';
 import type { EntityManager } from 'typeorm';
 import { ClassSection } from '../../../academics/entities/class-section.entity';
+import {
+  HomeworkOverridesDto,
+  normalizeHomeworkOverrides,
+} from '../../../homework/dto/homework-overrides.dto';
 import { fromCell } from '../../codec/cell-format';
 import type {
   ColumnSpec,
@@ -36,6 +43,7 @@ export interface ClassSectionRow {
   class_key: string;
   academic_year_key: string;
   group_name: string | null;
+  homework_overrides: HomeworkSectionOverrides | null;
 }
 
 const columns: readonly ColumnSpec[] = [
@@ -66,7 +74,22 @@ const columns: readonly ColumnSpec[] = [
   // `class_sections` is untouched by 33.2.1), so it's exported like any
   // other plain column.
   { key: 'group_name', type: 'string', label: { en: 'Group', bn: 'গ্রুপ' } },
+  {
+    key: 'homework_overrides',
+    type: 'json',
+    label: { en: 'Homework overrides', bn: 'বাড়ির কাজের নিজস্ব নিয়ম' },
+  },
 ];
+
+/** The same shape rules as the API, so a restore cannot store what `PUT` refuses (D10). */
+function isValidOverrides(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const errors = validateSync(plainToInstance(HomeworkOverridesDto, value), {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
+  return errors.length === 0;
+}
 
 /**
  * Entity columns deliberately left out of the workbook. The completeness
@@ -75,7 +98,6 @@ const columns: readonly ColumnSpec[] = [
  */
 const excluded: readonly string[] = [
   'class_id', // exported instead as the `class` ref column, keyed by the referenced tab's natural key
-  'homework_overrides', // not backed up yet; #4467 moves it to `columns`
 ];
 
 const MAX_LENGTHS: Record<string, number> = {
@@ -115,6 +137,7 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
       section_name: entity.section_name,
       capacity: entity.capacity,
       group_name: entity.group_name,
+      homework_overrides: entity.homework_overrides,
     };
   },
 
@@ -148,6 +171,18 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
       }
 
       values[column.key] = result.value;
+    }
+
+    const overrides = values.homework_overrides;
+    if (overrides != null && !isValidOverrides(overrides)) {
+      errors.push({
+        tab: 'sections',
+        row: rowNo,
+        column: 'homework_overrides',
+        message: `Column "homework_overrides": is not a valid set of homework overrides.`,
+        severity: 'error',
+        value: cells.homework_overrides ?? '',
+      });
     }
 
     if (errors.length > 0) return { errors };
@@ -220,6 +255,9 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
         class_key: classKey,
         academic_year_key: academicYearKey,
         group_name: (values.group_name as string | null) ?? null,
+        homework_overrides: normalizeHomeworkOverrides(
+          overrides as HomeworkSectionOverrides | null | undefined,
+        ),
       },
     };
   },
@@ -241,6 +279,12 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
     if (row.section_name !== existing.section_name) changed.push('section_name');
     if (row.capacity !== existing.capacity) changed.push('capacity');
     if (row.group_name !== existing.group_name) changed.push('group_name');
+    if (
+      JSON.stringify(row.homework_overrides) !==
+      JSON.stringify(normalizeHomeworkOverrides(existing.homework_overrides))
+    ) {
+      changed.push('homework_overrides');
+    }
     return changed;
   },
 
@@ -256,6 +300,7 @@ export const sectionsTab: TabSpec<ClassSection, ClassSectionRow> = {
     section.section_name = row.section_name;
     section.capacity = row.capacity;
     section.group_name = row.group_name;
+    section.homework_overrides = row.homework_overrides;
 
     return m.save(ClassSection, section);
   },

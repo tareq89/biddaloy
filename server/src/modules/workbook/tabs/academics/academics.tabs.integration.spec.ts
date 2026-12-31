@@ -330,6 +330,7 @@ describe('academics tabs (integration)', () => {
         section_name: 'A',
         capacity: 40,
         group_name: null,
+        homework_overrides: null,
         class_key: 'unused-in-upsert',
         academic_year_key: 'unused-in-upsert',
         ...overrides,
@@ -574,7 +575,7 @@ describe('academics tabs (integration)', () => {
       expect(updated.class_id).toBe(klass.id);
     });
 
-    it('remove also deletes the students\' picks of that offering (#1331)', async () => {
+    it("remove also deletes the students' picks of that offering (#1331)", async () => {
       const { klass, subject } = await seedClassAndSubject(
         TENANT_A,
         '00000000-0000-4000-8000-000000000073',

@@ -468,6 +468,8 @@ GET    /api/v1/homework/analytics/section/:sectionId                            
 GET    /api/v1/homework/analytics/student/:studentId                             401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/bulk/commit                                              401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/bulk/validate                                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+GET    /api/v1/homework/sections/:sectionId/overrides                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+PUT    /api/v1/homework/sections/:sectionId/overrides                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/incidents                                                         401 401 PASS PASS PASS 403 403 403 403 403 403 403 PASS -
 POST   /api/v1/incidents                                                         401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 GET    /api/v1/incidents/:id                                                     401 401 PASS PASS PASS 403 403 403 403 403 403 403 PASS -

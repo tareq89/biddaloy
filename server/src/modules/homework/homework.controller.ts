@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -40,6 +41,11 @@ import {
   UpdateHomeworkDto,
   HomeworkDetailResponseDto,
 } from './dto/homework.dto';
+import { HomeworkOverridesService } from './homework-overrides.service';
+import {
+  HomeworkOverridesDto,
+  HomeworkSectionSettingsResponseDto,
+} from './dto/homework-overrides.dto';
 import { RequiresModule } from '../auth/decorators/require-module.decorator';
 
 /**
@@ -58,6 +64,7 @@ export class HomeworkController {
     private readonly homeworkAccessService: HomeworkAccessService,
     private readonly schoolsService: SchoolsService,
     private readonly familyAccessService: FamilyAccessService,
+    private readonly homeworkOverridesService: HomeworkOverridesService,
   ) {}
 
   private async resolveTimezone(tenantId: string): Promise<string> {
@@ -82,6 +89,41 @@ export class HomeworkController {
       tenant.id,
       studentId,
       await this.schoolsService.todayFor(tenant.id),
+    );
+  }
+
+  @Get('homework/sections/:sectionId/overrides')
+  @RequirePermissions(Permission.HOMEWORK_ASSIGN)
+  @ApiOperation({ summary: "One section's homework overrides and effective values." })
+  @ApiOkResponse({ type: HomeworkSectionSettingsResponseDto })
+  async getSectionOverrides(
+    @Param('sectionId', ParseUUIDPipe) sectionId: string,
+    @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.homeworkOverridesService.get(sectionId, {
+      role: tenant.role,
+      userId: user.sub,
+      tenantId: tenant.id,
+    });
+  }
+
+  @Put('homework/sections/:sectionId/overrides')
+  @RequirePermissions(Permission.HOMEWORK_ASSIGN)
+  @ApiOperation({ summary: "Replace one section's homework overrides (class teacher or admin)." })
+  @ApiOkResponse({ type: HomeworkSectionSettingsResponseDto })
+  async setSectionOverrides(
+    @Param('sectionId', ParseUUIDPipe) sectionId: string,
+    @Body() dto: HomeworkOverridesDto,
+    @CurrentTenant() tenant: { id: string; role: string },
+    @CurrentUser() user: { sub: string },
+    @Req() request: Request,
+  ) {
+    return this.homeworkOverridesService.set(
+      sectionId,
+      dto,
+      { role: tenant.role, userId: user.sub, tenantId: tenant.id },
+      requestContext(request),
     );
   }
 

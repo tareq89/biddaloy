@@ -163,6 +163,7 @@
     "enrollment_status": "Enrollment status",
     "title": "Title",
     "description": "Description",
+    "homework_overrides": "Homework overrides",
     "grading_mode": "Grading mode",
     "performedBy": "Performed by"
   },

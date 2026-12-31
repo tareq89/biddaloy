@@ -31,6 +31,7 @@ import { ClassModule } from '../classes/classes.module';
 import { HomeworkController } from './homework.controller';
 import { HomeworkService } from './homework.service';
 import { HomeworkAccessService } from './homework-access.service';
+import { HomeworkOverridesService } from './homework-overrides.service';
 import { HomeworkSubmissionController } from './homework-submission.controller';
 import { HomeworkSubmissionService } from './homework-submission.service';
 import { HomeworkNoticeService } from './homework-notice.service';
@@ -104,6 +105,7 @@ import { HomeworkAnalyticsService } from './homework-analytics.service';
   providers: [
     HomeworkService,
     HomeworkAccessService,
+    HomeworkOverridesService,
     HomeworkSubmissionService,
     HomeworkNoticeService,
     HomeworkDefaulterScheduler,

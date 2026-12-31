@@ -81,6 +81,35 @@ describe('HomeworkBulkUploadService.commit rollback (integration)', () => {
     expect(await counts()).toEqual([0, 0]);
   });
 
+  it("takes the section's grading mode over the school's", async () => {
+    const subjectId = await seedSubject();
+    await ds.query(
+      `UPDATE schools SET settings = COALESCE(settings, '{}'::jsonb)
+         || '{"homework":{"defaultGradingMode":"TICK"}}'::jsonb WHERE id = $1`,
+      [SEED_TENANT_ID],
+    );
+    await ds.query(
+      `UPDATE class_sections SET homework_overrides = '{"defaultGradingMode":"MARKS"}' WHERE id = $1`,
+      [SEED_SECTION_1_ID],
+    );
+    staged = { filename: 'h.csv', hardErrorCount: 0, rows: [row(2, subjectId)] };
+
+    try {
+      await service.commit('s3', SEED_TENANT_ID, undefined);
+      const [saved] = await ds
+        .getRepository(Homework)
+        .find({ where: { tenant_id: SEED_TENANT_ID } });
+      expect(saved.grading_mode).toBe('MARKS');
+    } finally {
+      await ds.query(`UPDATE class_sections SET homework_overrides = NULL WHERE id = $1`, [
+        SEED_SECTION_1_ID,
+      ]);
+      await ds.query(`UPDATE schools SET settings = settings - 'homework' WHERE id = $1`, [
+        SEED_TENANT_ID,
+      ]);
+    }
+  });
+
   it('writes every row when the whole batch is valid', async () => {
     const subjectId = await seedSubject();
     staged = {
