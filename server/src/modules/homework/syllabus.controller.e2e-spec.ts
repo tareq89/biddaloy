@@ -346,6 +346,29 @@ describe('Syllabus Topics E2E (22.3.4)', () => {
       expect(await nameOf(own)).toBeNull();
     });
 
+    it('DELETE of a topic used by a lesson plan is 409 with the plans', async () => {
+      const id = await newTopic(SEED_CLASS_1_ID, subjectId, 'planned');
+      const [plan] = await dataSource.query(
+        `INSERT INTO study_plans (id, tenant_id, academic_year_id, section_id, subject_id, lessons, exam_markers, created_at, updated_at)
+         SELECT gen_random_uuid(), $1::uuid, c.academic_year_id, $2::uuid, $3::uuid, $4::jsonb, '[]', NOW(), NOW()
+           FROM classes c WHERE c.id = $5 RETURNING id`,
+        [
+          SEED_TENANT_ID,
+          SEED_SECTION_1_ID,
+          subjectId,
+          JSON.stringify([{ id: 'l1', title: 'L', periods: 1, topic_id: id }]),
+          SEED_CLASS_1_ID,
+        ],
+      );
+      const res = await call('delete', `/${id}`, UserRole.ADMIN).expect(409);
+      expect(res.body.details).toMatchObject({
+        code: 'SYLLABUS_TOPIC_IN_USE',
+        plans: [{ id: plan.id, section_id: SEED_SECTION_1_ID, subject_id: subjectId }],
+      });
+      expect(await nameOf(id)).toBe('planned');
+      await dataSource.query(`DELETE FROM study_plans WHERE id = $1`, [plan.id]);
+    });
+
     it('PATCH reorder: mapped ok; mixed pairs 403 and nothing changes', async () => {
       await mapTeacher('SUBJECT_TEACHER', true);
       const a = await newTopic(SEED_CLASS_1_ID, subjectId, 'a', 1);

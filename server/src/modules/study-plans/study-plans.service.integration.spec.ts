@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { DataSource } from 'typeorm';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { DataSource, QueryRunner } from 'typeorm';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { createTestModule } from '@test/helpers/module.helper';
 import { ALL_ENTITIES } from '@test/all-entities';
@@ -62,6 +62,21 @@ describe('StudyPlansService (integration)', () => {
   let teacherU: string;
   let teacherTcs: string; // SUBJECT_TEACHER row only
   let adminUser: string;
+
+  /** Resolves once another backend is blocked by this runner's transaction. */
+  async function lockWaiter(holder: QueryRunner): Promise<void> {
+    const [{ pid }] = await holder.query('SELECT pg_backend_pid() AS pid');
+    await vi.waitFor(
+      async () => {
+        const rows = await dataSource.query(
+          'SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+          [pid],
+        );
+        expect(rows.length).toBeGreaterThan(0);
+      },
+      { timeout: 5000, interval: 20 },
+    );
+  }
 
   const admin = (): StudyPlanCaller => ({
     userId: adminUser,
@@ -446,6 +461,31 @@ describe('StudyPlansService (integration)', () => {
       expect(out.lessons[1].id).toBe('keep');
     });
 
+    it('a topic deleted while the save is in flight is 400, lessons unchanged (103.4/D5)', async () => {
+      const topic = await dataSource.getRepository(SyllabusTopic).save({
+        tenant_id: TENANT,
+        class_id: class7,
+        subject_id: math,
+        name: 'Raced',
+        sequence: 1,
+      });
+      const deleter = dataSource.createQueryRunner();
+      await deleter.startTransaction();
+      try {
+        await deleter.query('DELETE FROM syllabus_topics WHERE id = $1', [topic.id]);
+        const result = replace([lesson('x', { topic_id: topic.id })]).catch((e) => e);
+        await lockWaiter(deleter);
+        await deleter.commitTransaction();
+        const err = await result;
+        expect(code(err)).toBe('STUDY_PLAN_TOPIC_MISMATCH');
+      } finally {
+        if (deleter.isTransactionActive) await deleter.rollbackTransaction();
+        await deleter.release();
+      }
+      const row = await dataSource.getRepository(StudyPlan).findOneByOrFail({ id: planId });
+      expect(JSON.stringify(row.lessons)).not.toContain(topic.id);
+    });
+
     it('rejects a topic of another class x subject (400)', async () => {
       const foreign = await dataSource.getRepository(SyllabusTopic).save({
         tenant_id: TENANT,
@@ -561,15 +601,13 @@ describe('StudyPlansService (integration)', () => {
       ).id;
     });
     const makeExam = (name: string) =>
-      dataSource
-        .getRepository(Exam)
-        .save({
-          tenant_id: TENANT,
-          academic_year_id: yearId,
-          class_id: class7,
-          name,
-          kind: 'TERM',
-        });
+      dataSource.getRepository(Exam).save({
+        tenant_id: TENANT,
+        academic_year_id: yearId,
+        class_id: class7,
+        name,
+        kind: 'TERM',
+      });
 
     it('a routine slot that starts after the year ended does not make its teacher an owner', async () => {
       expect(await service.ownerTeacherIds(TENANT, sec7A, math, yearId)).toEqual([teacherT]);
@@ -742,6 +780,46 @@ describe('StudyPlansService (integration)', () => {
       expect(copy.exam_markers).toEqual([
         expect.objectContaining({ exam_id: examId, up_to_lesson_id: copy.lessons[0].id }),
       ]);
+    });
+
+    it.each(['create', 'copy'])(
+      '%s: a topic deleted while the insert is in flight is 400, no plan (103.4/D5)',
+      async (path) => {
+        const deleter = dataSource.createQueryRunner();
+        await deleter.startTransaction();
+        try {
+          await deleter.query('DELETE FROM syllabus_topics WHERE id = $1', [topicId]);
+          const result = (
+            path === 'copy'
+              ? service.copyToSection(planId, sec7B, TENANT, admin())
+              : service.create(
+                  {
+                    section_id: sec7B,
+                    subject_id: math,
+                    academic_term_id: null,
+                    lessons: [{ id: 'l1', title: 'One', periods: 1, topic_id: topicId }],
+                  },
+                  TENANT,
+                  admin(),
+                )
+          ).catch((e) => e);
+          await lockWaiter(deleter);
+          await deleter.commitTransaction();
+          expect(code(await result)).toBe('STUDY_PLAN_TOPIC_MISMATCH');
+        } finally {
+          if (deleter.isTransactionActive) await deleter.rollbackTransaction();
+          await deleter.release();
+        }
+        const rows = await dataSource.getRepository(StudyPlan).findBy({ section_id: sec7B });
+        expect(rows).toEqual([]);
+      },
+    );
+
+    it('a dead topic link is dropped from the copy (103.4)', async () => {
+      await dataSource.query('DELETE FROM syllabus_topics WHERE id = $1', [topicId]);
+      const copy = await service.copyToSection(planId, sec7B, TENANT, admin());
+      const row = await dataSource.getRepository(StudyPlan).findOneByOrFail({ id: copy.id });
+      expect(row.lessons[0].topic_id).toBeUndefined();
     });
 
     it('another class drops topics and markers', async () => {

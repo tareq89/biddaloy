@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { DataSource } from 'typeorm';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { DataSource, QueryRunner } from 'typeorm';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { createTestModule } from '@test/helpers/module.helper';
 import { ALL_ENTITIES } from '@test/all-entities';
@@ -11,6 +11,7 @@ import { PlanScheduleService } from '../study-plans/plan-schedule.service';
 import { StudyPlanDashboardService } from '../study-plans/study-plan-dashboard.service';
 import { SchoolsService } from '../schools/schools.service';
 import { SyllabusTopic } from './entities/syllabus-topic.entity';
+import { StudyPlan } from '../study-plans/entities/study-plan.entity';
 import { TeacherScopeService } from '../classes/teacher-scope.service';
 import { AuditService } from '../audit/audit.service';
 import { AuditLog } from '../audit/entities/audit-log.entity';
@@ -34,6 +35,7 @@ describe('SyllabusService write scope (integration)', () => {
   const TENANT = SEED_TENANT_ID;
   const TENANT_B = '00000000-0000-4000-8000-000000000097';
 
+  let yearId: string;
   let class7: string;
   let class8: string;
   let sec7A: string;
@@ -74,6 +76,7 @@ describe('SyllabusService write scope (integration)', () => {
       is_current: true,
       tenant_id: TENANT,
     });
+    yearId = year.id;
     const classRepo = dataSource.getRepository(Class);
     class7 = (
       await classRepo.save({
@@ -99,6 +102,21 @@ describe('SyllabusService write scope (integration)', () => {
   afterAll(async () => {
     if (dataSource) await dataSource.destroy();
   });
+
+  /** Resolves once another backend is blocked by this runner's transaction. */
+  async function lockWaiter(holder: QueryRunner): Promise<void> {
+    const [{ pid }] = await holder.query('SELECT pg_backend_pid() AS pid');
+    await vi.waitFor(
+      async () => {
+        const rows = await dataSource.query(
+          'SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+          [pid],
+        );
+        expect(rows.length).toBeGreaterThan(0);
+      },
+      { timeout: 5000, interval: 20 },
+    );
+  }
 
   async function makeTeacher(tag: string): Promise<{ userId: string; teacherId: string }> {
     const user = await dataSource.getRepository(User).save({
@@ -251,5 +269,88 @@ describe('SyllabusService write scope (integration)', () => {
       NotFoundException,
     );
     expect(await topicRepo().findOneBy({ id: other.id })).not.toBeNull();
+  });
+
+  // [103.4/D5] no lesson may be left pointing at a deleted topic
+  const planFor = (topicId: string, extra: Partial<StudyPlan> = {}) => ({
+    tenant_id: TENANT,
+    academic_year_id: yearId,
+    section_id: sec7A,
+    subject_id: math,
+    lessons: [{ id: 'l1', title: 'L', periods: 1, topic_id: topicId }],
+    exam_markers: [],
+    ...extra,
+  });
+  const remove = (id: string) => service.remove(id, TENANT, ADMIN, userU);
+
+  it('409 SYLLABUS_TOPIC_IN_USE lists the plans; topic stays, no DELETE audit', async () => {
+    const used = await seed(class7, math, 'used');
+    const plan = await dataSource.getRepository(StudyPlan).save(planFor(used.id));
+    const err = await remove(used.id).catch((e) => e);
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse().details).toEqual({
+      code: 'SYLLABUS_TOPIC_IN_USE',
+      plans: [
+        {
+          id: plan.id,
+          section_id: sec7A,
+          section_name: 'A',
+          subject_id: math,
+          subject_name_en: 'SYLMATH',
+          subject_name_bn: null,
+          academic_term_id: null,
+          term_name: null,
+        },
+      ],
+    });
+    expect(await topicRepo().findOneBy({ id: used.id })).not.toBeNull();
+    expect(await dataSource.getRepository(AuditLog).countBy({ entity_id: used.id })).toBe(0);
+  });
+
+  it('a TEACHER is told about assigned sections only, and is still blocked (rule 2)', async () => {
+    const used = await seed(class7, math, 'scoped');
+    const plans = dataSource.getRepository(StudyPlan);
+    const hidden = await plans.save(planFor(used.id)); // 7-A: userT is not assigned
+    const asTeacher = () => service.remove(used.id, TENANT, TEACHER, userT).catch((e) => e);
+    const ids = (err: ConflictException) =>
+      (err.getResponse() as { details: { plans: { id: string }[] } }).details.plans.map(
+        (p) => p.id,
+      );
+
+    const none = await asTeacher();
+    expect(none).toBeInstanceOf(ConflictException);
+    expect(ids(none)).toEqual([]);
+
+    const own = await plans.save(planFor(used.id, { section_id: sec7B }));
+    expect(ids(await asTeacher())).toEqual([own.id]);
+    expect(ids(await remove(used.id).catch((e) => e))).toEqual([hidden.id, own.id]);
+    expect(await topicRepo().findOneBy({ id: used.id })).not.toBeNull();
+  });
+
+  it("deletes a topic only a soft-deleted or another tenant's plan points at", async () => {
+    const free = await seed(class7, math, 'free');
+    const plans = dataSource.getRepository(StudyPlan);
+    await plans.save(planFor(free.id, { deleted_at: new Date('2026-01-15T00:00:00Z') }));
+    await plans.save(planFor(free.id, { tenant_id: TENANT_B }));
+    await remove(free.id);
+    expect(await topicRepo().findOneBy({ id: free.id })).toBeNull();
+  });
+
+  it('waits for a lesson save holding a share lock on the topic, then 409s', async () => {
+    const t = await seed(class7, math, 'raced');
+    const saver = dataSource.createQueryRunner();
+    await saver.startTransaction();
+    try {
+      await saver.query(`SELECT 1 FROM syllabus_topics WHERE id = $1 FOR KEY SHARE`, [t.id]);
+      await saver.manager.getRepository(StudyPlan).save(planFor(t.id));
+      const result = remove(t.id).catch((e) => e);
+      await lockWaiter(saver);
+      await saver.commitTransaction();
+      expect(await result).toBeInstanceOf(ConflictException);
+    } finally {
+      if (saver.isTransactionActive) await saver.rollbackTransaction();
+      await saver.release();
+    }
+    expect(await topicRepo().findOneBy({ id: t.id })).not.toBeNull();
   });
 });
