@@ -28,7 +28,10 @@ test.describe('portal homework photo', () => {
       buffer: Buffer.from('%PDF-1.4\n%%EOF'),
     });
     await page.getByRole('button', { name: t('portal.homework.send'), exact: true }).click();
-    await expect(page.getByText(t('portal.homework.sentToast'), { exact: true })).toBeVisible();
+    // Success goes to the notification list, not a toast: assert what the page itself shows.
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const list = t('portal.homework.pdfNumber').replace('{{n}}', '১');
+    await expect(page.getByText(t('portal.homework.sent').replace('{{list}}', list))).toBeVisible();
   });
 });
 
