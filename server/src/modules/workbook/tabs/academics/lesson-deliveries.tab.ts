@@ -32,6 +32,8 @@ export interface LessonDeliveryRow {
   is_extra: boolean;
   auto: boolean;
   recorded_by_user_id: string | null;
+  /** Blank (or a file older than the column) = leave as it is. */
+  removed: boolean | null;
   section_key: string;
   period_slot_key: string;
   subject_key: string;
@@ -83,6 +85,8 @@ const columns: readonly ColumnSpec[] = [
     ref: 'users',
     label: { en: 'Recorded by', bn: 'রেকর্ডকারী' },
   },
+  // `deleted_at` as a yes/no: a restored file must keep the slot taken (D15).
+  { key: 'removed', type: 'bool', label: { en: 'Removed', bn: 'মুছে ফেলা' } },
 ];
 
 const excluded: readonly string[] = [
@@ -132,6 +136,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
       recorded_by: entity.recorded_by_user_id
         ? optionalKeyOf(ctx, 'users', entity.recorded_by_user_id)
         : null,
+      removed: !!entity.deleted_at,
     };
   },
 
@@ -205,6 +210,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
         is_extra: values.is_extra as boolean,
         auto: values.auto as boolean,
         recorded_by_user_id: userId,
+        removed: (values.removed as boolean | null) ?? null,
         section_key: sectionKey,
         period_slot_key: slotKey,
         subject_key: subjectKey,
@@ -239,6 +245,7 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
       (existing.recorded_by_user_id ?? null)
     )
       changed.push('recorded_by');
+    if (row.removed != null && row.removed !== !!existing.deleted_at) changed.push('removed');
     return changed;
   },
 
@@ -265,6 +272,9 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
       'recorded_by_user_id',
       'recorded_by_key',
     );
+    if (row.removed != null) {
+      delivery.deleted_at = row.removed ? (existing?.deleted_at ?? new Date()) : null;
+    }
     // Loaded relations would override the FK columns set above on save.
     delivery.section = undefined as never;
     delivery.subject = undefined as never;
@@ -274,6 +284,9 @@ export const lessonDeliveriesTab: TabSpec<LessonDelivery, LessonDeliveryRow> = {
   },
 
   async remove(entity: LessonDelivery, m: EntityManager): Promise<void> {
+    // A removed row is the marker that stops the auto job writing the slot again, so a file
+    // taken before the row existed must not hard-delete it.
+    if (entity.deleted_at) return;
     await m.remove(LessonDelivery, entity);
   },
 };

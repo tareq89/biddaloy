@@ -40,6 +40,7 @@ import { LessonDelivery } from './entities/lesson-delivery.entity';
 describe('LessonDeliveriesService (integration)', () => {
   let ds: DataSource;
   let service: LessonDeliveriesService;
+  let schedules: PlanScheduleService;
   const TENANT_B = '00000000-0000-4000-8000-0000000066c8';
   const TUE = '2046-03-13';
   const WED = '2046-03-14';
@@ -83,6 +84,7 @@ describe('LessonDeliveriesService (integration)', () => {
     );
     ds = module.get<DataSource>(getDataSourceToken());
     service = module.get(LessonDeliveriesService);
+    schedules = module.get(PlanScheduleService);
     if (!(await ds.getRepository(School).findOne({ where: { id: TENANT_B } }))) {
       await ds.getRepository(School).save({ id: TENANT_B, name: 'LD Other', slug: 'ld-other-68' });
     }
@@ -470,5 +472,148 @@ describe('LessonDeliveriesService (integration)', () => {
     const day = await service.day(WED, SEED_TENANT_ID, owner);
     expect(day.periods[0]!.delivery).toBeNull();
     await ds.query(`DELETE FROM lesson_deliveries WHERE tenant_id = $1`, [TENANT_B]);
+  });
+
+  describe('remove (#4464)', () => {
+    const mark = (p: number) =>
+      service.put({ ...key(WED, p), status: 'TAUGHT' } as never, SEED_TENANT_ID, owner);
+    const removedAt = async (id: string) =>
+      (await ds.getRepository(LessonDelivery).findOneByOrFail({ id })).deleted_at;
+    const summary = async () =>
+      (
+        await schedules.scheduleFor(
+          await ds.getRepository(StudyPlan).findOneByOrFail({ id: planId }),
+          SEED_TENANT_ID,
+        )
+      ).summary;
+
+    it('counts, last report time and day view read as if the record never existed', async () => {
+      const before = await summary();
+      const r = await mark(0);
+      expect(await summary()).not.toEqual(before);
+      await service.remove(r.id, SEED_TENANT_ID, owner);
+      expect(await summary()).toEqual(before);
+      expect((await service.day(WED, SEED_TENANT_ID, owner)).periods[0]!.delivery).toBeNull();
+      expect(await removedAt(r.id)).not.toBeNull();
+      const audit = await auditOf(r.id);
+      expect(audit).toHaveLength(2);
+      expect(audit[1].action).toBe('DELETE');
+      expect(audit[1].old_values).toMatchObject({ status: 'TAUGHT', removed: false });
+    });
+
+    it('a second remove is 404', async () => {
+      const r = await mark(0);
+      await service.remove(r.id, SEED_TENANT_ID, owner);
+      await expect(service.remove(r.id, SEED_TENANT_ID, owner)).rejects.toMatchObject({
+        status: 404,
+      });
+    });
+
+    it('PUT revives the same row and audits what it replaced', async () => {
+      const r = await mark(0);
+      await service.remove(r.id, SEED_TENANT_ID, owner);
+      const again = await service.put(
+        { ...key(WED, 0), status: 'PARTLY' } as never,
+        SEED_TENANT_ID,
+        owner,
+      );
+      expect(again).toMatchObject({ id: r.id, status: 'PARTLY' });
+      expect(await removedAt(r.id)).toBeNull();
+      const audit = await auditOf(r.id);
+      expect(audit[2]).toMatchObject({ action: 'UPDATE' });
+      expect(audit[2].old_values.removed).toBe(true);
+      expect(audit[2].new_values.removed).toBe(false);
+    });
+
+    it('today-all-taught revives a removed row', async () => {
+      const r = await mark(0);
+      await service.remove(r.id, SEED_TENANT_ID, owner);
+      const res = await service.markAllTaught(SEED_TENANT_ID, owner);
+      expect(res.deliveries.map((d) => d.id)).toContain(r.id);
+      expect(await removedAt(r.id)).toBeNull();
+      const audit = await auditOf(r.id);
+      expect(audit[2]).toMatchObject({ action: 'UPDATE' });
+      expect(audit[2].old_values.removed).toBe(true);
+    });
+
+    it('extra revives a removed extra under the same id', async () => {
+      await ds.getRepository(RoutineSubstitution).save({
+        tenant_id: SEED_TENANT_ID,
+        routine_slot_id: slotIds['2|4']!,
+        date: TUE,
+        substitute_teacher_id: null,
+        is_cancelled: true,
+        created_by: owner.userId,
+      });
+      const first = await service.extra(key(TUE, 4) as never, SEED_TENANT_ID, owner);
+      await service.remove(first.id, SEED_TENANT_ID, owner);
+      // PUT cannot bring back an extra: nothing is scheduled then.
+      await expect(
+        service.put({ ...key(TUE, 4), status: 'TAUGHT' } as never, SEED_TENANT_ID, owner),
+      ).rejects.toMatchObject({ status: 422 });
+      const again = await service.extra(
+        { ...key(TUE, 4), note: 'again' } as never,
+        SEED_TENANT_ID,
+        owner,
+      );
+      expect(again).toMatchObject({ id: first.id, is_extra: true, note: 'again' });
+      expect(await rows()).toHaveLength(1);
+      const audit = await auditOf(first.id);
+      expect(audit[2]).toMatchObject({ action: 'UPDATE' });
+      expect(audit[2].old_values).toMatchObject({ removed: true, note: null });
+    });
+
+    it('a removed extra no longer holds the period for another subject', async () => {
+      await ds.getRepository(LessonDelivery).save({
+        tenant_id: SEED_TENANT_ID,
+        ...key(WED, 2, subjectX),
+        status: 'TAUGHT',
+        is_extra: true,
+        deleted_at: new Date(),
+      } as never);
+      await expect(
+        service.put({ ...key(WED, 2, subjectY), status: 'TAUGHT' } as never, SEED_TENANT_ID, admin),
+      ).resolves.toBeDefined();
+    });
+
+    const insert = (date: string) =>
+      ds.getRepository(LessonDelivery).save({
+        tenant_id: SEED_TENANT_ID,
+        ...key(date, 0),
+        status: 'TAUGHT',
+      } as never) as unknown as Promise<LessonDelivery>;
+
+    it('teacher removes on day 7, not day 8; admin can on day 8', async () => {
+      const seventh = await insert('2046-03-07');
+      const eighth = await insert('2046-03-06');
+      await service.remove(seventh.id, SEED_TENANT_ID, owner);
+      await expect(service.remove(eighth.id, SEED_TENANT_ID, owner)).rejects.toMatchObject({
+        response: { details: { code: 'LESSON_DELIVERY_WINDOW_CLOSED' } },
+      });
+      await service.remove(eighth.id, SEED_TENANT_ID, admin);
+      expect(await removedAt(eighth.id)).not.toBeNull();
+    });
+
+    it('a teacher outside the scope gets 404, even past the window', async () => {
+      const old = await insert('2046-03-06');
+      await expect(service.remove(old.id, SEED_TENANT_ID, unrelated)).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(await removedAt(old.id)).toBeNull();
+    });
+
+    it('a closed year refuses remove and PUT with 409', async () => {
+      const r = await mark(0);
+      await ds.getRepository(AcademicYear).update(yearId, { closed_at: new Date() });
+      try {
+        await expect(service.remove(r.id, SEED_TENANT_ID, admin)).rejects.toMatchObject({
+          status: 409,
+        });
+        await expect(mark(0)).rejects.toMatchObject({ status: 409 });
+        expect(await removedAt(r.id)).toBeNull();
+      } finally {
+        await ds.getRepository(AcademicYear).update(yearId, { closed_at: null });
+      }
+    });
   });
 });

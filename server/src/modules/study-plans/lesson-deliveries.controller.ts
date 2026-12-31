@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -27,7 +40,7 @@ type Tenant = { id: string; role: string };
 /**
  * [66.2.03/#2008] The teacher's daily log. Permissions only say "may use the
  * feature"; owner / substitute / 7-day rules live in `LessonDeliveriesService`.
- * Literal paths only, so no `:id` shadowing.
+ * `DELETE :id` is the only param route, so nothing is shadowed.
  */
 @ApiTags('lesson-deliveries')
 @ApiTenantAuth()
@@ -96,5 +109,18 @@ export class LessonDeliveriesController {
     @Req() request: Request,
   ) {
     return this.service.extra(dto, tenant.id, this.caller(tenant, user, request));
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @RequirePermissions(Permission.SYLLABUS_MANAGE)
+  @ApiOperation({ summary: 'Remove a lesson record (soft delete).' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentTenant() tenant: Tenant,
+    @CurrentUser() user: JwtPayload,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.service.remove(id, tenant.id, this.caller(tenant, user, request));
   }
 }

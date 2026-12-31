@@ -318,6 +318,50 @@ describe('study plan tabs (round trip, integration)', () => {
     expect(after).toEqual(before);
   });
 
+  const cellsOf = async (w: World, entity: LessonDelivery) => {
+    const { ex } = await contexts(w);
+    const row = lessonDeliveriesTab.toRow(entity, ex);
+    return Object.fromEntries(
+      lessonDeliveriesTab.columns.map((c) => [c.key, String(toCell(c.type, row[c.key]) ?? '')]),
+    );
+  };
+
+  it('a removed lesson delivery stays removed through export and restore', async () => {
+    const w = await seed(TENANT, 'r');
+    await ds
+      .getRepository(LessonDelivery)
+      .update({ tenant_id: TENANT }, { deleted_at: new Date() });
+    const { before, after } = await roundTrip(lessonDeliveriesTab, w);
+    expect(before).toHaveLength(3);
+    expect(after.every((r) => r.deleted_at !== null)).toBe(true);
+  });
+
+  it('a file without the removed column keeps a removed row removed', async () => {
+    const w = await seed(TENANT, 's');
+    const [entity] = await lessonDeliveriesTab.load(TENANT, ds.manager);
+    const cells = await cellsOf(w, entity!);
+    delete cells.removed;
+    await ds.getRepository(LessonDelivery).update(entity!.id, { deleted_at: new Date() });
+    const removed = (await lessonDeliveriesTab.load(TENANT, ds.manager)).find(
+      (r) => r.id === entity!.id,
+    )!;
+    const { im } = await contexts(w);
+    const parsed = lessonDeliveriesTab.fromRow(cells, 2, im);
+    if ('errors' in parsed) throw new Error(JSON.stringify(parsed.errors));
+    expect(lessonDeliveriesTab.diffFields(parsed.row, removed)).toEqual([]);
+    await lessonDeliveriesTab.upsert(parsed.row, removed, TENANT, ds.manager);
+    const saved = await ds.getRepository(LessonDelivery).findOneByOrFail({ id: entity!.id });
+    expect(saved.deleted_at).not.toBeNull();
+  });
+
+  it('delete by absence never hard-deletes a removed row', async () => {
+    await seed(TENANT, 't');
+    const [entity] = await lessonDeliveriesTab.load(TENANT, ds.manager);
+    entity!.deleted_at = new Date();
+    await lessonDeliveriesTab.remove(entity!, ds.manager);
+    expect(await ds.getRepository(LessonDelivery).countBy({ id: entity!.id })).toBe(1);
+  });
+
   it('study plan templates survive', async () => {
     const w = await seed(TENANT, 'c');
     const { before, after } = await roundTrip(studyPlanTemplatesTab, w);

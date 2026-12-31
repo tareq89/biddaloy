@@ -321,7 +321,12 @@ export class PlanScheduleService {
 
   private deliveries(tenantId: string, sectionId: string, r: Range): Promise<LessonDelivery[]> {
     return this.deliveryRepo.find({
-      where: { tenant_id: tenantId, section_id: sectionId, date: Between(r.from, r.to) },
+      where: {
+        tenant_id: tenantId,
+        section_id: sectionId,
+        date: Between(r.from, r.to),
+        deleted_at: IsNull(),
+      },
     });
   }
 
@@ -384,6 +389,7 @@ export class PlanScheduleService {
         tenantId,
         sectionIds,
       })
+      .andWhere('d.deleted_at IS NULL')
       .groupBy('d.section_id')
       .addGroupBy('d.subject_id')
       .getRawMany();

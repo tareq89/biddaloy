@@ -76,6 +76,7 @@
     "RefreshToken": "Session",
     "SchoolHoliday": "School holiday",
     "Homework": "Homework",
+    "LessonDelivery": "Lesson record",
     "HomeworkAssignment": "Homework assignment",
     "unknown": "Record"
   },

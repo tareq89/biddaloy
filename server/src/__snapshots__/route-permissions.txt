@@ -31,6 +31,7 @@ DELETE /grading/scales/:id | GradingController | perm: GRADING_SCALE_MANAGE
 DELETE /guardians/:id | StudentController | perm: GUARDIAN_DELETE
 DELETE /homework/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 DELETE /invoices/:id/share/:tokenId | InvoicesController | perm: INVOICE_SEND
+DELETE /lesson-deliveries/:id | LessonDeliveriesController | perm: SYLLABUS_MANAGE
 DELETE /me/push/subscriptions | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
 DELETE /me/push/subscriptions/:id | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
 DELETE /milestone-achievements/:id | MilestoneAchievementsController | perm: PROGRAM_RECORD

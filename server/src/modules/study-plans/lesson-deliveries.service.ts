@@ -4,10 +4,11 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, IsNull, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import {
   AuditAction,
   LessonDeliveryStatus,
@@ -18,6 +19,7 @@ import {
   hasTenantDataScope,
   roleHasPermission,
 } from '@biddaloy/shared';
+import { assertDateNotInClosedYear } from '../../common/utils/year-open.guard';
 import { LessonDelivery } from './entities/lesson-delivery.entity';
 import { PeriodSlot } from '../routines/entities/period-slot.entity';
 import { ClassSection } from '../academics/entities/class-section.entity';
@@ -46,6 +48,7 @@ function code(message: string, c: string) {
 }
 const outOfScope = (m: string) => new ForbiddenException(code(m, 'STUDY_PLAN_OUT_OF_SCOPE'));
 const bad = (c: string, m: string) => new BadRequestException(code(m, c));
+const notFound = () => new NotFoundException('Lesson delivery record not found.');
 const notScheduled = () =>
   new UnprocessableEntityException(
     code(
@@ -109,7 +112,7 @@ export class LessonDeliveriesService {
     });
   }
 
-  /** `subject_id` omitted = any subject's record in that period. */
+  /** Live rows only. `subject_id` omitted = any subject's record in that period. */
   private async existing(tenantId: string, k: Key, m?: EntityManager, subjectId?: string) {
     return (m ? m.getRepository(LessonDelivery) : this.repo).findOne({
       where: {
@@ -117,6 +120,7 @@ export class LessonDeliveriesService {
         section_id: k.section_id,
         date: k.date,
         period_slot_id: k.period_slot_id,
+        deleted_at: IsNull(),
         ...(subjectId ? { subject_id: subjectId } : {}),
       },
     });
@@ -149,7 +153,7 @@ export class LessonDeliveriesService {
     id: string,
     action: AuditAction,
     oldV: LessonDelivery | null,
-    newV: LessonDelivery,
+    newV: LessonDelivery | null,
     m: EntityManager,
   ) {
     const snap = (r: LessonDelivery) => ({
@@ -162,6 +166,7 @@ export class LessonDeliveriesService {
       note: r.note,
       is_extra: r.is_extra,
       auto: r.auto,
+      removed: !!r.deleted_at,
     });
     await this.audit.record(
       {
@@ -173,7 +178,7 @@ export class LessonDeliveriesService {
         ip_address: caller.context?.ip ?? null,
         user_agent: caller.context?.userAgent ?? null,
         old_values: oldV ? snap(oldV) : null,
-        new_values: snap(newV),
+        new_values: newV ? snap(newV) : null,
       },
       m,
     );
@@ -264,6 +269,7 @@ export class LessonDeliveriesService {
     this.assertWindow(caller, dto.date, today);
 
     return this.repo.manager.transaction(async (m) => {
+      await assertDateNotInClosedYear(m, tenantId, dto.date);
       await lockLessonPeriods(m, tenantId, [dto]);
       const rows = await m.getRepository(LessonDelivery).find({
         where: {
@@ -274,11 +280,17 @@ export class LessonDeliveriesService {
         },
       });
       const before = rows.find((r) => r.subject_id === dto.subject_id) ?? null;
+      const live = before && !before.deleted_at ? before : null;
+      // Removed while this request waited: an extra with no routine period comes back via `extra`.
+      if (!occ && !live?.is_extra) throw notScheduled();
       // Another subject's row is fine only as a parallel class of this period.
       if (
-        !before &&
+        !live &&
         rows.some(
-          (r) => r.subject_id !== dto.subject_id && (r.is_extra || !scheduled.has(r.subject_id)),
+          (r) =>
+            !r.deleted_at &&
+            r.subject_id !== dto.subject_id &&
+            (r.is_extra || !scheduled.has(r.subject_id)),
         )
       ) {
         throw new ConflictException(
@@ -288,7 +300,7 @@ export class LessonDeliveriesService {
           ),
         );
       }
-      if (before?.is_extra && dto.status !== LessonDeliveryStatus.TAUGHT) {
+      if (live?.is_extra && dto.status !== LessonDeliveryStatus.TAUGHT) {
         throw bad('LESSON_DELIVERY_EXTRA_MUST_BE_TAUGHT', 'An extra class can only be taught.');
       }
       // One statement: two concurrent taps give one row (never find-then-save).
@@ -308,9 +320,20 @@ export class LessonDeliveriesService {
           is_extra: false,
           auto: false,
           recorded_by_user_id: caller.userId,
+          deleted_at: null,
         })
         .orUpdate(
-          ['status', 'reason', 'note', 'auto', 'recorded_by_user_id', 'updated_at'],
+          [
+            'status',
+            'reason',
+            'note',
+            'auto',
+            'recorded_by_user_id',
+            'updated_at',
+            'deleted_at',
+            // A revived row is a normal period again; a live extra stays extra.
+            ...(before?.deleted_at ? ['is_extra'] : []),
+          ],
           ['tenant_id', 'section_id', 'date', 'period_slot_id', 'subject_id'],
           // A row another subject wrote after the check above (an extra, D40) is never overwritten.
           { overwriteCondition: { where: 'lesson_deliveries.subject_id = EXCLUDED.subject_id' } },
@@ -385,16 +408,29 @@ export class LessonDeliveriesService {
     }
 
     return this.repo.manager.transaction(async (m) => {
+      await assertDateNotInClosedYear(m, tenantId, dto.date);
       await lockLessonPeriods(m, tenantId, [dto]);
       if (await this.existing(tenantId, dto, m)) {
         throw new ConflictException(
           code('That period already has a record.', 'LESSON_DELIVERY_SLOT_TAKEN'),
         );
       }
+      const deliveries = m.getRepository(LessonDelivery);
+      // A removed row of this subject still holds the slot: bring it back under the same id.
+      const removed = await deliveries.findOne({
+        where: {
+          tenant_id: tenantId,
+          section_id: dto.section_id,
+          date: dto.date,
+          period_slot_id: dto.period_slot_id,
+          subject_id: dto.subject_id,
+        },
+      });
       let row: LessonDelivery;
       try {
-        row = await m.getRepository(LessonDelivery).save(
-          m.getRepository(LessonDelivery).create({
+        row = await deliveries.save(
+          deliveries.create({
+            ...(removed ? { id: removed.id } : {}),
             tenant_id: tenantId,
             section_id: dto.section_id,
             subject_id: dto.subject_id,
@@ -406,6 +442,7 @@ export class LessonDeliveriesService {
             is_extra: true,
             auto: false,
             recorded_by_user_id: caller.userId,
+            deleted_at: null,
           }),
         );
       } catch (err) {
@@ -416,8 +453,46 @@ export class LessonDeliveriesService {
         }
         throw err;
       }
-      await this.auditRow(caller, row.id, AuditAction.CREATE, null, row, m);
+      const action = removed ? AuditAction.UPDATE : AuditAction.CREATE;
+      await this.auditRow(caller, row.id, action, removed, row, m);
       return this.saved(row);
+    });
+  }
+
+  // ---------------------------------------------------------------- remove
+
+  /** Soft delete (D4, D6): the row keeps its slot, so the auto job does not write it again. */
+  async remove(id: string, tenantId: string, caller: StudyPlanCaller): Promise<void> {
+    const { today } = await this.settings(tenantId);
+    const where = { id, tenant_id: tenantId, deleted_at: IsNull() };
+    const found = await this.repo.findOne({ where });
+    if (!found) throw notFound();
+    const date = String(found.date).slice(0, 10);
+    if (!this.isAdmin(caller)) {
+      const occ = (await this.resolveSection(tenantId, found.section_id, date)).find(
+        (o) =>
+          o.period_slot_id === found.period_slot_id &&
+          o.subject_id === found.subject_id &&
+          !o.cancelled,
+      );
+      try {
+        await this.assertOwnerOrSubstitute(caller, { ...found, date }, occ);
+      } catch (err) {
+        // Out of scope reads as "no such record".
+        if (err instanceof ForbiddenException) throw notFound();
+        throw err;
+      }
+    }
+    this.assertWindow(caller, date, today);
+
+    await this.repo.manager.transaction(async (m) => {
+      await assertDateNotInClosedYear(m, tenantId, date);
+      await lockLessonPeriods(m, tenantId, [{ ...found, date }]);
+      const before = await m.getRepository(LessonDelivery).findOne({ where });
+      if (!before) throw notFound();
+      const res = await m.getRepository(LessonDelivery).update(where, { deleted_at: new Date() });
+      if (!res.affected) throw notFound();
+      await this.auditRow(caller, id, AuditAction.DELETE, before, null, m);
     });
   }
 
@@ -440,7 +515,7 @@ export class LessonDeliveriesService {
   private async rowsFor(tenantId: string, sectionIds: string[], date: string) {
     if (!sectionIds.length) return [];
     return this.repo.find({
-      where: { tenant_id: tenantId, section_id: In(sectionIds), date },
+      where: { tenant_id: tenantId, section_id: In(sectionIds), date, deleted_at: IsNull() },
     });
   }
 
@@ -463,12 +538,25 @@ export class LessonDeliveriesService {
         todo.push(p);
     }
     const created = await this.repo.manager.transaction(async (m) => {
+      await assertDateNotInClosedYear(m, tenantId, today);
       const free = await withoutExtraClassPeriods(
         m,
         tenantId,
         todo.map((p) => ({ ...p, date: today })),
       );
       if (!free.length) return [] as LessonDelivery[];
+      // Read under the period locks, for the audit's old values.
+      const removed = await m.getRepository(LessonDelivery).find({
+        where: free.map((p) => ({
+          tenant_id: tenantId,
+          section_id: p.section_id,
+          date: today,
+          period_slot_id: p.period_slot_id,
+          subject_id: p.subject_id,
+          deleted_at: Not(IsNull()),
+        })),
+      });
+      const removedById = new Map(removed.map((r) => [r.id, r]));
       const res = await m
         .createQueryBuilder()
         .insert()
@@ -486,14 +574,32 @@ export class LessonDeliveriesService {
             is_extra: false,
             auto: false,
             recorded_by_user_id: caller.userId,
+            deleted_at: null,
           })),
         )
-        .orIgnore() // never overwrites a row that appeared meanwhile
+        // Revives a removed row; never overwrites a live one that appeared meanwhile.
+        .orUpdate(
+          [
+            'status',
+            'reason',
+            'note',
+            'is_extra',
+            'auto',
+            'recorded_by_user_id',
+            'deleted_at',
+            'updated_at',
+          ],
+          ['tenant_id', 'section_id', 'date', 'period_slot_id', 'subject_id'],
+          { overwriteCondition: { where: 'lesson_deliveries.deleted_at IS NOT NULL' } },
+        )
         .returning('id')
         .execute();
       const ids = (res.raw as { id: string }[]).map((r) => r.id);
       const out = ids.length ? await m.getRepository(LessonDelivery).findBy({ id: In(ids) }) : [];
-      for (const r of out) await this.auditRow(caller, r.id, AuditAction.CREATE, null, r, m);
+      for (const r of out) {
+        const old = removedById.get(r.id) ?? null;
+        await this.auditRow(caller, r.id, old ? AuditAction.UPDATE : AuditAction.CREATE, old, r, m);
+      }
       return out;
     });
     return {
