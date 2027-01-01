@@ -40,24 +40,30 @@ test.describe('teacher opens the sent file', () => {
 
   test('Check work lists the file and opens it', async ({ page, request }) => {
     const admin = await adminApiSession(request);
-    const res = await request.get('/api/v1/homework', {
-      headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
-    });
-    const list = (await res.json()) as { id: string; title: string }[];
-    // One homework per seeded class shares the title: open the one the guardian sent to.
-    let sentId: string | undefined;
+    const get = async <T>(path: string) =>
+      (await (
+        await request.get(`/api/v1${path}`, {
+          headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
+        })
+      ).json()) as T;
+    // One homework per seeded class shares the title, each assigned per section: find the exact
+    // assignment that holds the sent file. "First row" depends on section order.
+    const list = await get<{ id: string; title: string }[]>('/homework');
+    let sent: { homework: string; assignment: string } | undefined;
     for (const h of list.filter((h) => h.title === SEED_DASHBOARD_GROUP_C.familyHomework)) {
-      const detail = await request.get(`/api/v1/homework/${h.id}`, {
-        headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
-      });
-      if (((await detail.json()) as { submitted_count: number }).submitted_count > 0) sentId = h.id;
+      for (const row of await get<{ id: string }[]>(`/homework/${h.id}/assignments`)) {
+        const roster = await get<{ attachment_count: number }[]>(
+          `/homework-assignments/${row.id}/submissions`,
+        );
+        if (roster.some((r) => r.attachment_count > 0)) {
+          sent = { homework: h.id, assignment: row.id };
+        }
+      }
     }
-    expect(sentId).toBeTruthy();
-    await page.goto(`/academics/homework/${sentId}`);
-    await page
-      .getByRole('button', { name: new RegExp(t('homework.detail.submissions.openShort')) })
-      .first()
-      .click();
+    expect(sent).toBeTruthy();
+
+    await page.goto(`/academics/homework/${sent!.homework}`);
+    await page.locator(`[data-focus-anchor="${sent!.assignment}"]`).first().click();
     await page
       .getByRole('button', { name: /PDF|পিডিএফ/ })
       .first()

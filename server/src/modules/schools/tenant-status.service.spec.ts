@@ -213,8 +213,16 @@ describe('TenantStatusService', () => {
   describe('getReadOnlyUntil (seat grace, D9)', () => {
     const until = '2027-01-08T00:00:00.000Z';
 
+    const originalFreeUntil = process.env.BILLING_FREE_UNTIL;
+
     beforeEach(() => {
       (schoolRepo as any).query = vi.fn();
+      // These cases are written against the production default, not the test env's.
+      delete process.env.BILLING_FREE_UNTIL;
+    });
+
+    afterEach(() => {
+      if (originalFreeUntil !== undefined) process.env.BILLING_FREE_UNTIL = originalFreeUntil;
     });
 
     it('returns the cached date without touching the DB', async () => {

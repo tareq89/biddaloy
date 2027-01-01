@@ -56,6 +56,11 @@ vi.mock('../preview/run-print', () => ({
   ),
 }));
 
+// The modal reads the school's (Dhaka) current year.
+const YEAR = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric' }).format(
+  new Date(),
+);
+
 const definition = (extra: object[] = []) => ({
   page: { widthMm: 210, heightMm: 297, sides: ['front'] },
   front: {
@@ -175,14 +180,14 @@ function serve(
     ),
     http.get('/api/v1/certificates/assets', () => HttpResponse.json([])),
     http.get('/api/v1/print-history/register', () => {
-      const serial = opts.latestSerial === undefined ? 'TSM-2026-00009' : opts.latestSerial;
+      const serial = opts.latestSerial === undefined ? `TSM-${YEAR}-00009` : opts.latestSerial;
       const row = serial
         ? [
             {
               item_id: 'i',
               document_kind: 'TESTIMONIAL',
               serial,
-              serial_year: 2026,
+              serial_year: Number(YEAR),
               serial_no: Number(serial.slice(-5)),
               copy_number: 1,
               subject_id: 'x',
@@ -239,7 +244,7 @@ function serve(
           copy_number: 1,
           verify_url: '/v/x',
           photo_url: null,
-          serial_no: `TSM-2026-0001${id.slice(-1)}`,
+          serial_no: `TSM-${YEAR}-0001${id.slice(-1)}`,
         })),
       });
     }),
@@ -424,7 +429,7 @@ describe('IssueCertificateModal', () => {
             copy_number: 1,
             verify_url: '/v',
             photo_url: null,
-            serial_no: 'TSM-2026-00010',
+            serial_no: `TSM-${YEAR}-00010`,
           })),
         });
       }),
@@ -457,21 +462,23 @@ describe('IssueCertificateModal', () => {
     serve();
     const first = setup();
     await next(first.user, /^next$/i);
-    expect((await screen.findByTestId('next-serial')).textContent).toBe('TSM-2026-00010');
+    expect((await screen.findByTestId('next-serial')).textContent).toBe(`TSM-${YEAR}-00010`);
     first.unmount();
     await cleanupTestState();
 
     serve({ latestSerial: null });
     const second = setup();
     await next(second.user, /^next$/i);
-    expect((await screen.findByTestId('next-serial')).textContent).toBe('TSM-2026-00001');
+    expect((await screen.findByTestId('next-serial')).textContent).toBe(`TSM-${YEAR}-00001`);
   });
 
   it('next-serial card: the prefix comes from the settings, not the last serial', async () => {
     serve({ serialPrefix: 'DAHS' });
     const { user } = setup();
     await next(user, /^next$/i);
-    expect((await screen.findByText('DAHS-TSM-2026-00010')).dataset['testid']).toBe('next-serial');
+    expect((await screen.findByText(`DAHS-TSM-${YEAR}-00010`)).dataset['testid']).toBe(
+      'next-serial',
+    );
   });
 
   it('issued-this-year counts serials, not reprinted copies', async () => {
@@ -502,7 +509,7 @@ describe('IssueCertificateModal', () => {
       copy_number: 1,
       verify_url: '/v',
       photo_url: null,
-      serial_no: 'TSM-2026-00010',
+      serial_no: `TSM-${YEAR}-00010`,
     })),
   });
 
@@ -587,7 +594,7 @@ describe('IssueCertificateModal', () => {
     await user.click(screen.getByRole('button', { name: /^confirm$/i }));
     await user.click(await screen.findByRole('button', { name: /^continue$/i }));
     expect(await screen.findByText(/2 certificates issued/i)).toBeTruthy();
-    expect(screen.getByText(/TSM-2026-00011 – TSM-2026-00012/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`TSM-${YEAR}-00011 – TSM-${YEAR}-00012`))).toBeTruthy();
   });
 
   it('a 409 after finished batches never re-sends their ids', async () => {

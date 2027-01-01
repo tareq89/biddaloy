@@ -1,4 +1,3 @@
-import { markableDateIso } from '../api';
 import { loggedIn, expect, test } from '../fixtures/test';
 import { t } from '../i18n';
 
@@ -77,7 +76,8 @@ test.describe('admin: special timings on the attendance settings', () => {
     test.setTimeout(90_000);
     const name = `E2E Ramadan ${Date.now()}`;
     // Days of the school's current month; the picker opens on that month.
-    const ym = markableDateIso().slice(0, 7);
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const card = page.locator('#attendance-section');
     const timings = card.getByRole('list');
 

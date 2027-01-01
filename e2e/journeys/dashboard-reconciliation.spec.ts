@@ -541,7 +541,7 @@ test.describe('dashboard reconciliation: accountant', () => {
         'month_to_date_net',
         w.month_to_date_net,
         url,
-        w.months[currentMonth - 1].net,
+        w.months.find((m) => m.is_current)!.net,
         url,
       );
 

@@ -271,6 +271,9 @@ test.describe('staff leave approved by mistake: revoke days already taken', () =
           `/leave/balance?staff_profile_id=${me.staff_profile_id}`,
         )
       ).find((b) => b.leave_type === 'SICK')?.balance;
+    // The balance shows the current calendar year only (D12), so an ended leave can
+    // change it only once this year is old enough to hold one.
+    test.skip(daysAgo(10).slice(0, 4) !== daysAgo(0).slice(0, 4), 'leave would fall last year');
     const before = await balanceOf();
 
     // A leave that has already ended, approved by the executive (nobody cancels their own).
