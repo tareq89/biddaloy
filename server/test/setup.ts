@@ -73,6 +73,10 @@ process.env.TEST_BASE_REDIS_SLOT = String(baseSlot);
 baseRedisUrl.pathname = `/${baseSlot + Number(worker)}`;
 process.env.REDIS_URL = baseRedisUrl.toString();
 
+// Billing starts at BILLING_FREE_UNTIL (default 2027-01-01). Tests run in the free
+// period; billing specs set their own value.
+process.env.BILLING_FREE_UNTIL ||= '2999-01-01T00:00:00+06:00';
+
 /** @type {import('typeorm').DataSource|null} */
 let dataSource = null;
 

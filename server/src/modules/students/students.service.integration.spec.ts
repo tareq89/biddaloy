@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { localToday } from '../../common/time';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Repository, DataSource } from 'typeorm';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -520,7 +521,7 @@ describe('StudentService (integration)', () => {
     });
 
     it('[LIFE-13] takes the numeric max, so REG-<yr>-9999 and -10000 are followed by -10001', async () => {
-      const yr = new Date().getFullYear();
+      const yr = localToday().slice(0, 4);
       for (const [i, n] of ['9999', '10000'].entries()) {
         await studentRepo.save(
           studentRepo.create({
