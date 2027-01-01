@@ -8,6 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { currentYear } from '../history/certificate-register';
+
 import { IssueCertificateModal } from './issue-certificate-modal';
 
 // jsdom cannot open a print tab: the fake runs only the injected create call, like the real one's first step.
@@ -56,10 +58,8 @@ vi.mock('../preview/run-print', () => ({
   ),
 }));
 
-// The modal reads the school's (Dhaka) current year.
-const YEAR = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric' }).format(
-  new Date(),
-);
+// The modal reads the school's current year, and so do these expectations.
+const YEAR = currentYear(REGION_BD_EN);
 
 const definition = (extra: object[] = []) => ({
   page: { widthMm: 210, heightMm: 297, sides: ['front'] },
