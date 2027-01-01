@@ -457,7 +457,10 @@ GET    /api/v1/homework-assignments/:id/submissions                             
 PATCH  /api/v1/homework-assignments/:id/submissions                              401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework-assignments/:id/submissions                              401 401 PASS PASS 403 403 403 PASS PASS 403 403 403 403 homework
 PATCH  /api/v1/homework-submissions/:id                                          401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+GET    /api/v1/homework-submissions/:id/files/:index                             401 401 PASS PASS PASS 403 PASS PASS PASS 403 403 403 403 homework
+DELETE /api/v1/homework/:id                                                      401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/homework/:id                                                      401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+PATCH  /api/v1/homework/:id                                                      401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/:id/assign                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/homework/:id/assignments                                          401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/homework/analytics/class/:classId                                 401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
@@ -465,6 +468,8 @@ GET    /api/v1/homework/analytics/section/:sectionId                            
 GET    /api/v1/homework/analytics/student/:studentId                             401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/bulk/commit                                              401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 POST   /api/v1/homework/bulk/validate                                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+GET    /api/v1/homework/sections/:sectionId/overrides                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
+PUT    /api/v1/homework/sections/:sectionId/overrides                            401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 homework
 GET    /api/v1/incidents                                                         401 401 PASS PASS PASS 403 403 403 403 403 403 403 PASS -
 POST   /api/v1/incidents                                                         401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -
 GET    /api/v1/incidents/:id                                                     401 401 PASS PASS PASS 403 403 403 403 403 403 403 PASS -
@@ -489,6 +494,7 @@ POST   /api/v1/legal/accept                                                     
 GET    /api/v1/legal/status                                                      401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
 GET    /api/v1/lesson-deliveries                                                 401 401 PASS PASS PASS 403 PASS PASS PASS PASS 403 403 403 studyPlans
 PUT    /api/v1/lesson-deliveries                                                 401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
+DELETE /api/v1/lesson-deliveries/:id                                             401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 POST   /api/v1/lesson-deliveries/extra                                           401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 POST   /api/v1/lesson-deliveries/today-all-taught                                401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 studyPlans
 GET    /api/v1/me/push/public-key                                                401 401 PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS -
@@ -955,6 +961,8 @@ GET    /api/v1/syllabus-topics                                                  
 POST   /api/v1/syllabus-topics                                                   401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 DELETE /api/v1/syllabus-topics/:id                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 PATCH  /api/v1/syllabus-topics/:id                                               401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
+POST   /api/v1/syllabus-topics/bulk/commit                                       401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
+POST   /api/v1/syllabus-topics/bulk/validate                                     401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 PATCH  /api/v1/syllabus-topics/reorder                                           401 401 PASS PASS PASS 403 PASS 403 403 403 403 403 403 syllabus
 GET    /api/v1/teachers                                                          401 401 PASS PASS PASS PASS PASS 403 403 PASS PASS PASS PASS -
 POST   /api/v1/teachers                                                          401 401 PASS PASS PASS 403 403 403 403 403 403 403 403 -

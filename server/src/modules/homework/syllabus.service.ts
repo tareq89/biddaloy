@@ -3,9 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { StudyPlan } from '../study-plans/entities/study-plan.entity';
 import { PlanScheduleService } from '../study-plans/plan-schedule.service';
 import { StudyPlanDashboardService } from '../study-plans/study-plan-dashboard.service';
@@ -365,6 +366,14 @@ export class SyllabusService {
 
     await this.repo.manager.transaction(async (manager) => {
       const repo = manager.getRepository(SyllabusTopic);
+      // Lock first, then query: a lesson save holding a share lock on the topic
+      // commits before the next statement reads the plans.
+      const locked = await repo.findOne({
+        where: { id, tenant_id: tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!locked) throw new NotFoundException('Syllabus topic not found');
+      await this.assertNotInLessonPlan(manager, locked.id, tenantId, role, userId);
       await repo.delete({ id, tenant_id: tenantId });
 
       await this.auditService.record(
@@ -382,6 +391,45 @@ export class SyllabusService {
         manager,
       );
     });
+  }
+
+  /** [103.4/D5] `topic_id` sits inside `study_plans.lessons` jsonb, so no FK guards it.
+   * Soft-deleted plans are skipped; a soft-deleted subject or section still blocks. */
+  private async assertNotInLessonPlan(
+    manager: EntityManager,
+    topicId: string,
+    tenantId: string,
+    role: string,
+    userId: string,
+  ): Promise<void> {
+    const plans = await manager.query<Record<string, string | null>[]>(
+      `SELECT p.id, p.section_id, cs.section_name, p.subject_id,
+              s.name_en AS subject_name_en, s.name_bn AS subject_name_bn,
+              p.academic_term_id, t.name AS term_name
+         FROM study_plans p
+         LEFT JOIN class_sections cs ON cs.id = p.section_id AND cs.tenant_id = $1
+         LEFT JOIN subjects s ON s.id = p.subject_id AND s.tenant_id = $1
+         LEFT JOIN academic_terms t ON t.id = p.academic_term_id AND t.tenant_id = $1
+        WHERE p.tenant_id = $1 AND p.deleted_at IS NULL
+          AND EXISTS (SELECT 1 FROM jsonb_array_elements(p.lessons) l
+                       WHERE lower(l ->> 'topic_id') = $2)
+        ORDER BY cs.section_name, t.name, p.id`,
+      [tenantId, topicId],
+    );
+    if (plans.length) {
+      // Security rule 2: a teacher is told about assigned sections only; the block stays.
+      const own =
+        role === UserRole.TEACHER
+          ? new Set(await this.teacherScope.sectionIds({ userId, tenantId }))
+          : null;
+      throw new ConflictException({
+        message: 'This topic is used by a lesson plan. Remove it from those lessons first.',
+        details: {
+          code: 'SYLLABUS_TOPIC_IN_USE',
+          plans: own ? plans.filter((p) => own.has(p.section_id!)) : plans,
+        },
+      });
+    }
   }
 
   /** Bulk sequence rewrite: every id must exist in this tenant. Unlike

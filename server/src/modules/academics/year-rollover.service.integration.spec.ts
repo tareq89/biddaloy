@@ -108,6 +108,7 @@ describe('YearRolloverService (integration)', () => {
         class_id: cls.id,
         section_name: 'A',
         capacity: 40,
+        homework_overrides: { notifyOnAssign: false },
         tenant_id: TENANT,
       } as any);
       await ds.getRepository(ClassSubject).save({
@@ -161,6 +162,13 @@ describe('YearRolloverService (integration)', () => {
     expect(first.skipped_staff[0].teacher_name).toContain('sus');
     expect(first.terms?.created).toBe(1);
     const tid = first.target_year_id!;
+    // [103.6] D12: section homework overrides are not carried into the new year.
+    const copied: { homework_overrides: unknown }[] = await ds.query(
+      `SELECT cs.homework_overrides FROM class_sections cs
+         JOIN classes c ON c.id = cs.class_id WHERE c.academic_year_id = $1`,
+      [tid],
+    );
+    expect(copied.map((r) => r.homework_overrides)).toEqual([null, null, null]);
     const rows = async () => [
       await count(Class, { academic_year_id: tid }),
       await count(ClassSubject, { academic_year_id: tid }),

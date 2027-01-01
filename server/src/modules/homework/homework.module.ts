@@ -31,6 +31,7 @@ import { ClassModule } from '../classes/classes.module';
 import { HomeworkController } from './homework.controller';
 import { HomeworkService } from './homework.service';
 import { HomeworkAccessService } from './homework-access.service';
+import { HomeworkOverridesService } from './homework-overrides.service';
 import { HomeworkSubmissionController } from './homework-submission.controller';
 import { HomeworkSubmissionService } from './homework-submission.service';
 import { HomeworkNoticeService } from './homework-notice.service';
@@ -42,6 +43,8 @@ import { HomeworkBulkUploadService } from './homework-bulk-upload.service';
 import { HomeworkBulkUploadController } from './homework-bulk-upload.controller';
 import { SyllabusService } from './syllabus.service';
 import { SyllabusController } from './syllabus.controller';
+import { SyllabusBulkUploadService } from './syllabus-bulk-upload.service';
+import { SyllabusBulkUploadController } from './syllabus-bulk-upload.controller';
 import { HomeworkDashboardController } from './homework-dashboard.controller';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { HomeworkAnalyticsService } from './homework-analytics.service';
@@ -99,16 +102,19 @@ import { HomeworkAnalyticsService } from './homework-analytics.service';
     HomeworkSubmissionController,
     HomeworkBulkUploadController,
     SyllabusController,
+    SyllabusBulkUploadController,
     HomeworkDashboardController,
   ],
   providers: [
     HomeworkService,
     HomeworkAccessService,
+    HomeworkOverridesService,
     HomeworkSubmissionService,
     HomeworkNoticeService,
     HomeworkDefaulterScheduler,
     HomeworkBulkUploadService,
     SyllabusService,
+    SyllabusBulkUploadService,
     HomeworkAnalyticsService,
   ],
   exports: [HomeworkAnalyticsService, HomeworkService],

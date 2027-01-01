@@ -48,7 +48,7 @@ export async function loadNotSubmitted(
        JOIN students s ON s.id = ha.student_id AND s.tenant_id = $1 AND s.deleted_at IS NULL AND s.enrollment_status = 'ACTIVE'
        WHERE ha.tenant_id = $1 AND ha.status = 'ACTIVE' AND ha.due_date = $2 AND ha.student_id IS NOT NULL
      ) x
-     JOIN homework h ON h.id = x.homework_id AND h.tenant_id = $1
+     JOIN homework h ON h.id = x.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
      JOIN subjects sub ON sub.id = h.subject_id AND sub.tenant_id = $1
      JOIN students st ON st.id = x.student_id AND st.tenant_id = $1
      JOIN class_sections cs ON cs.id = x.section_id AND cs.tenant_id = $1

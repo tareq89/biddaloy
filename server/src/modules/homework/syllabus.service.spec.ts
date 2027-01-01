@@ -12,7 +12,7 @@ import { Class } from '../academics/entities/class.entity';
 import { Subject } from '../academics/entities/subject.entity';
 import { TeacherScopeService } from '../classes/teacher-scope.service';
 import { AuditService } from '../audit/audit.service';
-import { SyllabusTopicStatus } from '@biddaloy/shared';
+import { SyllabusTopicStatus, UserRole } from '@biddaloy/shared';
 import { toSyllabusTopicResponseDto } from './dto/syllabus.dto';
 
 /**
@@ -58,9 +58,8 @@ function createRepoStub(existing: SyllabusTopic[] = []) {
       return qb;
     }),
   };
-  repo.manager = {
-    transaction: vi.fn(async (cb: any) => cb({ getRepository: () => repo })),
-  };
+  const manager = { getRepository: () => repo, query: vi.fn(async () => [] as unknown[]) };
+  repo.manager = { ...manager, transaction: vi.fn(async (cb: any) => cb(manager)) };
   return repo;
 }
 
@@ -198,6 +197,22 @@ describe('SyllabusService', () => {
     await service.remove(existing.id, TENANT_ID, ADMIN, USER);
 
     expect(topicRepo.delete).toHaveBeenCalledWith({ id: existing.id, tenant_id: TENANT_ID });
+  });
+
+  it('409s without deleting or auditing when a lesson plan uses the topic', async () => {
+    const existing = topic();
+    const { service, topicRepo, auditService } = await buildService([existing]);
+    topicRepo.manager.query.mockResolvedValue([{ id: 'plan-1' }]);
+
+    const err = await service.remove(existing.id, TENANT_ID, UserRole.ADMIN, USER).catch((e) => e);
+
+    expect(err.getStatus()).toBe(409);
+    expect(err.getResponse().details).toEqual({
+      code: 'SYLLABUS_TOPIC_IN_USE',
+      plans: [{ id: 'plan-1' }],
+    });
+    expect(topicRepo.delete).not.toHaveBeenCalled();
+    expect(auditService.record).not.toHaveBeenCalled();
   });
 
   it('reorders a set of topics by bulk-updating sequence', async () => {

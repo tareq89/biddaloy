@@ -265,6 +265,7 @@ export class FamilyStudyPlansController {
           date,
           subject_id: In([...new Set(slots.map((s) => s.subject_id))]),
           is_extra: false,
+          deleted_at: IsNull(),
         },
       }),
     ]);

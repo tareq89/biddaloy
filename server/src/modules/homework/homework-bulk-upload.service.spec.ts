@@ -64,10 +64,14 @@ describe('HomeworkBulkUploadService', () => {
   let savedHomework: unknown[];
   let savedAssignments: unknown[];
 
+  let sectionGradingMode: string | null = null;
+
   function fakeTransactionManager() {
     savedHomework = [];
     savedAssignments = [];
     return {
+      // [103.6] The section/school default grading mode lookup.
+      query: vi.fn(async () => [{ grading_mode: sectionGradingMode }]),
       getRepository: (entity: { name: string }) => {
         if (entity.name === 'Homework') {
           return {
@@ -91,6 +95,7 @@ describe('HomeworkBulkUploadService', () => {
   }
 
   beforeEach(() => {
+    sectionGradingMode = null;
     staging = { stage: vi.fn(), consume: vi.fn() };
 
     const classRepo = {
@@ -307,6 +312,19 @@ describe('HomeworkBulkUploadService', () => {
   });
 
   describe('commit', () => {
+    it("uses the section's default grading mode", async () => {
+      sectionGradingMode = 'MARKS';
+      staging.consume.mockResolvedValue({
+        filename: 'f.xlsx',
+        rows: [{ sectionId: 'section-1', classId: 'class-1', subjectId: SUBJECT_ID }],
+        hardErrorCount: 0,
+      });
+
+      await service.commit('stage-mode', TENANT_ID, USER_ID);
+
+      expect(savedHomework[0]).toMatchObject({ grading_mode: 'MARKS' });
+    });
+
     it('creates one Homework and one HomeworkAssignment per staged row', async () => {
       staging.consume.mockResolvedValue({
         filename: 'homework.xlsx',

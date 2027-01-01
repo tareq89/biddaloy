@@ -17,7 +17,7 @@ import { expect, test } from '../fixtures/test';
 import { t } from '../i18n';
 
 /**
- * [66.4.99/#2029] Keyboard-only marking on "My routine" (D12), as the teacher of a fresh scene with a
+ * [66.4.99/#2029] Keyboard-only marking on "Today" (D12), as the teacher of a fresh scene with a
  * plan and three periods on the day under test (browser clock fixed to 10:00 Asia/Dhaka on it):
  * arrow keys in a period's status group, Space, the reason dialog with Enter, "all taught", and the
  * due banner. No `.click(` and no `page.mouse`.

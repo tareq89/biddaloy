@@ -3,7 +3,7 @@
  * `enum`), matching `entity-label.ts`/`exams.ts`.
  */
 
-/** D11 — how a `Homework`'s completion is graded, fixed at creation. */
+/** D11 — how a `Homework`'s completion is graded. Locks after the first check (D3, D17). */
 export const HomeworkGradingMode = {
   TICK: 'TICK',
   PARTIAL: 'PARTIAL',
@@ -37,6 +37,18 @@ export const HomeworkSubmissionStatus = {
 } as const;
 export type HomeworkSubmissionStatus =
   (typeof HomeworkSubmissionStatus)[keyof typeof HomeworkSubmissionStatus];
+
+/** D17 — a teacher has checked this row: PARTIAL, DONE, or marks given (0 counts). */
+export function isSubmissionChecked(row: {
+  status: HomeworkSubmissionStatus;
+  marks: number | null;
+}): boolean {
+  return (
+    row.status === HomeworkSubmissionStatus.PARTIAL ||
+    row.status === HomeworkSubmissionStatus.DONE ||
+    row.marks != null
+  );
+}
 
 /** D19 — a syllabus topic's coverage state. */
 export const SyllabusTopicStatus = {

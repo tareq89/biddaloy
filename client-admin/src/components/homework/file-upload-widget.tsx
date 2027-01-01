@@ -32,6 +32,45 @@ export interface ExistingAttachment {
   size: number;
 }
 
+/** Photos over this are redrawn smaller before upload (phone cameras give 3 to 12MB). */
+export const SHRINK_OVER_BYTES = 1024 * 1024;
+const SHRINK_MAX_SIDE = 2000;
+
+function needsShrink(file: File): boolean {
+  return (
+    typeof createImageBitmap === 'function' &&
+    file.size > SHRINK_OVER_BYTES &&
+    file.type.startsWith('image/') &&
+    ACCEPTED_MIME_TYPES.includes(file.type)
+  );
+}
+
+/** A smaller JPEG copy of a photo. Returns the original if it cannot be read or gets no smaller. */
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, SHRINK_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    // JPEG has no transparency: without this a see-through PNG turns black.
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.8),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    // The server checks the bytes against the type, so name and type must both say JPEG.
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export interface FileUploadWidgetProps {
   /** Attachments already saved server-side (e.g. editing an existing
    * homework/submission). Counted against the 10-file cap. */
@@ -44,6 +83,8 @@ export interface FileUploadWidgetProps {
    * attachments read-only (e.g. a closed submission). */
   onRemoveExisting?: (file: ExistingAttachment) => void;
   disabled?: boolean;
+  /** True while picked photos are being made smaller; hold any submit until false. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 function isAcceptedType(file: File): boolean {
@@ -59,14 +100,55 @@ export function FileUploadWidget({
   onFilesSelected,
   onRemoveExisting,
   disabled = false,
+  onBusyChange,
 }: FileUploadWidgetProps) {
   const { t } = useTranslation('homework');
   const [items, setItems] = React.useState<FileUploadItem[]>([]);
   const [dragActive, setDragActive] = React.useState(false);
+  const [shrinking, setShrinking] = React.useState(false);
+  // Read after an await, when the render's `items` may be stale.
+  const itemsRef = React.useRef(items);
+  itemsRef.current = items;
+  // A shrink can outlive the widget (dialog closed): its files must not reach the caller.
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   function handleFiles(fileList: File[]) {
     if (fileList.length === 0) return;
+    // Stays synchronous when there is nothing to shrink.
+    if (!fileList.some(needsShrink)) {
+      addFiles(fileList);
+      return;
+    }
+    setShrinking(true);
+    onBusyChange?.(true);
+    void shrinkThatFit(fileList).then((files) => {
+      if (!mounted.current) return;
+      addFiles(files);
+      setShrinking(false);
+      onBusyChange?.(false);
+    });
+  }
 
+  /** One decode at a time, and only for files that have a free slot: `addFiles` rejects the rest. */
+  async function shrinkThatFit(fileList: File[]): Promise<File[]> {
+    let slots =
+      MAX_FILES - existingFiles.length - itemsRef.current.filter((item) => !item.error).length;
+    const out: File[] = [];
+    for (const f of fileList) {
+      const fits = isAcceptedType(f) && slots-- > 0;
+      out.push(fits && needsShrink(f) ? await shrinkPhoto(f) : f);
+    }
+    return out;
+  }
+
+  function addFiles(fileList: File[]) {
+    const items = itemsRef.current;
     const validCount = items.filter((item) => !item.error).length;
     let remainingSlots = Math.max(0, MAX_FILES - existingFiles.length - validCount);
     const nextItems: FileUploadItem[] = [];
@@ -90,6 +172,7 @@ export function FileUploadWidget({
     });
 
     const combined = [...items, ...nextItems];
+    itemsRef.current = combined;
     setItems(combined);
     onFilesSelected(combined.filter((item) => !item.error).map((item) => item.file));
   }
@@ -103,7 +186,7 @@ export function FileUploadWidget({
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragActive(false);
-    if (disabled) return;
+    if (disabled || shrinking) return;
     handleFiles(Array.from(event.dataTransfer.files));
   }
 
@@ -153,7 +236,7 @@ export function FileUploadWidget({
         multiple
         aria-label={t('upload.chooseFilesLabel')}
         chooseLabel={t('upload.chooseFiles')}
-        disabled={disabled}
+        disabled={disabled || shrinking}
       />
     </div>
   );

@@ -22,7 +22,7 @@ import { expect, loggedIn, test } from '../fixtures/test';
 import { t } from '../i18n';
 
 /**
- * [66.3.99/#2026] A teacher's "My routine" marking on the real API: report a period taught, report one
+ * [66.3.99/#2026] A teacher's "Today" marking on the real API: report a period taught, report one
  * not taught with a reason, a period with no plan offers no buttons, the due banner leads to the
  * missed day, "all of today's periods were taught" only touches what is left, and a lost period
  * moves the plan's dates (D1).
@@ -179,6 +179,18 @@ test('teacher reports taught and not taught, a no-plan period has no buttons, th
     // The page looks up every class's sections first: slow on a database with many classes.
     await expect(main.getByRole('article').first()).toBeVisible({ timeout: 60_000 });
 
+    await test.step('Today: title, Give homework on a period, To check below (103)', async () => {
+      await expect(
+        main.getByRole('heading', { level: 1, name: t('routines.myRoutine.title'), exact: true }),
+      ).toBeVisible();
+      await expect(
+        card(page, 1).getByRole('link', { name: t('routines.marking.giveHomework') }),
+      ).toBeVisible();
+      await expect(
+        main.getByRole('heading', { name: t('routines.toCheck.title'), exact: true }),
+      ).toBeVisible();
+    });
+
     await test.step('the day card shows the deadline and the counts', async () => {
       // The whole sentence with the time as a wildcard, so it checks the deadline in any locale.
       const deadline = new RegExp(
@@ -203,6 +215,19 @@ test('teacher reports taught and not taught, a no-plan period has no buttons, th
       } else {
         await expect(card(page, 1)).not.toContainText(t('routines.marking.todaysLesson'));
       }
+      await mark(page, 1, 'taught');
+      await expect(card(page, 1).getByText(t('routines.marking.badge.reported'))).toBeVisible();
+    });
+
+    await test.step('remove the record, then mark it again (103.3)', async () => {
+      await card(page, 1)
+        .getByRole('button', { name: t('routines.marking.remove.action') })
+        .click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: t('routines.marking.remove.confirm') })
+        .click();
+      await expect(card(page, 1).getByText(t('routines.marking.badge.pending'))).toBeVisible();
       await mark(page, 1, 'taught');
       await expect(card(page, 1).getByText(t('routines.marking.badge.reported'))).toBeVisible();
     });

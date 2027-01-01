@@ -267,6 +267,19 @@ describe('SubjectService (integration)', () => {
       });
     });
 
+    it('[#4471] a deleted homework row still blocks the subject delete with a fixed 409', async () => {
+      const subject = await service.create({ name_en: 'Art', code: 'ART' }, TENANT_ID);
+      await dataSource.query(
+        `INSERT INTO homework (title, subject_id, class_id, grading_mode, attachments, tenant_id, deleted_at)
+         VALUES ('HW', $1, $2, 'TICK', '[]', $3, NOW())`,
+        [subject.id, classId, TENANT_ID],
+      );
+      await expect(service.remove(subject.id, TENANT_ID)).rejects.toMatchObject({
+        status: 409,
+        response: { details: { code: 'SUBJECT_IN_USE', dependents: { homework: 1 } } },
+      });
+    });
+
     it('writes a Subject audit row [#2756]', async () => {
       const subject = await service.create({ name_en: 'Biology', code: 'BIO' }, TENANT_ID);
       await service.remove(subject.id, TENANT_ID, null);

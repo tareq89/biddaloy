@@ -151,9 +151,10 @@ The syllabus is saved only when you are online; it cannot be kept on the device 
 
 ### Reorder, change the status of, or delete a topic <a href="#task-topic-edit" id="task-topic-edit"></a>
 
+- **To upload many topics at once:** pick the class and subject, press **Upload topics**, and choose a .csv or .xlsx file with the columns `class`, `subject`, `name` and `description`. The file is checked first. Fix any row it lists and upload the file again. Nothing is saved until you press **Confirm**.
 - **To change the order:** press the **Up** or **Down** arrow on the row. The topic moves one place. If it does not, you see **Couldn't reorder topics. Try again.**
 - **To change the status or name:** press **Edit**, change it in the **Edit topic** window, and press **Save**.
-- **To delete:** press **Delete**. The app asks **Delete "{name}"? This can't be undone.** Press **Delete** again and it is gone.
+- **To delete:** press **Delete**. The app asks **Delete "{name}"? This can't be undone.** Press **Delete** again and it is gone. You cannot delete a topic that a study plan uses; remove it from those lessons first.
 
 | You press         | What happens                            | Can it be undone?             |
 | ----------------- | --------------------------------------- | ----------------------------- |
@@ -238,7 +239,7 @@ The buttons at the top of the plan page:
 | **Change owner**             | Moves the plan's owner from **Routine's teacher** to **A specific teacher**                     | Admin only                  |
 | **Delete plan**              | Deletes the lesson list; recorded periods stay                                                  | Whoever can change the plan |
 
-- **Extra class:** a teacher cannot log a day older than 7 days; only an admin can. If the routine already has that subject in that period, it is not an extra class, and the app asks you to mark it from **My routine**.
+- **Extra class:** a teacher cannot log a day older than 7 days; only an admin can. If the routine already has that subject in that period, it is not an extra class, and the app asks you to mark it from **Today**.
 - **Copy to another section:** a teacher can copy only to a section where they teach the subject. If that section already has a plan for this term, nothing is copied.
 - **Delete plan:** the app asks **Delete the plan for {name}? Recorded periods stay; the lesson list is removed.** This cannot be undone from this app.
 
@@ -247,6 +248,7 @@ The buttons at the top of the plan page:
 The **Template library** tab holds the school's study plan templates, arranged by class and subject code so they can be reused every year. Columns: **Subject · code**, **Template name**, **Lessons**, **Periods**, **Last updated**.
 
 - **To look:** press **View** on a row to see its lessons.
+- **To change a template's lessons** (admin, academic coordinator): press **View**, then add, edit, move or delete lessons. Your changes stay a draft until you press **Save**. Plans already copied do not change. If someone else saved the template meanwhile, you are asked to open it again.
 - **To make your own plan:** press **Copy to my plan**. [New study plan](#task-plan-create) opens with the template already picked. The copy is separate; changing the template later does not change the copy.
 - **To add a template** (admin, academic coordinator): press **Add template** and pick the **Source**: **From a study plan**, **From a CSV file** or **Write the lessons here**. To write them, pick the class and subject, then give each lesson a name and its number of periods (1 to 20); press **Add lesson** for the next one. Or press **Add from CSV** at the top. Two templates cannot have the same name.
 - **To delete:** the app says that plans already copied keep their lessons.

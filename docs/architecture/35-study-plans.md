@@ -213,6 +213,25 @@ is one of `TAUGHT`, `PARTLY`, `NOT_TAUGHT`, `UNREPORTED`, `FUTURE`, `EXCLUDED`.)
 `lessons_behind` counts the leading lessons whose periods fit inside the owed
 periods (here L1, 2 periods, so 1), minus the lessons actually done (0): **1**.
 
+### Removing things a plan points at
+
+```mermaid
+flowchart LR
+  L["study_plans.lessons[].topic_id<br/>(jsonb, no foreign key)"] --> T[syllabus_topics]
+  A[App delete topic] -->|lock FOR UPDATE, then read plans| T
+  R[Restore drops topic] -->|checkRemove refuses| T
+  S[Save lesson / restore plan] -->|lock FOR KEY SHARE| T
+```
+
+- The database cannot guard `topic_id`. **Every new way to delete a topic must check the plans
+  itself**, and every new way to write a link must lock the topic first.
+- A restore is refused when the file leaves out a topic that a live plan uses, even if the file's
+  own plan no longer links it: topics are applied before plans. Fix: add the topic back to the
+  file, or unlink it in the app.
+- Removing a lesson record (`DELETE /lesson-deliveries/:id`) is a soft delete. The row **still
+  holds its unique slot** (section, date, period, subject), so recording that period again revives
+  it instead of inserting.
+
 ## 4. Marking
 
 Teachers mark on **My routine** (`routines/my.tsx`):

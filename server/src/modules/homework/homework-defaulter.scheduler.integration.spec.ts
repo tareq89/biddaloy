@@ -5,7 +5,14 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { createTestModule } from '@test/helpers/module.helper';
 import { ALL_ENTITIES } from '@test/all-entities';
 import { SEED_TENANT_ID } from '@test/constants';
-import { EnrollmentStatus, HomeworkGradingMode, HomeworkSubmissionStatus } from '@biddaloy/shared';
+import {
+  CommunicationMedium,
+  EnrollmentStatus,
+  HomeworkGradingMode,
+  HomeworkSubmissionStatus,
+} from '@biddaloy/shared';
+import { Guardian } from '../students/entities/guardian.entity';
+import { CommunicationLog } from '../communications/entities/communication-log.entity';
 import {
   HomeworkDefaulterScheduler,
   HOMEWORK_DEFAULTER_SWEEP_QUEUE,
@@ -227,5 +234,76 @@ describe('HomeworkDefaulterScheduler (integration)', () => {
     await scheduler.process();
     expect(notifiedIds()).toContain(lazy.id);
     await cleanup(asg.id);
+  });
+  it('[#4471] deleted homework has no defaulters', async () => {
+    const lazy = await student();
+    const asg = await assign({ section_id: sectionId });
+    await scheduler.process();
+    expect(notifiedIds()).toContain(lazy.id);
+    notify.mockClear();
+    await dataSource.getRepository(Homework).update({ id: homeworkId }, { deleted_at: new Date() });
+
+    await scheduler.process();
+
+    expect(notify).not.toHaveBeenCalled();
+    await cleanup(asg.id);
+  });
+
+  // [103.6] D10: the real notice service and its section lookup.
+  describe('section overrides', () => {
+    const queued = vi.fn(async () => undefined);
+    const realNotice = (schoolSwitch: boolean) =>
+      new HomeworkNoticeService(
+        dataSource.getRepository(Student),
+        dataSource.getRepository(CommunicationLog),
+        { add: queued } as never,
+        { reserveForLog: async () => ({}) } as never,
+        {
+          getResolvedSettings: async () => ({ homework: { notifyDefaulters: schoolSwitch } }),
+          getSchoolLabels: async () => ({}),
+        } as never,
+      );
+    const run = async (schoolSwitch: boolean, overrides: { notifyDefaulters: false } | null) => {
+      queued.mockClear();
+      await dataSource
+        .getRepository(ClassSection)
+        .update({ id: sectionId }, { homework_overrides: overrides });
+      const kid = await student();
+      const guardian = await dataSource.getRepository(Guardian).save({
+        full_name: 'Def Guardian',
+        relationship: 'FATHER',
+        phone: '+8801700000088',
+        preferred_communication: CommunicationMedium.SMS,
+        is_primary_contact: true,
+        tenant_id: TENANT,
+      } as never);
+      await dataSource.query(
+        `INSERT INTO student_guardians (student_id, guardian_id) VALUES ($1, $2)`,
+        [kid.id, (guardian as unknown as { id: string }).id],
+      );
+      const target = await dataSource
+        .getRepository(Student)
+        .findOneOrFail({ where: { id: kid.id }, relations: ['guardians'] });
+      const asg = await assign({ section_id: sectionId });
+      await realNotice(schoolSwitch).notifyDefaulters(asg, { title: 'Defaulter HW' } as never, [
+        target,
+      ]);
+      await cleanup(asg.id);
+    };
+
+    it('school on, section silent: sends', async () => {
+      await run(true, null);
+      expect(queued).toHaveBeenCalledTimes(1);
+    });
+
+    it('school on, section off: no send', async () => {
+      await run(true, { notifyDefaulters: false });
+      expect(queued).not.toHaveBeenCalled();
+    });
+
+    it('school off, section override present: no send', async () => {
+      await run(false, { notifyDefaulters: false });
+      expect(queued).not.toHaveBeenCalled();
+    });
   });
 });

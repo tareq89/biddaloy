@@ -1,4 +1,5 @@
 import {
+  apiErrorBody,
   cleanupTestState,
   classFactory,
   classSectionFactory,
@@ -47,6 +48,9 @@ describe('/portal/homework', () => {
     subject_name_bn: 'গণিত',
     assigned_date: '2026-10-06',
     due_date: due,
+    submission_id: null,
+    file_names: [],
+    checked: false,
     ...extra,
   });
 
@@ -150,5 +154,99 @@ describe('/portal/homework', () => {
     const { container } = render();
     await screen.findByText('T');
     await expect(container).toHaveNoViolations();
+  });
+});
+
+describe('/portal/homework send a photo', () => {
+  afterEach(async () => {
+    await cleanupTestState();
+  });
+
+  const STUDENT_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+  const student = studentFactory({
+    id: STUDENT_ID,
+    full_name: 'Fatima Rahman',
+    class_section: classSectionFactory({ class: classFactory({ name: 'Class 8' }) }),
+  });
+  const base = {
+    assignment_id: 'as-1',
+    title: 'Exercise 3.2',
+    description: null,
+    subject_name_en: 'Mathematics',
+    subject_name_bn: 'গণিত',
+    assigned_date: '2026-10-06',
+    due_date: '2026-10-09',
+    submission_id: null as string | null,
+    file_names: [] as string[],
+    checked: false,
+  };
+  let current = base;
+
+  function show(item: Partial<typeof base> = {}) {
+    current = { ...base, ...item };
+    server.use(
+      http.get('/api/v1/students/mine', () => HttpResponse.json([student])),
+      http.get('/api/v1/students/:id/homework', () =>
+        HttpResponse.json({ today: '2026-10-07', items: [current] }),
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/portal/homework'],
+      tenantId: 'tenant-1',
+      role: 'PARENT',
+      locale: 'en',
+    });
+  }
+
+  async function pickAndSend() {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Send photo/ }));
+    await user.upload(
+      await screen.findByLabelText('Choose attachment files'),
+      new File(['x'], 'page.jpg', { type: 'image/jpeg' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+  }
+
+  it('uploads and then shows what was sent', async () => {
+    let posted = false;
+    server.use(
+      http.post('/api/v1/homework-assignments/:id/submissions', () => {
+        posted = true;
+        current = { ...current, submission_id: 's-1', file_names: ['page.jpg'] };
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    show();
+    await pickAndSend();
+    expect(await screen.findByText('Photo 1 sent')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Change photo/ })).toBeTruthy();
+    expect(posted).toBe(true);
+  });
+
+  it('checked work has no button', async () => {
+    show({ checked: true, submission_id: 's-1', file_names: ['a.jpg'] });
+    expect(await screen.findByText('Teacher checked')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /photo/i })).toBeNull();
+  });
+
+  it('past due has no button', async () => {
+    show({ due_date: '2026-10-06' });
+    expect(await screen.findByText('The due date has passed.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /photo/i })).toBeNull();
+  });
+
+  it("a 409 shows the server's sentence and drops the button", async () => {
+    const sentence = 'This homework has been checked and can no longer be changed';
+    server.use(
+      http.post('/api/v1/homework-assignments/:id/submissions', () => {
+        current = { ...current, checked: true };
+        return HttpResponse.json(apiErrorBody(409, sentence, '/api/v1'), { status: 409 });
+      }),
+    );
+    show();
+    await pickAndSend();
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Send photo/ })).toBeNull());
   });
 });

@@ -198,7 +198,8 @@
     "periodsMin": "At least 1 period.",
     "deleteConfirm": "Delete lesson {{no}} '{{title}}'? Lessons after it move up one place.",
     "edit": "Edit lesson",
-    "delete": "Delete lesson"
+    "delete": "Delete lesson",
+    "clearTopic": "Remove topic"
   },
   "actions": {
     "extraClass": "Log extra class",
@@ -217,9 +218,9 @@
     "note": "Note",
     "save": "Log extra class",
     "taken": "This period is already recorded for this day.",
-    "isRoutine": "{{subject}} already has this period in the routine — mark it on My routine instead.",
+    "isRoutine": "{{subject}} already has this period in the routine — mark it on Today instead.",
     "windowClosed": "Only an admin can record a day older than 7 days.",
-    "openMyRoutine": "Open My routine"
+    "openMyRoutine": "Open Today"
   },
   "copy": {
     "title": "Copy to another section",
@@ -248,5 +249,20 @@
     "name": "Template name",
     "done": "Added to the library.",
     "open": "Open the library"
+  },
+  "records": {
+    "title": "Lesson records",
+    "extra": "Extra class",
+    "remove": "Remove record",
+    "removeLabel": "Remove record: {{record}}",
+    "showAll": "Show all {{total}} records",
+    "confirmTitle": "Remove this record?",
+    "confirmBody": "{{record}}: the lesson record will be removed. The period can be marked again.",
+    "failed": "Couldn't remove the record. Try again."
+  },
+  "templateLessons": {
+    "stale": "Someone else changed this template. Close it, open it again and redo your changes.",
+    "note": "Changes here don't affect plans already copied from this template.",
+    "saveFailed": "Couldn't save the lessons. Try again."
   }
 }

@@ -49,9 +49,12 @@ describe('HomeworkNoticeService', () => {
   let smsCredit: any;
   let schoolsService: any;
   let service: HomeworkNoticeService;
+  let sections: { id: string; homework_overrides: unknown }[];
 
   beforeEach(() => {
+    sections = [];
     studentRepo = {
+      manager: { find: vi.fn(async () => sections) },
       findOne: vi.fn(async () => student()),
       find: vi.fn(async () => [student()]),
     };
@@ -130,6 +133,61 @@ describe('HomeworkNoticeService', () => {
         }),
       );
       // The loop went on to the second guardian.
+      expect(queue.add).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // [103.6] D10.
+  describe('section overrides', () => {
+    const inSection = () => student({ class_section_id: 'section-1' });
+    const off = { notifyOnAssign: false, notifyDefaulters: false };
+
+    beforeEach(() => {
+      studentRepo.find.mockResolvedValue([inSection()]);
+      studentRepo.findOne.mockResolvedValue(inSection());
+    });
+
+    it('school on, section off: no assignment notice', async () => {
+      sections = [{ id: 'section-1', homework_overrides: off }];
+      await service.notifyAssignment(ASSIGNMENT as never, HOMEWORK as never);
+      expect(logRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('school on, section off: no change notice', async () => {
+      sections = [{ id: 'section-1', homework_overrides: off }];
+      await service.notifyChange(ASSIGNMENT as never, HOMEWORK as never, 'DUE_CHANGED');
+      expect(logRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('school on, section off: no defaulter notice', async () => {
+      sections = [{ id: 'section-1', homework_overrides: off }];
+      await service.notifyDefaulters(
+        ASSIGNMENT as never,
+        HOMEWORK as never,
+        [inSection()] as never,
+      );
+      expect(logRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("a one-student assignment follows the student's section", async () => {
+      sections = [{ id: 'section-1', homework_overrides: off }];
+      await service.notifyAssignment(
+        { ...ASSIGNMENT, section_id: null, student_id: 's-1' } as never,
+        HOMEWORK as never,
+      );
+      expect(logRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('school off: a section with overrides sends nothing', async () => {
+      schoolsService.getResolvedSettings.mockResolvedValue({ region: { locale: 'en-US' } });
+      sections = [{ id: 'section-1', homework_overrides: { defaultDueDays: 2 } }];
+      await service.notifyAssignment(ASSIGNMENT as never, HOMEWORK as never);
+      expect(logRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('school on, section silent on notices: sends', async () => {
+      sections = [{ id: 'section-1', homework_overrides: { defaultDueDays: 2 } }];
+      await service.notifyAssignment(ASSIGNMENT as never, HOMEWORK as never);
       expect(queue.add).toHaveBeenCalledTimes(1);
     });
   });

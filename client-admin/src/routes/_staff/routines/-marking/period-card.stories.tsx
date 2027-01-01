@@ -73,6 +73,13 @@ export const WindowClosed: Story = {
   args: props({ ...base, delivery: reported, can_mark: false }),
 };
 
+export const WithGiveHomework: Story = {
+  args: {
+    ...props(base),
+    homeworkSearch: { class_id: 'class-7', section_id: 'section-1', subject_id: 'subject-math' },
+  },
+};
+
 /** Phone: 56px stacked status buttons. */
 export const UnmarkedPhone: Story = {
   args: props(base),

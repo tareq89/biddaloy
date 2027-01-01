@@ -1,9 +1,14 @@
 /** [66.3.01] One period: its planned lesson and the ✓ / ◐ / ✕ report (D3, D8, D35). */
-import { Button, LessonStatusGroup, StatusBadge } from '@biddaloy/ui/components';
-import { useUpsertLessonDelivery, type LessonDeliveryStatus } from '@biddaloy/ui/hooks';
+import { Button, ConfirmDialog, LessonStatusGroup, StatusBadge } from '@biddaloy/ui/components';
+import {
+  useRemoveLessonDelivery,
+  useUpsertLessonDelivery,
+  type LessonDeliveryStatus,
+} from '@biddaloy/ui/hooks';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { formatTime } from '@biddaloy/ui/utils';
 import { Link } from '@tanstack/react-router';
+import { BookOpenIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
 import { NotTaughtDialog } from './not-taught-dialog';
@@ -17,6 +22,8 @@ export interface PeriodCardProps {
   roomLabel: string | null;
   coveringLabel?: string | undefined;
   canMakePlan: boolean;
+  /** Prefill for the Give homework form; omitted when the viewer cannot assign. */
+  homeworkSearch?: { class_id: string; section_id: string; subject_id: string } | undefined;
 }
 
 export function PeriodCard({
@@ -27,12 +34,16 @@ export function PeriodCard({
   roomLabel,
   coveringLabel,
   canMakePlan,
+  homeworkSearch,
 }: PeriodCardProps) {
   const { t } = useTranslation('routines');
   const config = useRegionConfig();
   const upsert = useUpsertLessonDelivery();
+  const remove = useRemoveLessonDelivery();
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [removeOpen, setRemoveOpen] = React.useState(false);
   const groupRef = React.useRef<HTMLDivElement>(null);
+  const removeButtonRef = React.useRef<HTMLButtonElement>(null);
   const state = periodState(period);
   const { delivery, lesson } = period;
   const periodText = t('agenda.periodLabel', { sequence: period.sequence });
@@ -52,7 +63,8 @@ export function PeriodCard({
 
   function pick(status: LessonDeliveryStatus) {
     // Not `disabled` while saving: a disabled radio drops keyboard focus to <body> (D12 wants it to stay).
-    if (upsert.isPending) return;
+    if (upsert.isPending || remove.isPending) return;
+    remove.reset();
     if (status === 'NOT_TAUGHT') {
       upsert.reset();
       return setDialogOpen(true);
@@ -167,7 +179,65 @@ export function PeriodCard({
               {t('marking.reportedAt', { time: formatTime(delivery.recorded_at, config) })}
             </p>
           ) : null}
+          {remove.isError && (
+            <p role="alert" className="text-caption text-status-overdue-fg">
+              {t('marking.remove.failed')}
+            </p>
+          )}
+          {period.can_mark && delivery && !delivery.auto && (
+            <Button
+              ref={removeButtonRef}
+              type="button"
+              variant="ghost"
+              className="h-11 w-full text-destructive md:w-fit"
+              disabled={upsert.isPending || remove.isPending}
+              onClick={() => setRemoveOpen(true)}
+            >
+              <Trash2Icon aria-hidden />
+              {t('marking.remove.action')}
+            </Button>
+          )}
         </div>
+      )}
+
+      {homeworkSearch && !period.cancelled && (
+        <Button variant="outline" className="h-11 w-full md:w-fit" asChild>
+          <Link to="/academics/homework/new" search={homeworkSearch}>
+            <BookOpenIcon aria-hidden />
+            {t('marking.giveHomework')}
+          </Link>
+        </Button>
+      )}
+
+      {delivery && (
+        <ConfirmDialog
+          open={removeOpen}
+          onOpenChange={(next) => {
+            if (remove.isPending) return;
+            setRemoveOpen(next);
+            // No DialogTrigger, so Radix cannot send focus back by itself.
+            if (!next) setTimeout(() => removeButtonRef.current?.focus(), 0);
+          }}
+          title={t('marking.remove.title')}
+          description={t('marking.remove.body', {
+            section: sectionLabel,
+            subject: subjectLabel,
+            period: periodText,
+          })}
+          confirmLabel={t('marking.remove.confirm')}
+          busy={remove.isPending}
+          onConfirm={() =>
+            remove.mutate(delivery.id, {
+              onSettled: () => {
+                setRemoveOpen(false);
+                // The Remove button unmounts with the record: keep focus on the card.
+                setTimeout(() => {
+                  groupRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
+                }, 0);
+              },
+            })
+          }
+        />
       )}
 
       <NotTaughtDialog

@@ -42,7 +42,8 @@ export type ScheduleLesson = ScheduleLessonDto;
 export type DeliveryInput = Pick<
   LessonDelivery,
   'date' | 'period_slot_id' | 'subject_id' | 'status' | 'reason' | 'is_extra'
->;
+> &
+  Partial<Pick<LessonDelivery, 'id'>>;
 
 export interface MapInput {
   lessons: StudyPlanLesson[];
@@ -161,6 +162,8 @@ export function mapLessonsToPeriods(input: MapInput): MapResult {
       date,
       period_slot_id: slot,
       kind,
+      // So the plan detail can remove this record (#4475).
+      ...(d?.id ? { delivery_id: d.id } : {}),
       ...(o ? { routine_slot_id: o.routine_slot_id } : {}),
       ...(o?.substitute_teacher_id ? { substitute_teacher_id: o.substitute_teacher_id } : {}),
     } as const;
@@ -321,7 +324,12 @@ export class PlanScheduleService {
 
   private deliveries(tenantId: string, sectionId: string, r: Range): Promise<LessonDelivery[]> {
     return this.deliveryRepo.find({
-      where: { tenant_id: tenantId, section_id: sectionId, date: Between(r.from, r.to) },
+      where: {
+        tenant_id: tenantId,
+        section_id: sectionId,
+        date: Between(r.from, r.to),
+        deleted_at: IsNull(),
+      },
     });
   }
 
@@ -384,6 +392,7 @@ export class PlanScheduleService {
         tenantId,
         sectionIds,
       })
+      .andWhere('d.deleted_at IS NULL')
       .groupBy('d.section_id')
       .addGroupBy('d.subject_id')
       .getRawMany();

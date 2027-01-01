@@ -213,7 +213,7 @@ describe('/attendance', () => {
     renderList('?status=pending&date=2026-09-04');
 
     expect(await screen.findByText('All sections are marked')).toBeTruthy();
-    expect(screen.queryByText(/Today/)).toBeNull();
+    expect(within(screen.getByRole('main')).queryByText(/Today/)).toBeNull();
   });
 
   it('passes a chosen date to the API and to each row link', async () => {

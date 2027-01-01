@@ -21,6 +21,7 @@ import {
   DailyAttendanceSource,
   isAlertRuleKey,
   SERIAL_PREFIX_PATTERN,
+  HomeworkGradingMode,
 } from '@biddaloy/shared';
 import type {
   AttentionSettings,
@@ -400,7 +401,7 @@ export function resolveTenantSettings(stored: Record<string, unknown> | null): T
       ? { smsOnDecision: storedApplications.smsOnDecision }
       : undefined;
 
-  // [TIME-11] Only the two known booleans pass through; absent = off.
+  // [TIME-11] Only known, well-formed keys pass through; absent = off / the shared default.
   const storedHomework = isPlainObject(stored?.homework) ? stored.homework : undefined;
   const homeworkPicked: HomeworkSettings = {
     ...(typeof storedHomework?.notifyOnAssign === 'boolean'
@@ -408,6 +409,14 @@ export function resolveTenantSettings(stored: Record<string, unknown> | null): T
       : {}),
     ...(typeof storedHomework?.notifyDefaulters === 'boolean'
       ? { notifyDefaulters: storedHomework.notifyDefaulters }
+      : {}),
+    ...(Number.isInteger(storedHomework?.defaultDueDays) &&
+    (storedHomework?.defaultDueDays as number) >= 0 &&
+    (storedHomework?.defaultDueDays as number) <= 365
+      ? { defaultDueDays: storedHomework?.defaultDueDays as number }
+      : {}),
+    ...(Object.values(HomeworkGradingMode).includes(storedHomework?.defaultGradingMode as never)
+      ? { defaultGradingMode: storedHomework?.defaultGradingMode as HomeworkGradingMode }
       : {}),
   };
   const homework = Object.keys(homeworkPicked).length > 0 ? homeworkPicked : undefined;

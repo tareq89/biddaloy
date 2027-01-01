@@ -49,6 +49,7 @@ import {
   PaymentMethod,
   SERIAL_PREFIX_PATTERN,
   TermLabel,
+  HomeworkGradingMode,
 } from '@biddaloy/shared';
 import type {
   NumeralSystem,
@@ -844,6 +845,19 @@ export class HomeworkSettingsDto {
   @IsOptional()
   @IsBoolean()
   notifyDefaulters?: boolean;
+
+  /** [103.6] Days from assigned date to due date a new homework form starts with. */
+  @ApiPropertyOptional({ minimum: 0, maximum: 365 })
+  @OptionalSetting()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  defaultDueDays?: number;
+
+  @ApiPropertyOptional({ enum: HomeworkGradingMode })
+  @OptionalSetting()
+  @IsIn(Object.values(HomeworkGradingMode))
+  defaultGradingMode?: HomeworkGradingMode;
 }
 
 /** [67.1.06] quiet hours window. */

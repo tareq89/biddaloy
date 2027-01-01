@@ -155,7 +155,7 @@ test("palette: today's pending attendance, down to a section register", async ({
 });
 
 interface Matrix {
-  dates: { date: string }[];
+  dates: { date: string; is_working_day: boolean }[];
   rows: { student_id: string; marks: Record<string, string | null> }[];
   versions: Record<string, number | null>;
 }
@@ -182,6 +182,11 @@ test('palette: edit the monthly register, mark a cell and save with Ctrl+S', asy
     .format(new Date())
     .slice(0, 7);
   const before = await get<Matrix>(request, admin, `${matrixPath}?month=${month}`);
+  // Early in a month (e.g. Friday the 1st) there is no day to edit yet.
+  test.skip(
+    !before.dates.some((d) => d.is_working_day && before.rows.some((r) => r.marks[d.date])),
+    'Class 6 / B has no marked school day this month yet',
+  );
 
   try {
     await page.goto('/dashboard');

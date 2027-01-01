@@ -79,7 +79,12 @@ describe('HomeworkService', () => {
         // mocks so assertions written against `assignmentRepo.save` etc.
         // still see the calls made through the transaction.
         transaction: vi.fn((fn: (manager: unknown) => unknown) =>
-          fn({ getRepository: () => assignmentRepo }),
+          fn({
+            getRepository: () => assignmentRepo,
+            // The year lookup + guard, then the homework lock.
+            query: async () => [{ academic_year_id: 'year-1', closed_at: null }],
+            findOne: async () => HOMEWORK,
+          }),
         ),
       },
     };
@@ -102,6 +107,7 @@ describe('HomeworkService', () => {
       assignmentRepo as never,
       access as never,
       notice as never,
+      { record: vi.fn(async () => undefined) } as never,
     );
   });
 

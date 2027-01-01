@@ -154,6 +154,13 @@ export interface TabSpec<E, R> {
     actorUserId?: string | null,
   ): Promise<E>;
   remove(entity: E, m: EntityManager): Promise<void>;
+  /** Optional: true when `remove` keeps this row, so neither preview nor restore counts it. */
+  keeps?(entity: E): boolean;
+  /** Soft-delete property a restore clears when the file names the row, for an entity that has no
+   * `@DeleteDateColumn`. */
+  softDeleteProperty?: string;
+  /** Preview only: rows `load` hides now but returns once the restore has revived these parents. */
+  loadRevived?(revivedIds: ReadonlySet<string>, tenantId: string, m: EntityManager): Promise<E[]>;
   /**
    * Optional: the refusals the app applies to deleting these rows, for the
    * rows a BACKUP restore would remove because the file leaves them out

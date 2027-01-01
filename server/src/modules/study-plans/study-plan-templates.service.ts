@@ -174,6 +174,12 @@ export class StudyPlanTemplatesService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!live) throw new NotFoundException('Study plan template not found');
+      if (dto.updated_at && new Date(dto.updated_at).getTime() !== live.updated_at.getTime()) {
+        throw new ConflictException({
+          message: 'This template was changed by someone else. Reload it and try again.',
+          details: { code: 'STUDY_PLAN_TEMPLATE_STALE' },
+        });
+      }
       const patch: Partial<StudyPlanTemplate> = {};
       if (name !== undefined) patch.name = name;
       if (dto.class_grade !== undefined) patch.class_grade = dto.class_grade;
@@ -194,12 +200,13 @@ export class StudyPlanTemplatesService {
           class_grade: live.class_grade,
           subject_code: live.subject_code,
           lesson_count: live.lessons.length,
+          ...(lessons && { lessons: live.lessons }),
         },
         {
           ...(name !== undefined && { name }),
           ...(dto.class_grade !== undefined && { class_grade: dto.class_grade }),
           ...(dto.subject_code !== undefined && { subject_code: dto.subject_code }),
-          ...(lessons && { lesson_count: lessons.length }),
+          ...(lessons && { lesson_count: lessons.length, lessons }),
         },
       );
     });

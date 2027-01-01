@@ -384,8 +384,8 @@ Here you give each student the tick, the completion or the marks, depending on t
 | **This list changed while you were working. It is up to date now; check it and save again.**                                                                               | Your marks were not saved. Look at the list, mark again and press **Save**.                                                                                                                                                                                                           | —            |
 | **Marks must be a whole number from 0 to 9,999.**                                                                                                                          | Fix the marks on that row. Nothing was saved.                                                                                                                                                                                                                                         | —            |
 | **No students here yet**                                                                                                                                                   | The section has no active student, and nobody handed in work. Add students to the section first.                                                                                                                                                                                      | Admin        |
-| A student says **This file looks harmful. Choose another file.** | The file was not saved. Ask them to choose another file. | — |
-| A student says **We can't check files right now. Try again shortly.** | The file was not saved. Ask them to send it again in a little while. If it keeps happening, tell support. | Support team |
+| A student says **This file looks harmful. Choose another file.**                                                                                                           | The file was not saved. Ask them to choose another file.                                                                                                                                                                                                                              | —            |
+| A student says **We can't check files right now. Try again shortly.**                                                                                                      | The file was not saved. Ask them to send it again in a little while. If it keeps happening, tell support.                                                                                                                                                                             | Support team |
 
 ---
 
@@ -424,18 +424,18 @@ Here you give each student the tick, the completion or the marks, depending on t
 
 <!-- guide:generated:fields:homework -->
 
-| Field         | What to enter                                                                             | Required?                |
-| ------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
-| Class         | Which class the homework is for. It does not change later.                                | Yes                      |
-| Subject       | One subject attached to the class. It does not change later.                              | Yes                      |
-| Title         | A short name for the homework, for example Exercise 3.2.                                  | Yes                      |
-| Description   | What to do, in detail.                                                                    | No                       |
-| Grading mode  | Tick, partial completion or marks. Tick at the start. It does not change later.           | Yes                      |
-| Assign to     | A whole section, or one student.                                                          | Yes                      |
-| Section       | A section of the class. Even to pick a student, pick the section first.                   | Yes                      |
-| Student       | One student of the section. It shows only when giving to a student.                       | When giving to a student |
-| Assigned date | The date it is given. Today at the start.                                                 | Yes                      |
-| Due date      | The date it must be done by. Seven days later at the start; not before the assigned date. | Yes                      |
+| Field         | What to enter                                                                              | Required?                |
+| ------------- | ------------------------------------------------------------------------------------------ | ------------------------ |
+| Class         | Which class the homework is for. It does not change later.                                 | Yes                      |
+| Subject       | One subject attached to the class. It does not change later.                               | Yes                      |
+| Title         | A short name for the homework, for example Exercise 3.2.                                   | Yes                      |
+| Description   | What to do, in detail.                                                                     | No                       |
+| Grading mode  | Tick, partial completion or marks. Tick at the start. It can change until checking starts. | Yes                      |
+| Assign to     | A whole section, or one student.                                                           | Yes                      |
+| Section       | A section of the class. Even to pick a student, pick the section first.                    | Yes                      |
+| Student       | One student of the section. It shows only when giving to a student.                        | When giving to a student |
+| Assigned date | The date it is given. Today at the start.                                                  | Yes                      |
+| Due date      | The date it must be done by. Seven days later at the start; not before the assigned date.  | Yes                      |
 
 <!-- /guide:generated -->
 

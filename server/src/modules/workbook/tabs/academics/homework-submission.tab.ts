@@ -1,4 +1,4 @@
-import type { EntityManager } from 'typeorm';
+import { In, IsNull, type EntityManager } from 'typeorm';
 import { HomeworkSubmissionStatus } from '@biddaloy/shared';
 import { HomeworkSubmission } from '../../../homework/entities/homework-submission.entity';
 import { fromCell } from '../../codec/cell-format';
@@ -61,6 +61,19 @@ const excluded: readonly string[] = [
   'student_id', // exported instead as the `student` ref column, keyed by registration_number
 ];
 
+const RELATIONS = [
+  'assignment',
+  'assignment.homework',
+  'assignment.homework.klass',
+  'assignment.homework.klass.academic_year',
+  'assignment.homework.subject',
+  'assignment.section',
+  'assignment.section.class',
+  'assignment.section.class.academic_year',
+  'assignment.student',
+  'student',
+];
+
 export const homeworkSubmissionTab: TabSpec<HomeworkSubmission, HomeworkSubmissionRow> = {
   name: 'homework_submissions',
   entity: HomeworkSubmission,
@@ -72,19 +85,16 @@ export const homeworkSubmissionTab: TabSpec<HomeworkSubmission, HomeworkSubmissi
 
   load(tenantId: string, m: EntityManager): Promise<HomeworkSubmission[]> {
     return m.find(HomeworkSubmission, {
-      where: { tenant_id: tenantId },
-      relations: [
-        'assignment',
-        'assignment.homework',
-        'assignment.homework.klass',
-        'assignment.homework.klass.academic_year',
-        'assignment.homework.subject',
-        'assignment.section',
-        'assignment.section.class',
-        'assignment.section.class.academic_year',
-        'assignment.student',
-        'student',
-      ],
+      where: { tenant_id: tenantId, assignment: { homework: { deleted_at: IsNull() } } },
+      relations: RELATIONS,
+    });
+  },
+
+  loadRevived(revivedIds, tenantId: string, m: EntityManager): Promise<HomeworkSubmission[]> {
+    if (revivedIds.size === 0) return Promise.resolve([]);
+    return m.find(HomeworkSubmission, {
+      where: { tenant_id: tenantId, assignment: { homework_id: In([...revivedIds]) } },
+      relations: RELATIONS,
     });
   },
 

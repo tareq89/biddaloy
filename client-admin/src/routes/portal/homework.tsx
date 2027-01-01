@@ -21,10 +21,11 @@ import { z } from 'zod';
 
 import { loadRouteNamespaces, swallowUnlessOffline } from '../../route-loaders';
 
+import { HomeworkSubmit } from './-homework-submit';
 import { useFamilyHomework, type FamilyHomeworkList } from './-use-family-homework';
 
 /**
- * [8.10.7.5.10] The portal's read-only homework list: the selected child's
+ * [8.10.7.5.10] The portal's homework list: the selected child's
  * homework due today and later (`GET /students/:id/homework`, which checks the
  * guardian link server-side). Cloned from `portal/syllabus.tsx`. "Today" and
  * "tomorrow" come from the response's `today`, never the browser clock.
@@ -38,7 +39,7 @@ export const Route = createFileRoute('/portal/homework')({
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(myStudentsQueryOptions()).catch(swallowUnlessOffline),
-      loadRouteNamespaces('portal', 'common'),
+      loadRouteNamespaces('portal', 'common', 'homework'),
     ]),
   pendingComponent: PortalHomeworkPending,
   component: PortalHomeworkRoute,
@@ -141,7 +142,7 @@ function PortalHomework() {
           explanation={t('homework.emptyBody')}
         />
       ) : (
-        <HomeworkList data={homeworkQuery.data} />
+        <HomeworkList data={homeworkQuery.data} studentId={selected.id} />
       )}
     </PageContainer>
   );
@@ -154,7 +155,7 @@ function nextDay(iso: string): string {
   return toIsoDate(d);
 }
 
-function HomeworkList({ data }: { data: FamilyHomeworkList }) {
+function HomeworkList({ data, studentId }: { data: FamilyHomeworkList; studentId: string }) {
   const { t } = useTranslation('portal');
   const { locale } = useLocale();
   const config = useRegionConfig();
@@ -194,6 +195,12 @@ function HomeworkList({ data }: { data: FamilyHomeworkList }) {
                   <p className="text-caption text-text-secondary">
                     {t('homework.colAssigned')}: {formatDate(item.assigned_date, config)}
                   </p>
+                  <HomeworkSubmit
+                    key={`${studentId}:${item.assignment_id}`}
+                    item={item}
+                    studentId={studentId}
+                    today={data.today}
+                  />
                 </li>
               ))}
             </ul>

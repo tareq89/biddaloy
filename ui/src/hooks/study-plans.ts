@@ -368,6 +368,19 @@ export function useLogExtraLesson() {
   });
 }
 
+/** `DELETE /lesson-deliveries/:id` (soft delete). Refreshes on error too: a 404 means it is
+ * already gone. */
+export function useRemoveLessonDelivery() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/lesson-deliveries/${id}`);
+    },
+    onSettled: () => invalidateStudyPlanViews(queryClient, { plans: true, deliveries: true }),
+  });
+}
+
 // ---- Templates ----
 export function useStudyPlanTemplates(filters: StudyPlanTemplateFilters = {}) {
   return useQuery({

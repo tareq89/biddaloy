@@ -45,6 +45,8 @@ export class SchedulePeriodDto {
   })
   status: 'TAUGHT' | 'PARTLY' | 'NOT_TAUGHT' | 'UNREPORTED' | 'FUTURE' | 'EXCLUDED';
   @ApiPropertyOptional() reason?: string;
+  @ApiPropertyOptional({ description: 'The lesson record on this period, if one exists.' })
+  delivery_id?: string;
   @ApiProperty({ nullable: true, type: String }) lesson_id: string | null;
   @ApiPropertyOptional() routine_slot_id?: string;
   @ApiPropertyOptional() substitute_teacher_id?: string;

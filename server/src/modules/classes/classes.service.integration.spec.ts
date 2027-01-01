@@ -575,6 +575,28 @@ describe('ClassService / SectionService (integration)', () => {
       });
     });
 
+    it('[#4471] a deleted homework row still blocks the class delete with a fixed 409', async () => {
+      const year = await createYear();
+      const klass = await classRepo.save({
+        name: 'Class With Deleted Homework',
+        academic_year_id: year.id,
+        tenant_id: TENANT_ID,
+      });
+      const [{ id: subjectId }] = await dataSource.query(
+        `INSERT INTO subjects (tenant_id, name_en, code) VALUES ($1, 'HW Subject', 'HW4471') RETURNING id`,
+        [TENANT_ID],
+      );
+      await dataSource.query(
+        `INSERT INTO homework (title, subject_id, class_id, grading_mode, attachments, tenant_id, deleted_at)
+         VALUES ('HW', $1, $2, 'TICK', '[]', $3, NOW())`,
+        [subjectId, klass.id, TENANT_ID],
+      );
+      await expect(classService.remove(klass.id, TENANT_ID)).rejects.toMatchObject({
+        status: 409,
+        response: { details: { code: 'CLASS_IN_USE', dependents: { homework: 1 } } },
+      });
+    });
+
     // Review r1 #8: a deleted student's kept enrollment row must not block.
     it('a deleted student no longer blocks the class delete with CLASS_IN_USE', async () => {
       const year = await createYear();

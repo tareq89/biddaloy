@@ -55,6 +55,7 @@ function makeSection(overrides: Partial<ClassSection> = {}): ClassSection {
     section_name: 'A',
     capacity: 40,
     group_name: null,
+    homework_overrides: null,
     tenant_id: TENANT_ID,
     ...overrides,
   } satisfies Partial<ClassSection>);
@@ -114,6 +115,7 @@ describe('round trip', () => {
         class_key: `Class 10|2026-2027`,
         academic_year_key: '2026-2027',
         group_name: null,
+        homework_overrides: null,
       } satisfies ClassSectionRow,
     });
   });
@@ -133,6 +135,7 @@ describe('round trip', () => {
         class_key: `Class 10|2026-2027`,
         academic_year_key: '2026-2027',
         group_name: null,
+        homework_overrides: null,
       } satisfies ClassSectionRow,
     });
   });
@@ -152,6 +155,7 @@ describe('round trip', () => {
         class_key: `Class 10|2026-2027`,
         academic_year_key: '2026-2027',
         group_name: 'Science',
+        homework_overrides: null,
       } satisfies ClassSectionRow,
     });
   });
@@ -233,6 +237,7 @@ describe('diffFields', () => {
       class_key: `Class 10|2026-2027`,
       academic_year_key: '2026-2027',
       group_name: null,
+      homework_overrides: null,
     };
 
     expect(sectionsTab.diffFields(row, section)).toEqual([]);
@@ -249,6 +254,7 @@ describe('diffFields', () => {
       class_key: `Class 10|2026-2027`,
       academic_year_key: '2026-2027',
       group_name: null,
+      homework_overrides: null,
     };
 
     expect(sectionsTab.diffFields(row, section)).toEqual(['capacity']);
@@ -265,8 +271,52 @@ describe('diffFields', () => {
       class_key: `Class 10|2026-2027`,
       academic_year_key: '2026-2027',
       group_name: 'Commerce',
+      homework_overrides: null,
     };
 
     expect(sectionsTab.diffFields(row, section)).toEqual(['group_name']);
+  });
+});
+
+describe('homework_overrides column (103.6)', () => {
+  const parse = (cell: string) =>
+    sectionsTab.fromRow(
+      { ...toCells(makeSection()), homework_overrides: cell },
+      2,
+      makeImportCtx(),
+    );
+
+  it('round-trips a set override', () => {
+    const section = makeSection({
+      homework_overrides: { notifyOnAssign: false, defaultDueDays: 3 },
+    });
+    const result = sectionsTab.fromRow(toCells(section), 2, makeImportCtx());
+    if ('errors' in result) throw new Error(result.errors[0].message);
+    expect(result.row.homework_overrides).toEqual(section.homework_overrides);
+    expect(sectionsTab.diffFields(result.row, section)).toEqual([]);
+  });
+
+  it('refuses a notify switch turned on (D10)', () => {
+    expect(parse('{"notifyOnAssign":true}')).toHaveProperty('errors');
+  });
+
+  it('refuses an unknown key', () => {
+    expect(parse('{"sendAnyway":true}')).toHaveProperty('errors');
+  });
+
+  it('refuses a value that is not an object', () => {
+    expect(parse('[1]')).toHaveProperty('errors');
+  });
+
+  it('leaves stored overrides alone when the column is absent, clears them when blank', () => {
+    const section = makeSection({ homework_overrides: { defaultDueDays: 3 } });
+    const { homework_overrides: _omit, ...cells } = toCells(section);
+    const absent = sectionsTab.fromRow(cells, 2, makeImportCtx());
+    const blank = parse('');
+    if ('errors' in absent || 'errors' in blank) throw new Error('rows must parse');
+    expect(absent.row.homework_overrides).toBeUndefined();
+    expect(sectionsTab.diffFields(absent.row, section)).toEqual([]);
+    expect(blank.row.homework_overrides).toBeNull();
+    expect(sectionsTab.diffFields(blank.row, section)).toEqual(['homework_overrides']);
   });
 });

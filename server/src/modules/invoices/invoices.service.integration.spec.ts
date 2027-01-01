@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { localToday } from '../../common/time';
 import { NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { Repository, DataSource, IsNull } from 'typeorm';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -427,7 +428,7 @@ describe('InvoicesService (integration)', () => {
       return [a, b];
     }
 
-    const year = new Date().getFullYear();
+    const year = localToday().slice(0, 4);
 
     it("another school holding INV-<yr>-99999 does not wedge this school's numbering", async () => {
       await seedInvoice(OTHER_TENANT_ID, `INV-${year}-99999`);

@@ -96,6 +96,7 @@ jobs:
       ACCOUNT_ACCESS_ECHO_SECRETS: 'true'
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-e2e-jwt-secret-do-not-use-in-production-1234567890
+      BILLING_FREE_UNTIL: '2999-01-01T00:00:00+06:00'
       # Every e2e spec approves as the one seeded admin, so the whole run shares
       # step-up's 5-per-15-min verification budget (step-up.service.ts). Raised
       # for this job only; the server default stays 5.

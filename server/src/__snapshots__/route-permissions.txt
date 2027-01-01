@@ -29,7 +29,9 @@ DELETE /fees/schedules/:id/exclusions/:studentId | RecurringSchedulesController 
 DELETE /final-results/:id | FinalResultsController | perm: RESULT_PROCESS
 DELETE /grading/scales/:id | GradingController | perm: GRADING_SCALE_MANAGE
 DELETE /guardians/:id | StudentController | perm: GUARDIAN_DELETE
+DELETE /homework/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 DELETE /invoices/:id/share/:tokenId | InvoicesController | perm: INVOICE_SEND
+DELETE /lesson-deliveries/:id | LessonDeliveriesController | perm: SYLLABUS_MANAGE
 DELETE /me/push/subscriptions | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
 DELETE /me/push/subscriptions/:id | PushSubscriptionsController | identity | roles: ACCOUNTANT,ADMIN,COMMITTEE,EXAM_CONTROLLER,EXECUTIVE,OFFICE_STAFF,PARENT,STUDENT,SUPER_ADMIN,TEACHER
 DELETE /milestone-achievements/:id | MilestoneAchievementsController | perm: PROGRAM_RECORD
@@ -277,11 +279,13 @@ GET /health | AppController | allowlist: none
 GET /health/ready | HealthController | allowlist: none
 GET /homework | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework-assignments/:id/submissions | HomeworkSubmissionController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
+GET /homework-submissions/:id/files/:index | HomeworkSubmissionController | perm: HOMEWORK_READ
 GET /homework/:id | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/:id/assignments | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/analytics/class/:classId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/analytics/section/:sectionId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
 GET /homework/analytics/student/:studentId | HomeworkController | perm: HOMEWORK_READ | roles: ADMIN,TEACHER
+GET /homework/sections/:sectionId/overrides | HomeworkController | perm: HOMEWORK_ASSIGN
 GET /incidents | IncidentsController | perm: ACR_READ
 GET /incidents/:id | IncidentsController | perm: ACR_READ
 GET /institution-kinds | InstitutionKindController | perm: SETTINGS_MANAGE
@@ -572,6 +576,7 @@ PATCH /guardians/mine | StudentController | identity | roles: PARENT
 PATCH /homework-assignments/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 PATCH /homework-assignments/:id/submissions | HomeworkSubmissionController | perm: HOMEWORK_GRADE
 PATCH /homework-submissions/:id | HomeworkSubmissionController | perm: HOMEWORK_GRADE
+PATCH /homework/:id | HomeworkController | perm: HOMEWORK_ASSIGN
 PATCH /notices/:id | NoticesController | perm: NOTICE_POST
 PATCH /notices/:id/sms/recipients | NoticeSmsController | perm: NOTICE_SMS_APPROVE
 PATCH /onboarding | OnboardingController | identity | roles: ADMIN,SUPER_ADMIN
@@ -958,6 +963,8 @@ POST /surveys/:id/close | SurveysController | perm: ACR_WRITE
 POST /surveys/:id/publish | SurveysController | perm: ACR_WRITE
 POST /surveys/:id/respond | SurveyRespondController | identity | roles: PARENT,STUDENT
 POST /syllabus-topics | SyllabusController | perm: SYLLABUS_MANAGE
+POST /syllabus-topics/bulk/commit | SyllabusBulkUploadController | perm: SYLLABUS_MANAGE
+POST /syllabus-topics/bulk/validate | SyllabusBulkUploadController | perm: SYLLABUS_MANAGE
 POST /teachers | UserController | perm: USER_CREATE
 POST /users | UserController | perm: USER_CREATE
 POST /users/:id/invitation/resend | UserController | perm: USER_CREATE
@@ -988,6 +995,7 @@ PUT /attendance/sections/:sectionId/register-matrix | AttendanceController | per
 PUT /communications/sms-source | SmsSourceController | perm: SETTINGS_MANAGE
 PUT /exams/:examId/report-card-notes | ReportCardNotesController | perm: RESULT_PROCESS
 PUT /final-results/:id/report-card-notes | ReportCardNotesController | perm: RESULT_PROCESS
+PUT /homework/sections/:sectionId/overrides | HomeworkController | perm: HOMEWORK_ASSIGN
 PUT /leave/policies/:type | LeaveController | perm: LEAVE_APPROVE
 PUT /lesson-deliveries | LessonDeliveriesController | perm: SYLLABUS_MANAGE
 PUT /my-class/sections/:sectionId/report-card-notes | ReportCardNotesController | perm: MY_CLASS_VIEW

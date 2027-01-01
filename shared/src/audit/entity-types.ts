@@ -51,6 +51,8 @@ export const AUDIT_ENTITY_TYPES = [
   'FineRule',
   'GradingScale',
   'Guardian',
+  'Homework',
+  'HomeworkAssignment',
   // [Epic 99] ImpersonationSession, PlatformAnnouncement, PlatformSchoolNote: written from #3789.
   'ImpersonationSession',
   'InvitationBatch',

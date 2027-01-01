@@ -211,3 +211,21 @@ describe('SubmissionGrid', () => {
     expect(screen.getByText('Submitted')).toBeTruthy();
   });
 });
+
+describe('SubmissionGrid files', () => {
+  it('lists each file and a student with none', async () => {
+    await renderInEnglish(
+      <SubmissionGrid
+        gradingMode={HomeworkGradingMode.TICK}
+        rows={[
+          row({ submissionId: 's-1', fileNames: ['a.jpg', 'b.pdf'] }),
+          row({ id: 'sub-2', student_name: 'Rima Akter', submissionId: null, fileNames: [] }),
+        ]}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Open Photo ১ from Karim Rahman' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open PDF ২ from Karim Rahman' })).toBeTruthy();
+    expect(screen.getByText('No photo sent (check the notebook)')).toBeTruthy();
+  });
+});

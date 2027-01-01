@@ -5,6 +5,7 @@ import {
   HomeworkGradingMode,
   HomeworkSubmissionStatus,
   SyllabusTopicStatus,
+  isSubmissionChecked,
 } from './homework';
 
 describe('homework/syllabus enums', () => {
@@ -44,5 +45,25 @@ describe('homework/syllabus enums', () => {
 
   it('SyllabusTopicStatus has the three states', () => {
     expect(Object.values(SyllabusTopicStatus).sort()).toEqual(['DONE', 'IN_PROGRESS', 'PLANNED']);
+  });
+});
+
+const { NOT_SUBMITTED, SUBMITTED, PARTIAL, DONE } = HomeworkSubmissionStatus;
+
+describe('isSubmissionChecked', () => {
+  it('without marks, only PARTIAL and DONE are checked', () => {
+    expect(isSubmissionChecked({ status: NOT_SUBMITTED, marks: null })).toBe(false);
+    expect(isSubmissionChecked({ status: SUBMITTED, marks: null })).toBe(false);
+    expect(isSubmissionChecked({ status: PARTIAL, marks: null })).toBe(true);
+    expect(isSubmissionChecked({ status: DONE, marks: null })).toBe(true);
+  });
+
+  it('any marks, including 0, mean checked', () => {
+    for (const marks of [8, 0]) {
+      expect(isSubmissionChecked({ status: NOT_SUBMITTED, marks })).toBe(true);
+      expect(isSubmissionChecked({ status: SUBMITTED, marks })).toBe(true);
+      expect(isSubmissionChecked({ status: PARTIAL, marks })).toBe(true);
+      expect(isSubmissionChecked({ status: DONE, marks })).toBe(true);
+    }
   });
 });

@@ -313,7 +313,14 @@ async function seedBills(
       `INSERT INTO payments (tenant_id, student_id, total_amount, payment_method, payment_status,
          payment_date, idempotency_key, remarks, created_at, updated_at)
        VALUES ($1, $2, $3, 'CASH', 'SUCCESS', $4, $5, 'Dashboard demo', NOW(), NOW()) RETURNING id`,
-      [tenantId, s.id, BILL, `${periodStart}T06:00:00Z`, key],
+      [
+        tenantId,
+        s.id,
+        BILL,
+        // Never after now: on the 1st before noon the widget and the report would disagree.
+        new Date(Math.min(Date.parse(`${periodStart}T06:00:00Z`), Date.now())),
+        key,
+      ],
     );
     await q(
       `INSERT INTO payment_allocations (payment_id, student_fee_id, allocated_amount, allocation_type, created_at)

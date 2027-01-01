@@ -13,6 +13,24 @@ import { classesTab } from './classes.tab';
 import { subjectsTab } from './subjects.tab';
 
 /**
+ * [103.4/D5] `topic_id` sits inside `study_plans.lessons` jsonb, so no FK guards it: a restore
+ * must refuse to delete a linked topic, as `SyllabusService.remove` does. Returns the linked ones.
+ */
+async function linkedTopicIds(
+  ids: string[],
+  tenantId: string,
+  m: EntityManager,
+): Promise<Set<string>> {
+  const rows: { topic_id: string }[] = await m.query(
+    `SELECT DISTINCT lower(l ->> 'topic_id') AS topic_id
+       FROM study_plans p, jsonb_array_elements(p.lessons) l
+      WHERE p.tenant_id = $1 AND p.deleted_at IS NULL AND lower(l ->> 'topic_id') = ANY($2)`,
+    [tenantId, ids],
+  );
+  return new Set(rows.map((r) => r.topic_id));
+}
+
+/**
  * The `syllabus_topics` tab (Epic 22.0, [22.3.6]): one row per topic,
  * ordered by `sequence` within a class/subject (D19).
  */
@@ -187,7 +205,34 @@ export const syllabusTopicTab: TabSpec<SyllabusTopic, SyllabusTopicRow> = {
     return m.save(SyllabusTopic, topic);
   },
 
+  async checkRemove(
+    absent: SyllabusTopic[],
+    tenantId: string,
+    m: EntityManager,
+  ): Promise<string[]> {
+    const linked = await linkedTopicIds(
+      absent.map((t) => t.id),
+      tenantId,
+      m,
+    );
+    return absent
+      .filter((t) => linked.has(t.id))
+      .map(
+        (t) =>
+          `Syllabus topic "${t.name}" is not in this file, so the restore would delete it, but a study plan lesson uses it. Add the topic back to the file, or remove it from those lessons in the app first.`,
+      );
+  },
+
   async remove(entity: SyllabusTopic, m: EntityManager): Promise<void> {
+    // `checkRemove` is the real guard; this catches a lesson linked since validation. Lock first,
+    // then read the plans in a new statement: a lesson save holds a share lock on the topic.
+    await m.query(`SELECT id FROM syllabus_topics WHERE id = $1 AND tenant_id = $2 FOR UPDATE`, [
+      entity.id,
+      entity.tenant_id,
+    ]);
+    if ((await linkedTopicIds([entity.id], entity.tenant_id, m)).size) {
+      throw new Error(`Syllabus topic "${entity.name}" is used by a study plan lesson.`);
+    }
     await m.remove(SyllabusTopic, entity);
   },
 };

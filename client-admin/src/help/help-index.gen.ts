@@ -1589,10 +1589,7 @@ export const HELP_INDEX: HelpIndex = {
     field: { ns: 'routines', key: 'substituteTeacher' },
   },
   'academics.myRoutine': {
-    title: {
-      bn: 'আমার রুটিন দেখা ও পিরিয়ড জানানো',
-      en: 'Seeing your routine and reporting periods',
-    },
+    title: { bn: 'আজ: আপনার পিরিয়ড ও পাঠ জানানো', en: 'Today — your periods and lesson reports' },
     summary: {
       bn: 'শিক্ষক আজকের আর পরের দিনগুলোর নিজের পিরিয়ড দেখেন, কার বদলে পড়াচ্ছেন তা দেখেন, আর প্রতিটি পিরিয়ড পড়ানো হলো কি না জানান।',
       en: 'Teachers see their own periods for today and the next days, see whom they are covering for, and report whether each period was taught.',
@@ -1602,10 +1599,7 @@ export const HELP_INDEX: HelpIndex = {
     knownIssues: 0,
   },
   'academics.myRoutine.action.allTaught': {
-    title: {
-      bn: 'আমার রুটিন দেখা ও পিরিয়ড জানানো',
-      en: 'Seeing your routine and reporting periods',
-    },
+    title: { bn: 'আজ: আপনার পিরিয়ড ও পাঠ জানানো', en: 'Today — your periods and lesson reports' },
     summary: {
       bn: 'শিক্ষক আজকের আর পরের দিনগুলোর নিজের পিরিয়ড দেখেন, কার বদলে পড়াচ্ছেন তা দেখেন, আর প্রতিটি পিরিয়ড পড়ানো হলো কি না জানান।',
       en: 'Teachers see their own periods for today and the next days, see whom they are covering for, and report whether each period was taught.',
@@ -1615,10 +1609,7 @@ export const HELP_INDEX: HelpIndex = {
     knownIssues: 0,
   },
   'academics.myRoutine.action.reportPast': {
-    title: {
-      bn: 'আমার রুটিন দেখা ও পিরিয়ড জানানো',
-      en: 'Seeing your routine and reporting periods',
-    },
+    title: { bn: 'আজ: আপনার পিরিয়ড ও পাঠ জানানো', en: 'Today — your periods and lesson reports' },
     summary: {
       bn: 'শিক্ষক আজকের আর পরের দিনগুলোর নিজের পিরিয়ড দেখেন, কার বদলে পড়াচ্ছেন তা দেখেন, আর প্রতিটি পিরিয়ড পড়ানো হলো কি না জানান।',
       en: 'Teachers see their own periods for today and the next days, see whom they are covering for, and report whether each period was taught.',
@@ -1628,10 +1619,7 @@ export const HELP_INDEX: HelpIndex = {
     knownIssues: 0,
   },
   'academics.myRoutine.field.lessonStatus': {
-    title: {
-      bn: 'আমার রুটিন দেখা ও পিরিয়ড জানানো',
-      en: 'Seeing your routine and reporting periods',
-    },
+    title: { bn: 'আজ: আপনার পিরিয়ড ও পাঠ জানানো', en: 'Today — your periods and lesson reports' },
     summary: { bn: '', en: '' },
     path: 'academics/my-routine',
     anchor: 'more',
@@ -1639,10 +1627,7 @@ export const HELP_INDEX: HelpIndex = {
     field: { ns: 'routines', key: 'lessonStatus' },
   },
   'academics.myRoutine.field.notTaughtReason': {
-    title: {
-      bn: 'আমার রুটিন দেখা ও পিরিয়ড জানানো',
-      en: 'Seeing your routine and reporting periods',
-    },
+    title: { bn: 'আজ: আপনার পিরিয়ড ও পাঠ জানানো', en: 'Today — your periods and lesson reports' },
     summary: { bn: '', en: '' },
     path: 'academics/my-routine',
     anchor: 'more',
@@ -4400,8 +4385,8 @@ export const HELP_INDEX: HelpIndex = {
   'portal.homework': {
     title: { bn: 'হোমওয়ার্ক (অভিভাবক ও শিক্ষার্থী)', en: 'Homework (parent and student)' },
     summary: {
-      bn: 'আপনার সন্তানকে আজ ও সামনে যে হোমওয়ার্ক জমা দিতে হবে, ফোনে দেখুন; জমার দিন অনুযায়ী ভাগ করা, বিষয়, কাজ আর কবে দেওয়া হয়েছে সহ। এই পাতা শুধু দেখার; এখানে কিছু বদলানো বা জমা দেওয়া যায় না।',
-      en: 'See on your phone the homework your child has to hand in today and later, grouped by due date, with the subject, the task and the day it was given. This page is view only; nothing can be changed or handed in here.',
+      bn: 'আপনার সন্তানকে আজ ও সামনে যে হোমওয়ার্ক জমা দিতে হবে, ফোনে দেখুন; জমার দিন অনুযায়ী ভাগ করা, বিষয়, কাজ আর কবে দেওয়া হয়েছে সহ। করা কাজের ছবি বা PDF এখান থেকে পাঠাতেও পারেন।',
+      en: 'See on your phone the homework your child has to hand in today and later, grouped by due date, with the subject, the task and the day it was given. You can also send photos or a PDF of the finished work.',
     },
     path: 'portal/homework',
     anchor: '',

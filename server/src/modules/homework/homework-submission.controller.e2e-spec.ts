@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { Readable } from 'stream';
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import supertest = require('supertest');
 import { Test, TestingModule } from '@nestjs/testing';
@@ -12,12 +13,12 @@ import { StorageService } from '../storage/storage.service';
 import {
   SEED_TENANT_ID,
   SEED_ADMIN_EMAIL,
-  SEED_ADMIN_USER_ID,
   SEED_ADMIN_PASSWORD,
   SEED_ADMIN_PASSWORD_HASH,
   SEED_CLASS_1_ID,
   SEED_SECTION_1_ID,
 } from '@test/constants';
+import { assignTeacherToSection } from '@test/helpers/teacher-scope.fixture';
 
 /** This spec is about the route's auth/ownership behavior (D26), not S3
  * mechanics — `StorageService` is already covered directly by
@@ -26,9 +27,15 @@ import {
  * reachable from wherever this suite runs. */
 class FakeStorageService {
   static puts = 0;
-  async put(): Promise<void> {
+  static objects = new Map<string, Buffer>();
+  async put(key: string, body: Buffer): Promise<void> {
     FakeStorageService.puts += 1;
-    return undefined;
+    FakeStorageService.objects.set(key, body);
+  }
+  async getForTenant(key: string) {
+    const body = FakeStorageService.objects.get(key);
+    if (!body) throw Object.assign(new Error('missing'), { name: 'NoSuchKey' });
+    return { body: Readable.from([body]), contentType: 'text/html' };
   }
   async deleteForTenant(): Promise<void> {
     return undefined;
@@ -257,7 +264,7 @@ describe('Homework Submission E2E', () => {
       .expect(404);
   });
 
-  it('#3171: an upload after the teacher bulk-graded the student keeps the grade and stores the file', async () => {
+  it('#3171 / D17: an upload after the teacher bulk-graded the student is a 409 and changes nothing', async () => {
     // The bulk grade creates the (assignment, student) row first; upload must not collide on it.
     await supertest(app.getHttpServer())
       .patch(`${API}/homework-assignments/${assignmentId}/submissions`)
@@ -277,16 +284,13 @@ describe('Homework Submission E2E', () => {
         filename: 'answer.pdf',
         contentType: 'application/pdf',
       })
-      .expect(201);
-    // D9: the teacher's DONE wins over the upload.
-    expect(res.body.status).toBe('DONE');
-    expect(res.body.attachments).toHaveLength(1);
+      .expect(409);
 
     const rows = await dataSource.query(
-      `SELECT count(*)::int AS n FROM homework_submissions WHERE assignment_id = $1 AND student_id = $2`,
+      `SELECT status, attachments FROM homework_submissions WHERE assignment_id = $1 AND student_id = $2`,
       [assignmentId, studentId],
     );
-    expect(rows[0].n).toBe(1);
+    expect(rows).toEqual([{ status: 'DONE', attachments: [] }]);
   });
 
   describe('PATCH /homework-submissions/:id', () => {
@@ -310,5 +314,213 @@ describe('Homework Submission E2E', () => {
       expect(res.status).toBe(404);
       expect(res.body.message).toBe('Homework submission not found');
     });
+  });
+
+  describe('GET /homework-submissions/:id/files/:index', () => {
+    const TEACHER_ID = '00000000-0000-4000-8000-0000096b0003';
+    const TENANT_B = '00000000-0000-4000-8000-0000096b00b1';
+    // Its own user: a second membership for the seed admin would leak into other specs.
+    const OTHER_ADMIN_ID = '00000000-0000-4000-8000-0000096b0004';
+    let otherAdminToken: string;
+    let teacherToken: string;
+    let submissionId: string;
+
+    beforeAll(async () => {
+      await dataSource.query(
+        `INSERT INTO schools (id, name, slug, created_at, updated_at)
+         VALUES ($1, 'Hw Files B', 'hw-files-b', NOW(), NOW()) ON CONFLICT DO NOTHING`,
+        [TENANT_B],
+      );
+      await dataSource.query(
+        `INSERT INTO users (id, email, password_hash, full_name, status, created_at, updated_at)
+         VALUES ($1, 'submission-teacher@e2e.example', $2, 'Submission Teacher', 'ACTIVE', NOW(), NOW())
+         ON CONFLICT DO NOTHING`,
+        [TEACHER_ID, SEED_ADMIN_PASSWORD_HASH],
+      );
+      await dataSource.query(
+        `INSERT INTO users (id, email, password_hash, full_name, status, created_at, updated_at)
+         VALUES ($1, 'submission-admin-b@e2e.example', $2, 'Two School Admin', 'ACTIVE', NOW(), NOW())
+         ON CONFLICT DO NOTHING`,
+        [OTHER_ADMIN_ID, SEED_ADMIN_PASSWORD_HASH],
+      );
+      // Real second memberships, so the other-tenant cases reach the handler and 404.
+      for (const [user, tenant, role] of [
+        [TEACHER_ID, TENANT_ID, UserRole.TEACHER],
+        [OTHER_ADMIN_ID, TENANT_B, UserRole.ADMIN],
+        [OTHER_ADMIN_ID, TENANT_ID, UserRole.ADMIN],
+      ]) {
+        await dataSource.query(
+          `INSERT INTO user_tenants (user_id, tenant_id, role, created_at, updated_at)
+           VALUES ($1, $2, $3, NOW(), NOW()) ON CONFLICT DO NOTHING`,
+          [user, tenant, role],
+        );
+      }
+      teacherToken = await login('submission-teacher@e2e.example');
+      otherAdminToken = await login('submission-admin-b@e2e.example');
+    });
+
+    beforeEach(async () => {
+      const res = await supertest(app.getHttpServer())
+        .post(`${API}/homework-assignments/${assignmentId}/submissions`)
+        .set('Authorization', `Bearer ${parentToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .field('student_id', studentId)
+        .attach('files', Buffer.from('%PDF-1.4 mine'), {
+          filename: 'উত্তর.pdf',
+          contentType: 'application/pdf',
+        })
+        .expect(201);
+      submissionId = res.body.id;
+    });
+
+    const getFile = (
+      token: string,
+      index: number | string = 0,
+      tenant: string | null = TENANT_ID,
+      id = submissionId,
+    ) => {
+      const r = supertest(app.getHttpServer())
+        .get(`${API}/homework-submissions/${id}/files/${index}`)
+        .set('Authorization', `Bearer ${token}`);
+      return tenant === null ? r : r.set('X-Tenant-ID', tenant);
+    };
+
+    it('the linked guardian gets the bytes with safe headers', async () => {
+      const res = await getFile(parentToken).expect(200);
+      expect(Buffer.from(res.body).toString()).toBe('%PDF-1.4 mine');
+      // From the stored allow-listed mimetype, not from what storage reports.
+      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.headers['content-disposition']).toMatch(/^inline; filename=/);
+      expect(res.headers['content-disposition']).toContain("filename*=UTF-8''");
+      expect(res.headers['content-disposition']).toContain(encodeURIComponent('উত্তর.pdf'));
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.headers['content-security-policy']).toContain('sandbox');
+    });
+
+    it('keeps an RFC 5987 `filename*` name as sent', async () => {
+      const body = [
+        '--b',
+        'Content-Disposition: form-data; name="student_id"',
+        '',
+        studentId,
+        '--b',
+        `Content-Disposition: form-data; name="files"; filename*=UTF-8''${encodeURIComponent('résumé.pdf')}`,
+        'Content-Type: application/pdf',
+        '',
+        '%PDF-1.4 r',
+        '--b--',
+        '',
+      ].join('\r\n');
+      await supertest(app.getHttpServer())
+        .post(`${API}/homework-assignments/${assignmentId}/submissions`)
+        .set('Authorization', `Bearer ${parentToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .set('X-Role', UserRole.PARENT)
+        .set('Content-Type', 'multipart/form-data; boundary=b')
+        .send(body)
+        .expect(201);
+      const res = await getFile(parentToken).expect(200);
+      expect(res.headers['content-disposition']).toContain(encodeURIComponent('résumé.pdf'));
+    });
+
+    it('admin and the section teacher can read it', async () => {
+      await getFile(adminToken).expect(200);
+      await assignTeacherToSection(dataSource, TEACHER_ID, SECTION_ID);
+      await getFile(teacherToken).expect(200);
+    });
+
+    it('another family: 404', async () => {
+      const res = await getFile(strangerToken).expect(404);
+      expect(res.body.message).toBe('File not found');
+    });
+
+    it('a teacher outside the section: 404', async () => {
+      const res = await getFile(teacherToken).expect(404);
+      expect(res.body.message).toBe('File not found');
+    });
+
+    it('a subject teacher of the section, for another subject: 404', async () => {
+      await assignTeacherToSection(dataSource, TEACHER_ID, SECTION_ID);
+      const [other] = await dataSource.query(
+        `INSERT INTO subjects (tenant_id, name_en, code, created_at, updated_at)
+         VALUES ($1, 'Other', $2, NOW(), NOW()) RETURNING id`,
+        [TENANT_ID, `OTH-${randomUUID().slice(0, 8)}`],
+      );
+      await dataSource.query(
+        `UPDATE teacher_class_sections SET assignment_type = 'SUBJECT_TEACHER', subject_id = $1
+         WHERE section_id = $2 AND teacher_id IN (SELECT id FROM teachers WHERE user_id = $3)`,
+        [other.id, SECTION_ID, TEACHER_ID],
+      );
+      await getFile(teacherToken).expect(404);
+    });
+
+    it('another tenant: 404', async () => {
+      await getFile(otherAdminToken, 0, TENANT_B).expect(404);
+    });
+
+    it('unknown submission, bad index and a missing object are all the same 404', async () => {
+      for (const res of [
+        await getFile(adminToken, 0, TENANT_ID, randomUUID()),
+        await getFile(adminToken, 1),
+        await getFile(adminToken, -1),
+      ]) {
+        expect([res.status, res.body.message]).toEqual([404, 'File not found']);
+      }
+      FakeStorageService.objects.clear();
+      expect((await getFile(adminToken).expect(404)).body.message).toBe('File not found');
+    });
+
+    it('non-numeric index and non-UUID id: 400', async () => {
+      await getFile(adminToken, 'abc').expect(400);
+      await getFile(adminToken, 0, TENANT_ID, 'nope').expect(400);
+    });
+
+    it('missing or invalid X-Tenant-ID is refused', async () => {
+      await getFile(parentToken, 0, null).expect(401);
+      await getFile(parentToken, 0, 'not-a-uuid').expect(401);
+    });
+  });
+  it('[#4471] deleted homework: every write and the family file answer the unknown-id 404', async () => {
+    const http = () => supertest(app.getHttpServer());
+    const asAdmin = (r: supertest.Test) =>
+      r.set('Authorization', `Bearer ${adminToken}`).set('X-Tenant-ID', TENANT_ID);
+    const asParent = (r: supertest.Test) =>
+      r.set('Authorization', `Bearer ${parentToken}`).set('X-Tenant-ID', TENANT_ID);
+    const upload = (id: string) =>
+      asParent(http().post(`${API}/homework-assignments/${id}/submissions`))
+        .field('student_id', studentId)
+        .attach('files', Buffer.from('%PDF-1.4 x'), {
+          filename: 'a.pdf',
+          contentType: 'application/pdf',
+        });
+    const submissionId = (await upload(assignmentId).expect(201)).body.id;
+    const [{ homework_id }] = await dataSource.query(
+      'SELECT homework_id FROM homework_assignments WHERE id = $1',
+      [assignmentId],
+    );
+    await asParent(http().get(`${API}/homework-submissions/${submissionId}/files/0`)).expect(200);
+    await dataSource.query('UPDATE homework SET deleted_at = NOW() WHERE id = $1', [homework_id]);
+
+    const target = { section_id: SECTION_ID, assigned_date: '2026-01-01', due_date: '2999-01-08' };
+    const calls: ((id: { a: string; s: string; h: string }) => supertest.Test)[] = [
+      ({ s }) => asParent(http().get(`${API}/homework-submissions/${s}/files/0`)),
+      ({ a }) => upload(a),
+      ({ s }) => asAdmin(http().patch(`${API}/homework-submissions/${s}`)).send({ status: 'DONE' }),
+      ({ a }) =>
+        asAdmin(http().patch(`${API}/homework-assignments/${a}/submissions`)).send({
+          items: [{ student_id: studentId, status: 'DONE' }],
+        }),
+      ({ a }) => asAdmin(http().get(`${API}/homework-assignments/${a}/submissions`)),
+      ({ a }) =>
+        asAdmin(http().patch(`${API}/homework-assignments/${a}`)).send({ due_date: '2999-02-01' }),
+      ({ h }) => asAdmin(http().post(`${API}/homework/${h}/assign`)).send(target),
+      ({ a }) => asAdmin(http().post(`${API}/homework-assignments/${a}/reassign`)).send(target),
+    ];
+    for (const call of calls) {
+      const deleted = await call({ a: assignmentId, s: submissionId, h: homework_id });
+      const unknown = await call({ a: randomUUID(), s: randomUUID(), h: randomUUID() });
+      expect([deleted.status, deleted.body.message]).toEqual([404, unknown.body.message]);
+    }
   });
 });

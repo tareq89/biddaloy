@@ -622,3 +622,18 @@ describe('mergeModulesLabels', () => {
     });
   });
 });
+
+describe('resolveTenantSettings homework defaults [103.6]', () => {
+  const resolve = (homework: unknown) => resolveTenantSettings({ homework } as never).homework;
+
+  it('keeps well-formed defaults', () => {
+    expect(resolve({ defaultDueDays: 3, defaultGradingMode: 'MARKS' })).toEqual({
+      defaultDueDays: 3,
+      defaultGradingMode: 'MARKS',
+    });
+  });
+
+  it('drops junk values', () => {
+    expect(resolve({ defaultDueDays: -1, defaultGradingMode: 'STARS' })).toBeUndefined();
+  });
+});

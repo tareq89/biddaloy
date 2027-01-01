@@ -288,6 +288,107 @@ describe('/academics/syllabus', () => {
     await waitFor(() => expect(deleted).toBe(true));
   });
 
+  it('lists the plans that block a topic delete, each with a link', async () => {
+    server.use(
+      ...classesAndSubjectsHandlers(),
+      http.get('/api/v1/syllabus-topics', () => HttpResponse.json([topic()])),
+      http.delete('/api/v1/syllabus-topics/topic-1', () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: 'This topic is used by a lesson plan.',
+            requestId: 'req-1',
+            details: {
+              code: 'SYLLABUS_TOPIC_IN_USE',
+              plans: [
+                {
+                  id: 'plan-1',
+                  section_name: 'A',
+                  subject_name_en: 'Mathematics',
+                  subject_name_bn: 'গণিত',
+                  term_name: 'First term',
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const user = userEvent.setup();
+    await pickClassAndSubject(user);
+    await screen.findByText('Algebra basics');
+
+    await user.click(screen.getByRole('button', { name: 'Delete Algebra basics' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    const link = await screen.findByRole('link', { name: /Open plan: Class 6 A · Mathematics/ });
+    expect(link.getAttribute('href')).toBe('/academics/study-plans/plan-1');
+  });
+
+  it('offers Upload topics only with SYLLABUS_MANAGE', async () => {
+    server.use(...classesAndSubjectsHandlers());
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    expect(await screen.findByRole('button', { name: 'Upload topics' })).toBeTruthy();
+  });
+
+  it('hides Upload topics from a read-only role', async () => {
+    server.use(...classesAndSubjectsHandlers());
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'EXECUTIVE',
+      locale: 'en',
+    });
+    await screen.findByText('Pick a Class and a subject');
+    expect(screen.queryByRole('button', { name: 'Upload topics' })).toBeNull();
+  });
+
+  it('tells a teacher when the blocking plan is in a section they cannot see', async () => {
+    server.use(
+      ...classesAndSubjectsHandlers(),
+      http.get('/api/v1/syllabus-topics', () => HttpResponse.json([topic()])),
+      http.delete('/api/v1/syllabus-topics/topic-1', () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: 'This topic is used by a lesson plan.',
+            requestId: 'req-1',
+            details: { code: 'SYLLABUS_TOPIC_IN_USE', plans: [] },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderWithRouter(routeTree, {
+      initialEntries: ['/academics/syllabus'],
+      tenantId: 'tenant-1',
+      role: 'ADMIN',
+      locale: 'en',
+    });
+    const user = userEvent.setup();
+    await pickClassAndSubject(user);
+    await screen.findByText('Algebra basics');
+
+    await user.click(screen.getByRole('button', { name: 'Delete Algebra basics' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText(/a section you don't teach/)).toBeTruthy();
+  });
+
   it('counts DONE topics in the progress line', async () => {
     server.use(
       ...classesAndSubjectsHandlers(),

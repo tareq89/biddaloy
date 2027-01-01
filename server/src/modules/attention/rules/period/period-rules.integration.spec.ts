@@ -186,7 +186,10 @@ describe('Period rules (integration)', () => {
           useValue: { getWorkingDays: async () => ({ dates: [DAY] }) },
         },
         // No module switch is set, so every module reads as on.
-        { provide: ModuleStateReader, useValue: { forTenant: async () => ({ platform: {}, school: {} }) } },
+        {
+          provide: ModuleStateReader,
+          useValue: { forTenant: async () => ({ platform: {}, school: {} }) },
+        },
         ClassStartingRule,
         RoutineSubstitutionTodayRule,
         RoutineUncoveredPeriodsRule,
@@ -303,5 +306,33 @@ describe('Period rules (integration)', () => {
     );
     await writer.apply(c, uncovered, await uncovered.evaluate(c));
     expect(await status()).toBe('RESOLVED');
+  });
+  it('[#4471] class.starting does not count deleted homework', async () => {
+    const [{ section_id, subject_id, class_id }] = await q(
+      `SELECT rs.section_id, rs.subject_id, cs.class_id FROM routine_slots rs
+         JOIN class_sections cs ON cs.id = rs.section_id WHERE rs.id = $1`,
+      [A.slotOf.S1],
+    );
+    await q(
+      `INSERT INTO students (full_name, registration_number, roll_number, class_section_id, tenant_id, enrollment_status)
+       VALUES ('Kid', $1, 1, $2, $3, 'ACTIVE')`,
+      [`P-${rand()}`, section_id, A.id],
+    );
+    const [{ id: homeworkId }] = await q(
+      `INSERT INTO homework (title, subject_id, class_id, grading_mode, attachments, tenant_id)
+       VALUES ('HW', $1, $2, 'TICK', '[]', $3) RETURNING id`,
+      [subject_id, class_id, A.id],
+    );
+    await q(
+      `INSERT INTO homework_assignments (homework_id, section_id, assigned_date, due_date, status, tenant_id)
+       VALUES ($1, $2, $3, $3, 'ACTIVE', $4)`,
+      [homeworkId, section_id, DAY, A.id],
+    );
+    const owed = async () => (await starting.evaluate(ctx(A, '10:30')))[0].params.notSubmitted;
+    expect(await owed()).toBe(1);
+
+    await q(`UPDATE homework SET deleted_at = NOW() WHERE id = $1`, [homeworkId]);
+
+    expect(await owed()).toBe(0);
   });
 });

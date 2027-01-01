@@ -393,4 +393,17 @@ describe('StudyPlanAutoDeliveriesScheduler (integration)', () => {
     await run();
     expect(await rows()).toHaveLength(0);
   });
+
+  it('a removed record keeps its slot: the job writes nothing back', async () => {
+    const t = await makeTeacher();
+    await slot(1, [t.teacherId]);
+    await leave(t.staffProfileId, MON, TUE, LeaveStatus.APPROVED);
+    await run();
+    const [row] = await rows();
+    await dataSource.getRepository(LessonDelivery).update(row!.id, { deleted_at: new Date() });
+    await run();
+    const got = await rows();
+    expect(got).toHaveLength(1);
+    expect(got[0]!.deleted_at).not.toBeNull();
+  });
 });

@@ -85,6 +85,28 @@
       "notFound": "This list cannot be opened. It may be for a section you do not teach.",
       "saved": "Saved.",
       "saveChanged": "This list changed while you were working. It is up to date now; check it and save again."
+    },
+    "edit": {
+      "action": "Edit",
+      "title": "Change the homework",
+      "description": "The change shows in every section that has this homework.",
+      "gradingLocked": "Checking has started, so this cannot be changed now.",
+      "done": "Saved.",
+      "gradingModeLabel": "How you check it"
+    },
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this homework?",
+      "body": "No one will see this homework any more.",
+      "bodySubmitted_one": "{{n}} student has handed it in. That work is kept, but no one will see the homework any more.",
+      "bodySubmitted_other": "{{n}} students have handed it in. Their work is kept, but no one will see the homework any more.",
+      "done": "Deleted."
+    },
+    "removeMine": {
+      "action": "Remove from my section",
+      "title": "Remove from your section only?",
+      "body": "This homework is also given to other sections. It stays there.",
+      "done": "Removed from your section."
     }
   },
   "form": {
@@ -160,7 +182,14 @@
       "PARTIAL": "Partial",
       "DONE": "Done"
     },
-    "marksInvalid": "Marks must be a whole number from 0 to {{max}}."
+    "marksInvalid": "Marks must be a whole number from 0 to {{max}}.",
+    "noFiles": "No photo sent (check the notebook)",
+    "photoNumber": "Photo {{n}}",
+    "pdfNumber": "PDF {{n}}",
+    "openFile": "Open {{file}} from {{name}}",
+    "openPdf": "Open PDF",
+    "fileLoading": "Loading…",
+    "fileError": "Could not open this file."
   },
   "import": {
     "title": "Import homework",
@@ -247,7 +276,7 @@
     "subject": "One subject attached to the class. It does not change later.",
     "title": "A short name for the homework, for example Exercise 3.2.",
     "description": "What to do, in detail.",
-    "gradingMode": "Tick, partial completion or marks. Tick at the start. It does not change later.",
+    "gradingMode": "Tick, partial completion or marks. Tick at the start. It can change until checking starts.",
     "target": "A whole section, or one student.",
     "section": "A section of the class. Even to pick a student, pick the section first.",
     "student": "One student of the section. It shows only when giving to a student.",

@@ -81,7 +81,7 @@ describe('Lesson deliveries E2E (66.2.03)', () => {
   }
 
   function as(
-    method: 'get' | 'post' | 'put',
+    method: 'get' | 'post' | 'put' | 'delete',
     path: string,
     who: Who | 'ADMIN',
     tenant = SEED_TENANT_ID,
@@ -317,6 +317,70 @@ describe('Lesson deliveries E2E (66.2.03)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send(body())
         .expect(401);
+    });
+  });
+
+  describe('DELETE /lesson-deliveries/:id (#4464)', () => {
+    const create = async (date = monday) =>
+      (await as('put', '/lesson-deliveries', 'ADMIN').send(body(date)).expect(200)).body
+        .id as string;
+    const path = (id: string) => `/lesson-deliveries/${id}`;
+
+    it('owner T removes it: 204, then 404', async () => {
+      const id = await create();
+      await as('delete', path(id), 'T').expect(204);
+      await as('delete', path(id), 'T').expect(404);
+    });
+
+    it('PARENT is 403; unrelated teacher U is 404', async () => {
+      const id = await create();
+      await as('delete', path(id), 'PARENT').expect(403);
+      await as('delete', path(id), 'U').expect(404);
+    });
+
+    it('past the window: T is 403, ADMIN is 204', async () => {
+      const id = await create(minusDays(monday, 14));
+      const res = await as('delete', path(id), 'T').expect(403);
+      expect(JSON.stringify(res.body)).toContain('LESSON_DELIVERY_WINDOW_CLOSED');
+      await as('delete', path(id), 'ADMIN').expect(204);
+    });
+
+    it('a closed year is 409', async () => {
+      const id = await create();
+      await dataSource.query(
+        'UPDATE academic_years SET closed_at = NOW(), is_current = false WHERE id = $1',
+        [SEED_ACADEMIC_YEAR_ID],
+      );
+      try {
+        await as('delete', path(id), 'ADMIN').expect(409);
+      } finally {
+        await dataSource.query(
+          'UPDATE academic_years SET closed_at = NULL, is_current = true WHERE id = $1',
+          [SEED_ACADEMIC_YEAR_ID],
+        );
+      }
+    });
+
+    it('a non-UUID id is 400', async () => {
+      await as('delete', path('not-a-uuid'), 'ADMIN').expect(400);
+    });
+
+    it("another tenant's admin gets 404", async () => {
+      const id = await create();
+      await as('delete', path(id), 'ADMIN2', TENANT_2).expect(404);
+    });
+
+    it('a missing X-Tenant-ID is 401', async () => {
+      const id = await create();
+      await supertest(app.getHttpServer())
+        .delete(`${API}${path(id)}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(401);
+    });
+
+    it('an invalid X-Tenant-ID is 401', async () => {
+      const id = await create();
+      await as('delete', path(id), 'ADMIN', 'not-a-tenant').expect(401);
     });
   });
 });

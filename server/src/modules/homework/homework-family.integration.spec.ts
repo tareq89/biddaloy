@@ -8,12 +8,14 @@ import {
   EnrollmentStatus,
   HomeworkAssignmentStatus,
   HomeworkGradingMode,
+  HomeworkSubmissionStatus,
   UserRole,
 } from '@biddaloy/shared';
 import { localToday } from '../../common/time';
 import { HomeworkService } from './homework.service';
 import { HomeworkAccessService } from './homework-access.service';
 import { HomeworkNoticeService } from './homework-notice.service';
+import { AuditService } from '../audit/audit.service';
 import { School } from '../schools/entities/school.entity';
 import { AcademicYear } from '../academics/entities/academic-year.entity';
 import { Class } from '../academics/entities/class.entity';
@@ -22,6 +24,7 @@ import { Subject } from '../academics/entities/subject.entity';
 import { Student } from '../students/entities/student.entity';
 import { Homework } from './entities/homework.entity';
 import { HomeworkAssignment } from './entities/homework-assignment.entity';
+import { HomeworkSubmission } from './entities/homework-submission.entity';
 
 /** [8.10.7.4.14] `HomeworkService.findForStudent`: what a family caller sees for one child. */
 describe('HomeworkService.findForStudent (integration)', () => {
@@ -45,8 +48,12 @@ describe('HomeworkService.findForStudent (integration)', () => {
   beforeAll(async () => {
     const module = await createTestModule(ALL_ENTITIES, [
       HomeworkService,
-      { provide: HomeworkAccessService, useValue: { canManageTenantWide: () => true } },
+      {
+        provide: HomeworkAccessService,
+        useValue: { canManageTenantWide: () => true, assertCanManageClass: async () => {} },
+      },
       { provide: HomeworkNoticeService, useValue: {} },
+      { provide: AuditService, useValue: {} },
     ]);
     service = module.get(HomeworkService);
     dataSource = module.get<DataSource>(getDataSourceToken());
@@ -165,8 +172,35 @@ describe('HomeworkService.findForStudent (integration)', () => {
         subject_name_bn: 'গণিত',
         assigned_date: '2026-10-06',
         due_date: '2026-10-08',
+        submission_id: null,
+        file_names: [],
+        checked: false,
       },
     ]);
+  });
+
+  it('shows the submission id, file names in order and checked, and no storage key', async () => {
+    const id = await assign({ section_id: sectionA }, '2026-10-08');
+    const repo = dataSource.getRepository(HomeworkSubmission);
+    const row = await repo.save({
+      tenant_id: TENANT,
+      assignment_id: id,
+      student_id: studentId,
+      status: HomeworkSubmissionStatus.SUBMITTED,
+      attachments: [
+        { key: 'secret-b', filename: 'b.pdf' },
+        { key: 'secret-a', filename: 'a.pdf' },
+      ],
+    });
+    const item = async () => (await service.findForStudent(TENANT, studentId, TODAY)).items[0];
+    expect(await item()).toMatchObject({
+      submission_id: row.id,
+      file_names: ['b.pdf', 'a.pdf'],
+      checked: false,
+    });
+    expect(JSON.stringify(await item())).not.toContain('secret-');
+    await repo.update({ id: row.id }, { marks: 0 });
+    expect((await item()).checked).toBe(true);
   });
 
   it('lists a student-targeted assignment and one due today', async () => {
@@ -269,5 +303,23 @@ describe('HomeworkService.findForStudent (integration)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  it('[#4471] deleted homework leaves the family list, the staff list and findOne', async () => {
+    const id = await assign({ section_id: sectionA }, '2026-10-08');
+    const { homework_id } = await dataSource
+      .getRepository(HomeworkAssignment)
+      .findOneByOrFail({ id });
+    const admin = { role: UserRole.ADMIN, userId: 'x', tenantId: TENANT };
+    expect(await ids()).toEqual([id]);
+    expect((await service.findAll({}, admin)).map((h) => h.id)).toContain(homework_id);
+    await expect(service.findOne(homework_id, admin)).resolves.toBeDefined();
+
+    await dataSource
+      .getRepository(Homework)
+      .update({ id: homework_id }, { deleted_at: new Date() });
+
+    expect(await ids()).toEqual([]);
+    expect((await service.findAll({}, admin)).map((h) => h.id)).not.toContain(homework_id);
+    await expect(service.findOne(homework_id, admin)).rejects.toThrow('Homework not found');
   });
 });

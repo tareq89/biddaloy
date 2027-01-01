@@ -43,7 +43,7 @@ export class HomeworkToGradeRule implements AttentionRuleShape {
               MIN(sub.name_en) AS subject_en, MIN(COALESCE(sub.name_bn, sub.name_en)) AS subject_bn, COUNT(*)::int AS count
        FROM homework_submissions hs
        JOIN homework_assignments ha ON ha.id = hs.assignment_id AND ha.tenant_id = $1 AND ha.status = 'ACTIVE'
-       JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1
+       JOIN homework h ON h.id = ha.homework_id AND h.tenant_id = $1 AND h.deleted_at IS NULL
        JOIN subjects sub ON sub.id = h.subject_id AND sub.tenant_id = $1
        JOIN students s ON s.id = hs.student_id AND s.tenant_id = $1 AND s.deleted_at IS NULL
        WHERE hs.tenant_id = $1 AND hs.status = 'SUBMITTED'

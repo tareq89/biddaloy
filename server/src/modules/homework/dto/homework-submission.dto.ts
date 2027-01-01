@@ -98,6 +98,8 @@ export class HomeworkSubmissionRosterRowDto {
   @ApiProperty({ enum: HomeworkSubmissionStatus }) status: HomeworkSubmissionStatus;
   @ApiProperty({ nullable: true }) marks: number | null;
   @ApiProperty() attachment_count: number;
+  /** In array order: the position is the `:index` of the file route. */
+  @ApiProperty({ type: [String] }) file_names: string[];
 }
 
 export class HomeworkSubmissionResponseDto {

@@ -1,4 +1,4 @@
-import { EntityManager } from 'typeorm';
+import { EntityManager, IsNull } from 'typeorm';
 import { LessonDelivery } from './entities/lesson-delivery.entity';
 
 export interface LessonPeriod {
@@ -36,6 +36,7 @@ export async function withoutExtraClassPeriods<T extends LessonPeriod>(
       date: r.date,
       period_slot_id: r.period_slot_id,
       is_extra: true,
+      deleted_at: IsNull(),
     })),
   });
   const held = new Set(extras.map(periodOf));

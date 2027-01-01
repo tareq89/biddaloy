@@ -6,7 +6,9 @@ import type { TabSpec } from './tab-spec';
 function softDeleteTarget(tab: TabSpec<any, any>, m: EntityManager) {
   if (!m.connection?.hasMetadata(tab.entity)) return null; // test doubles have no schema
   const meta = m.connection.getMetadata(tab.entity);
-  const deleted = meta.deleteDateColumn;
+  const deleted =
+    meta.deleteDateColumn ??
+    (tab.softDeleteProperty ? meta.findColumnWithPropertyName(tab.softDeleteProperty) : undefined);
   const tenant = meta.findColumnWithPropertyName('tenant_id');
   const id = meta.findColumnWithPropertyName('id');
   if (!deleted || !tenant || !id) return null;
@@ -32,7 +34,14 @@ export async function softDeletedRowIds(
   m: EntityManager,
 ): Promise<Set<string>> {
   const target = softDeleteTarget(tab, m);
-  const ids = idsOf(rows);
+  let candidates = rows;
+  // A tab with its own `softDeleteProperty` may have a live twin under the same natural key. Child
+  // rows resolve by that key, so the row must match the twin instead of reviving its old id.
+  if (target && tab.softDeleteProperty && idsOf(rows).length > 0) {
+    const live = new Set((await tab.load(tenantId, m)).map((e) => tab.keyOf(e)));
+    candidates = rows.filter((r) => !live.has(tab.keyOf(r)));
+  }
+  const ids = idsOf(candidates);
   if (!target || ids.length === 0) return new Set();
   const found: { id: string }[] = await m.query(
     `SELECT id FROM "${target.table}"

@@ -639,7 +639,8 @@ export const ACTIONS: readonly PaletteAction[] = [
   {
     id: 'routines.openMyRoutine',
     module: ModuleKey.routines,
-    label: { en: 'Open my routine', bn: 'আমার রুটিন খুলুন' },
+    label: { en: 'Open Today', bn: 'আজ খুলুন' },
+    synonyms: ['routine', 'my routine', 'রুটিন'],
     permission: Permission.ROUTINE_READ,
     kind: 'navigate',
     group: 'academics',
@@ -920,7 +921,8 @@ export const ACTIONS: readonly PaletteAction[] = [
   {
     id: 'homework.assign',
     module: ModuleKey.homework,
-    label: { en: 'Assign homework', bn: 'বাড়ির কাজ দিন' },
+    label: { en: 'Give homework', bn: 'বাড়ির কাজ দিন' },
+    synonyms: ['assign homework'],
     permission: Permission.HOMEWORK_ASSIGN,
     kind: 'navigate',
     group: 'academics',

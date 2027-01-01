@@ -201,7 +201,7 @@ describe('plan header actions', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
-    it('a routine-period 409 links to My routine for that date', async () => {
+    it('a routine-period 409 links to Today for that date', async () => {
       const { user, dialog } = await openExtra('ADMIN');
       server.use(
         http.post('/api/v1/lesson-deliveries/extra', () =>
@@ -215,7 +215,7 @@ describe('plan header actions', () => {
       const alert = await within(dialog).findByRole('alert');
       expect(alert.textContent).toContain('Mathematics already has this period in the routine');
       expect(
-        within(alert).getByRole('link', { name: 'Open My routine' }).getAttribute('href'),
+        within(alert).getByRole('link', { name: 'Open Today' }).getAttribute('href'),
       ).toContain('/routines/my');
     });
   });

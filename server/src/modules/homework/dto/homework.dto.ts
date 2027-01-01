@@ -4,6 +4,7 @@ import {
   IsDateString,
   IsEnum,
   IsIn,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -40,6 +41,26 @@ export class CreateHomeworkDto {
   @IsOptional()
   @IsArray()
   attachments?: unknown[];
+}
+
+/** `PATCH /homework/:id`. A `null` description clears it; `ValidateIf` (not `IsOptional`) makes
+ * a `null` title or grading mode a 400. */
+export class UpdateHomeworkDto {
+  @ValidateIf((o: UpdateHomeworkDto) => o.title !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  @SanitizeText()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @SanitizeText()
+  description?: string | null;
+
+  @ValidateIf((o: UpdateHomeworkDto) => o.grading_mode !== undefined)
+  @IsEnum(HomeworkGradingMode)
+  grading_mode?: HomeworkGradingMode;
 }
 
 /** `GET /homework` filters. */
@@ -103,6 +124,15 @@ export class HomeworkResponseDto {
   @ApiProperty() created_at: Date;
 }
 
+export class HomeworkDetailResponseDto extends HomeworkResponseDto {
+  /** Submissions handed in or checked; own sections only when `can_edit_all` is false. */
+  @ApiProperty() submitted_count: number;
+  /** False when the caller lacks rights on a section that has this homework. */
+  @ApiProperty() can_edit_all: boolean;
+  /** Something is checked, so `grading_mode` can no longer change. */
+  @ApiProperty() grading_locked: boolean;
+}
+
 export class HomeworkAssignmentResponseDto {
   @ApiProperty() id: string;
   @ApiProperty() homework_id: string;
@@ -130,6 +160,11 @@ export class FamilyHomeworkItemDto {
   @ApiProperty({ nullable: true }) subject_name_bn: string | null;
   @ApiProperty() assigned_date: string;
   @ApiProperty() due_date: string;
+  @ApiProperty({ nullable: true }) submission_id: string | null;
+  /** In array order: the position is the `:index` of the file route. */
+  @ApiProperty({ type: [String] }) file_names: string[];
+  /** D17: a teacher has checked it, so it can no longer be replaced. */
+  @ApiProperty() checked: boolean;
 }
 
 /** `GET /students/:studentId/homework`. `today` is the school's local date so the
